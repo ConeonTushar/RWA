@@ -13,13 +13,13 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import SubmitButton from '../../components/elements/SubmitButton';
-import DocumentUploadModal from '../../components/modal/DocumentUploadModal';
-import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { wp, textScale, vs } from '../../utils/helper';
-import { IMAGES } from '../../assets/Images';
-import { LOGIN_SCREEN } from '../../navigations/url';
-import { SCREENPARAMS } from '../../navigations/types';
+import SubmitButton from '../../../components/elements/SubmitButton';
+import DocumentUploadModal from '../../../components/modal/DocumentUploadModal';
+import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
+import { wp, textScale, vs } from '../../../utils/helper';
+import { IMAGES } from '../../../assets/Images';
+import { LOGIN_SCREEN } from '../../../navigations/url';
+import { SCREENPARAMS } from '../../../navigations/types';
 
 type SocietyDocumentsNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 

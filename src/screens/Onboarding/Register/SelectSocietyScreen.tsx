@@ -11,12 +11,15 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { wp, textScale, vs } from '../../utils/helper';
-import { IMAGES } from '../../assets/Images';
-import { PROFILE_SCREEN, SOCIETY_BASICS_SCREEN } from '../../navigations/url';
-import { SCREENPARAMS } from '../../navigations/types';
-import SubmitButton from '../../components/elements/SubmitButton';
+import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
+import { wp, textScale, vs } from '../../../utils/helper';
+import { IMAGES } from '../../../assets/Images';
+import {
+  PROFILE_SCREEN,
+  SOCIETY_BASICS_SCREEN,
+} from '../../../navigations/url';
+import { SCREENPARAMS } from '../../../navigations/types';
+import SubmitButton from '../../../components/elements/SubmitButton';
 
 type SelectSocietyNavigationProp = NativeStackNavigationProp<
   SCREENPARAMS,
@@ -55,7 +58,8 @@ const SelectSocietyScreen = () => {
 
   const handleContinue = () => {
     if (selectedOption === 'register') {
-      navigation.navigate(SOCIETY_BASICS_SCREEN as any);
+      navigation.navigate(PROFILE_SCREEN);
+      // navigation.navigate(SOCIETY_BASICS_SCREEN as any);
     } else {
       navigation.navigate(PROFILE_SCREEN);
     }

@@ -2,6 +2,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
+  SPLASH_SCREEN,
   LOGIN_SCREEN,
   OTP_SCREEN,
   SELECT_SOCIETY_SCREEN,
@@ -34,15 +35,16 @@ import {
   REPORTS_SUMMARY_SCREEN,
 } from './url';
 import { SCREENPARAMS } from './types';
-import LoginScreen from '../screens/Onboarding/LoginScreen';
-import OtpScreen from '../screens/Onboarding/OtpScreen';
-import SelectSocietyScreen from '../screens/Onboarding/SelectSocietyScreen';
+import SplashScreen from '../screens/SplashScreen/SplashScreen';
+import LoginScreen from '../screens/Onboarding/LoginScreens/LoginScreen';
+import OtpScreen from '../screens/Onboarding/LoginScreens/OtpScreen';
+import SelectSocietyScreen from '../screens/Onboarding/Register/SelectSocietyScreen';
 import ProfileScreen from '../screens/Onboarding/ProfileScreen';
-import SocietyBasicsScreen from '../screens/Onboarding/SocietyBasicsScreen';
-import SocietyAddressScreen from '../screens/Onboarding/SocietyAddressScreen';
-import SocietyStructureScreen from '../screens/Onboarding/SocietyStructureScreen';
-import SocietyContactScreen from '../screens/Onboarding/SocietyContactScreen';
-import SocietyDocumentsScreen from '../screens/Onboarding/SocietyDocumentsScreen';
+import SocietyBasicsScreen from '../screens/Onboarding/Register/SocietyBasicsScreen';
+import SocietyAddressScreen from '../screens/Onboarding/Register/SocietyAddressScreen';
+import SocietyStructureScreen from '../screens/Onboarding/Register/SocietyStructureScreen';
+import SocietyContactScreen from '../screens/Onboarding/Register/SocietyContactScreen';
+import SocietyDocumentsScreen from '../screens/Onboarding/Register/SocietyDocumentsScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
 import { SosMonitorScreen } from '../screens/SosMonitor';
@@ -76,12 +78,18 @@ const Routes = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator
+        // initialRouteName={LOGIN_SCREEN}
         initialRouteName={MAIN_TAB_NAVIGATOR}
         screenOptions={{ gestureEnabled: false }}
       >
         <Stack.Screen
           name={MAIN_TAB_NAVIGATOR}
           component={BottomTabNavigator}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={SPLASH_SCREEN}
+          component={SplashScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
