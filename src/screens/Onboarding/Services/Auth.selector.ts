@@ -1,4 +1,4 @@
-import { RootState } from '../../stores/Store';
+import { RootState } from '../../../stores/Store';
 
 export const selectAuthLoading = (state: RootState) => state.auth.loading;
 export const selectAuthError = (state: RootState) => state.auth.error;

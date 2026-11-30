@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios, { AxiosError } from 'axios';
-import Config from 'react-native-config';
+import { BASE_URL } from '@env';
 import { RWA_USER_TOKEN_KEY } from '../utils/constants';
 import { showToast } from './helper';
 
-export const URL = Config?.BASE_URL || '';
+export const URL = BASE_URL || 'http://192.168.68.238:3000/api/rwa';
 
 interface CustomHeadersProps {
   [key: string]: string | number | null;
@@ -24,6 +24,14 @@ const handleError = async (error: unknown) => {
   const axiosError = error as AxiosError;
   const errorData = axiosError.response?.data as ErrorResponse;
 
+  console.log('API Error -->', {
+    url: axiosError.config?.url,
+    code: axiosError.code,
+    status: axiosError.response?.status,
+    message: axiosError.message,
+    data: errorData,
+  });
+
   if (errorData?.status_code === 403 || errorData?.statusCode === 403) {
     await AsyncStorage.clear();
     showToast({
@@ -32,7 +40,7 @@ const handleError = async (error: unknown) => {
     });
   }
 
-  return errorData?.message || 'Something went wrong';
+  return errorData?.message || axiosError.message || 'Something went wrong';
 };
 
 const buildUrl = (base: string, path?: string) => {
@@ -44,7 +52,7 @@ const buildHeaders = async (
   customHeaders?: CustomHeadersProps,
   allowCallWithoutToken?: boolean,
 ) => {
-  const token = await getAccessToken();
+  const token = allowCallWithoutToken ? null : await getAccessToken();
 
   return {
     accept: 'application/json',

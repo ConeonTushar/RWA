@@ -11,13 +11,17 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import InputBox from '../../components/elements/InputBox';
-import SubmitButton from '../../components/elements/SubmitButton';
-import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { hp, wp, textScale, vs } from '../../utils/helper';
-import { IMAGES } from '../../assets/Images';
-import { OTP_SCREEN } from '../../navigations/url';
-import { SCREENPARAMS } from '../../navigations/types';
+import InputBox from '../../../components/elements/InputBox';
+import SubmitButton from '../../../components/elements/SubmitButton';
+import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
+import { hp, wp, textScale, vs } from '../../../utils/helper';
+import { IMAGES } from '../../../assets/Images';
+import { OTP_SCREEN } from '../../../navigations/url';
+import { SCREENPARAMS } from '../../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
+import { sendOtp, clearAuthError } from '../Services/Auth.slices';
+import { selectAuthLoading } from '../Services/Auth.selector';
+import { showToast } from '../../../services/helper';
 
 type LoginScreenNavigationProp = NativeStackNavigationProp<
   SCREENPARAMS,
@@ -26,6 +30,8 @@ type LoginScreenNavigationProp = NativeStackNavigationProp<
 
 const LoginScreen = () => {
   const navigation = useNavigation<LoginScreenNavigationProp>();
+  const dispatch = useAppDispatch();
+  const loading = useAppSelector(selectAuthLoading);
   const [mobileNumber, setMobileNumber] = useState('');
   const [error, setError] = useState('');
 
@@ -35,16 +41,32 @@ const LoginScreen = () => {
     setMobileNumber(cleaned);
     if (error) {
       setError('');
+      dispatch(clearAuthError());
     }
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!mobileNumber || mobileNumber.length < 10) {
       setError('Please enter a valid 10-digit mobile number');
       return;
     }
-    // Navigate to OTP screen with mobile number
-    navigation.navigate(OTP_SCREEN, { mobile: mobileNumber });
+    setError('');
+    try {
+      const result = await dispatch(sendOtp(mobileNumber)).unwrap();
+      showToast({
+        type: 'success',
+        title: result?.data?.message || 'OTP sent successfully',
+      });
+      navigation.navigate(OTP_SCREEN, { mobile: mobileNumber });
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string' ? err : 'Failed to send OTP. Please try again.';
+      setError(errorMessage);
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
+    }
   };
 
   const handleTermsPress = () => {
@@ -112,6 +134,7 @@ const LoginScreen = () => {
             <SubmitButton
               title="Continue"
               onPress={handleContinue}
+              loading={loading}
               containerStyle={styles.continueButtonContainer}
             />
 

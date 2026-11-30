@@ -19,6 +19,11 @@ import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { wp, textScale, vs } from '../../utils/helper';
 import { IMAGES } from '../../assets/Images';
 import { SCREENPARAMS } from '../../navigations/types';
+import { SOCIETY_BASICS_SCREEN } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { registerUser, clearAuthError } from './Services/Auth.slices';
+import { selectAuthLoading } from './Services/Auth.selector';
+import { showToast } from '../../services/helper';
 
 type ProfileScreenNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
@@ -32,10 +37,17 @@ const ROLE_OPTIONS: DropdownItem[] = [
 
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
+  const dispatch = useAppDispatch();
+  const loading = useAppSelector(selectAuthLoading);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<string | number | null>(null);
+  const [profileImage, _setProfileImage] = useState<{
+    uri: string;
+    type?: string;
+    name?: string;
+  } | null>(null);
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [roleError, setRoleError] = useState('');
@@ -44,6 +56,7 @@ const ProfileScreen = () => {
     setFullName(text);
     if (nameError) {
       setNameError('');
+      dispatch(clearAuthError());
     }
   };
 
@@ -51,6 +64,7 @@ const ProfileScreen = () => {
     setEmail(text);
     if (emailError) {
       setEmailError('');
+      dispatch(clearAuthError());
     }
   };
 
@@ -63,10 +77,7 @@ const ProfileScreen = () => {
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email.trim()) {
-      setEmailError('Please enter your email address');
-      isValid = false;
-    } else if (!emailRegex.test(email.trim())) {
+    if (email.trim() && !emailRegex.test(email.trim())) {
       setEmailError('Please enter a valid email address');
       isValid = false;
     }
@@ -79,16 +90,40 @@ const ProfileScreen = () => {
     return isValid;
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!validateForm()) {
       return;
     }
 
-    // Handle profile completion or navigate to next destination
+    try {
+      const result = await dispatch(
+        registerUser({
+          fullName: fullName.trim(),
+          email: email.trim(),
+          role: role,
+          profileImage,
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Profile updated successfully',
+      });
+      navigation.navigate(SOCIETY_BASICS_SCREEN);
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to save profile. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
+    }
   };
 
   const handleProfilePhotoPress = () => {
-    // Placeholder for profile image picker
+    // Placeholder for profile image picker (pass { uri, type, name } to setProfileImage)
   };
 
   return (
@@ -143,7 +178,15 @@ const ProfileScreen = () => {
                 style={styles.avatarPlaceholder}
                 activeOpacity={0.8}
                 onPress={handleProfilePhotoPress}
-              />
+              >
+                {profileImage?.uri ? (
+                  <Image
+                    source={{ uri: profileImage.uri }}
+                    style={styles.avatarImage}
+                    resizeMode="cover"
+                  />
+                ) : null}
+              </TouchableOpacity>
               <Text style={styles.avatarLabel}>Profile photo</Text>
             </View>
 
@@ -190,7 +233,7 @@ const ProfileScreen = () => {
           </View>
 
           {/* Bottom Button */}
-          <SubmitButton onPress={handleContinue} />
+          <SubmitButton onPress={handleContinue} loading={loading} />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
@@ -259,6 +302,11 @@ const styles = StyleSheet.create({
     height: vs(96),
     borderRadius: vs(48),
     backgroundColor: COLORS.avatarBg,
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   avatarLabel: {
     fontFamily: FONTS.REGULAR_OUTFIT,

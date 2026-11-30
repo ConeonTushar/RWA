@@ -1,5 +1,5 @@
 import { configureStore } from '@reduxjs/toolkit';
-import authReducer from '../screens/Onboarding/Auth.slices';
+import authReducer from '../screens/Onboarding/Services/Auth.slices';
 
 const Store = configureStore({
   reducer: {
