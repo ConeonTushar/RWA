@@ -14,12 +14,23 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { hp, wp, textScale, vs } from '../../utils/helper';
-import { IMAGES } from '../../assets/Images';
-import { OTP_SCREEN, SELECT_SOCIETY_SCREEN } from '../../navigations/url';
-import { SCREENPARAMS } from '../../navigations/types';
-import SubmitButton from '../../components/elements/SubmitButton';
+import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
+import { hp, wp, textScale, vs } from '../../../utils/helper';
+import { IMAGES } from '../../../assets/Images';
+import { OTP_SCREEN, SELECT_SOCIETY_SCREEN } from '../../../navigations/url';
+import { SCREENPARAMS } from '../../../navigations/types';
+import SubmitButton from '../../../components/elements/SubmitButton';
+import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
+import {
+  verifyOtp,
+  resendOtp,
+  clearAuthError,
+} from '../Services/Auth.slices';
+import {
+  selectAuthLoading,
+  selectAuthMobile,
+} from '../Services/Auth.selector';
+import { showToast } from '../../../services/helper';
 
 type OtpRouteProp = RouteProp<SCREENPARAMS, typeof OTP_SCREEN>;
 type OtpNavigationProp = NativeStackNavigationProp<
@@ -32,6 +43,9 @@ const OTP_LENGTH = 4;
 const OtpScreen = () => {
   const navigation = useNavigation<OtpNavigationProp>();
   const route = useRoute<OtpRouteProp>();
+  const dispatch = useAppDispatch();
+  const loading = useAppSelector(selectAuthLoading);
+  const storedMobile = useAppSelector(selectAuthMobile);
 
   const [otp, setOtp] = useState<string[]>(['', '', '', '']);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
@@ -39,13 +53,16 @@ const OtpScreen = () => {
 
   const inputRefs = useRef<Array<any>>([]);
 
-  const mobileNumber = route.params?.mobile;
+  const mobileNumber = route.params?.mobile || storedMobile;
   const maskedMobile = mobileNumber
     ? `+91 XXXXX XX${mobileNumber.slice(-3)}`
     : '+91 XXXXX XX989';
 
   const handleOtpChange = (text: string, index: number) => {
-    setError('');
+    if (error) {
+      setError('');
+      dispatch(clearAuthError());
+    }
     // Handle paste of multiple digits
     if (text.length > 1) {
       const digits = text
@@ -89,20 +106,64 @@ const OtpScreen = () => {
     }
   };
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     const enteredOtp = otp.join('');
     if (enteredOtp.length < OTP_LENGTH) {
       setError('Please enter all 4 digits');
       return;
     }
-    // Navigate to society selection screen
-    navigation.navigate(SELECT_SOCIETY_SCREEN as any);
+    if (!mobileNumber) {
+      setError('Mobile number is missing. Please go back and try again.');
+      return;
+    }
+
+    setError('');
+    try {
+      const result = await dispatch(
+        verifyOtp({ mobile: mobileNumber, otp: enteredOtp }),
+      ).unwrap();
+      showToast({
+        type: 'success',
+        title: result?.data?.message || 'OTP verified successfully',
+      });
+      navigation.navigate(SELECT_SOCIETY_SCREEN as any);
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string' ? err : 'Invalid OTP. Please try again.';
+      setError(errorMessage);
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
+    }
   };
 
-  const handleResend = () => {
+  const handleResend = async () => {
     setOtp(['', '', '', '']);
     setError('');
+    dispatch(clearAuthError());
     inputRefs.current[0]?.focus();
+
+    if (!mobileNumber) {
+      return;
+    }
+
+    try {
+      const result = await dispatch(resendOtp(mobileNumber)).unwrap();
+      showToast({
+        type: 'success',
+        title: result?.data?.message || 'OTP resent successfully',
+      });
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to resend OTP. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
+    }
   };
 
   return (
@@ -203,6 +264,7 @@ const OtpScreen = () => {
               </Text>
               <TouchableOpacity
                 onPress={handleResend}
+                disabled={loading}
                 activeOpacity={0.7}
                 style={styles.resendButton}
               >
@@ -214,6 +276,7 @@ const OtpScreen = () => {
             <SubmitButton
               title="Verify & Continue"
               onPress={handleVerify}
+              loading={loading}
               containerStyle={styles.verifyButtonContainer}
             />
           </View>

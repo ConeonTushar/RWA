@@ -14,16 +14,16 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import InputBox from '../../components/elements/InputBox';
+import InputBox from '../../../components/elements/InputBox';
 import CustomDropdown, {
   DropdownItem,
-} from '../../components/elements/CustomDropdown';
-import SubmitButton from '../../components/elements/SubmitButton';
-import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { wp, textScale, vs } from '../../utils/helper';
-import { IMAGES } from '../../assets/Images';
-import { SOCIETY_CONTACT_SCREEN } from '../../navigations/url';
-import { SCREENPARAMS } from '../../navigations/types';
+} from '../../../components/elements/CustomDropdown';
+import SubmitButton from '../../../components/elements/SubmitButton';
+import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
+import { wp, textScale, vs } from '../../../utils/helper';
+import { IMAGES } from '../../../assets/Images';
+import { SOCIETY_CONTACT_SCREEN } from '../../../navigations/url';
+import { SCREENPARAMS } from '../../../navigations/types';
 
 type SocietyStructureNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 

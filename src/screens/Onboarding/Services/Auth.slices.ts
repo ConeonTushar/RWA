@@ -1,9 +1,9 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { AuthState } from './Auth.types';
 import { AUTH_API_URLS } from './Auth.constants';
-import { postData, putData, deleteData } from '../../services/httpServices';
-import asyncStorageService from '../../services/asyncStorage';
-import { RWA_USER_TOKEN_KEY } from '../../utils/constants';
+import { postData, deleteData } from '../../../services/httpServices';
+import asyncStorageService from '../../../services/asyncStorage';
+import { RWA_USER_TOKEN_KEY } from '../../../utils/constants';
 
 const initialState: AuthState = {
   loading: false,
@@ -72,7 +72,10 @@ export const verifyOtp = createAsyncThunk(
       const token =
         result?.data?.token ||
         result?.data?.access_token ||
+        result?.data?.accessToken ||
         result?.token ||
+        result?.access_token ||
+        result?.accessToken ||
         null;
       if (token) {
         await asyncStorageService.saveItem(RWA_USER_TOKEN_KEY, token);
@@ -84,13 +87,46 @@ export const verifyOtp = createAsyncThunk(
   },
 );
 
+export interface SignupPayload {
+  fullName: string;
+  email?: string;
+  role?: string | number | null;
+  profileImage?: {
+    uri: string;
+    type?: string;
+    name?: string;
+  } | null;
+}
+
 export const registerUser = createAsyncThunk(
   'auth/registerUser',
-  async (userData: any, { rejectWithValue }) => {
+  async (userData: SignupPayload | FormData, { rejectWithValue }) => {
     try {
-      const result: any = await putData({
+      let body: FormData;
+      if (userData instanceof FormData) {
+        body = userData;
+      } else {
+        body = new FormData();
+        body.append('fullName', userData.fullName);
+        body.append('email', userData.email ?? '');
+        if (userData.role !== null && userData.role !== undefined) {
+          body.append('role', String(userData.role));
+        }
+        if (userData.profileImage?.uri) {
+          body.append('profileImage', {
+            uri: userData.profileImage.uri,
+            type: userData.profileImage.type || 'image/jpeg',
+            name: userData.profileImage.name || 'profile.jpg',
+          } as any);
+        }
+      }
+
+      const result: any = await postData({
         url: AUTH_API_URLS.SIGNUP,
-        body: userData,
+        body,
+        customHeaders: {
+          'Content-Type': 'multipart/form-data',
+        },
         allowCallWithoutToken: false,
       });
       if (typeof result === 'string') return rejectWithValue(result);

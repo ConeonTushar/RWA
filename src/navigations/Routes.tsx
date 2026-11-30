@@ -36,15 +36,15 @@ import {
 } from './url';
 import { SCREENPARAMS } from './types';
 import SplashScreen from '../screens/Onboarding/SplashScreen';
-import LoginScreen from '../screens/Onboarding/LoginScreen';
-import OtpScreen from '../screens/Onboarding/OtpScreen';
-import SelectSocietyScreen from '../screens/Onboarding/SelectSocietyScreen';
+import LoginScreen from '../screens/Onboarding/LoginScreens/LoginScreen';
+import OtpScreen from '../screens/Onboarding/LoginScreens/OtpScreen';
+import SelectSocietyScreen from '../screens/Onboarding/Register/SelectSocietyScreen';
 import ProfileScreen from '../screens/Onboarding/ProfileScreen';
-import SocietyBasicsScreen from '../screens/Onboarding/SocietyBasicsScreen';
-import SocietyAddressScreen from '../screens/Onboarding/SocietyAddressScreen';
-import SocietyStructureScreen from '../screens/Onboarding/SocietyStructureScreen';
-import SocietyContactScreen from '../screens/Onboarding/SocietyContactScreen';
-import SocietyDocumentsScreen from '../screens/Onboarding/SocietyDocumentsScreen';
+import SocietyBasicsScreen from '../screens/Onboarding/Register/SocietyBasicsScreen';
+import SocietyAddressScreen from '../screens/Onboarding/Register/SocietyAddressScreen';
+import SocietyStructureScreen from '../screens/Onboarding/Register/SocietyStructureScreen';
+import SocietyContactScreen from '../screens/Onboarding/Register/SocietyContactScreen';
+import SocietyDocumentsScreen from '../screens/Onboarding/Register/SocietyDocumentsScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
 import { SosMonitorScreen } from '../screens/SosMonitor';
@@ -78,7 +78,7 @@ const Routes = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName={MAIN_TAB_NAVIGATOR}
+        initialRouteName={LOGIN_SCREEN}
         screenOptions={{ gestureEnabled: false }}
       >
         <Stack.Screen
