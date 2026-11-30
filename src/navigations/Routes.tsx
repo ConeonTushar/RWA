@@ -35,7 +35,7 @@ import {
   REPORTS_SUMMARY_SCREEN,
 } from './url';
 import { SCREENPARAMS } from './types';
-import SplashScreen from '../screens/Onboarding/SplashScreen';
+import SplashScreen from '../screens/SplashScreen/SplashScreen';
 import LoginScreen from '../screens/Onboarding/LoginScreens/LoginScreen';
 import OtpScreen from '../screens/Onboarding/LoginScreens/OtpScreen';
 import SelectSocietyScreen from '../screens/Onboarding/Register/SelectSocietyScreen';
