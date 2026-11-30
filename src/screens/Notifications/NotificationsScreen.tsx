@@ -296,7 +296,7 @@ const NotificationsScreen: React.FC = () => {
                 : styles.filterChipTextInactive,
             ]}
           >
-            All {totalCount}
+            All ({totalCount})
           </Text>
         </TouchableOpacity>
 
@@ -318,7 +318,7 @@ const NotificationsScreen: React.FC = () => {
                 : styles.filterChipTextInactive,
             ]}
           >
-            Unread {unreadCount}
+            Unread ({unreadCount})
           </Text>
         </TouchableOpacity>
 
@@ -340,7 +340,7 @@ const NotificationsScreen: React.FC = () => {
                 : styles.filterChipTextInactive,
             ]}
           >
-            Emergency {emergencyCount}
+            Emergency ({emergencyCount})
           </Text>
         </TouchableOpacity>
       </View>
