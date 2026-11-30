@@ -12,3 +12,5 @@ export * from './events';
 export * from './moderation';
 export * from './visitors';
 export * from './guards';
+export * from './incidents';
+export * from './blocklist';

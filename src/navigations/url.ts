@@ -69,4 +69,11 @@ export const GUARDS_SCREEN = 'GuardsScreen';
 export const ADD_GUARD_SCREEN = 'AddGuardScreen';
 export const GUARD_DETAIL_SCREEN = 'GuardDetailScreen';
 
+// Incident Reports, Blocklist & Helper Application screens
+export const INCIDENT_REPORTS_SCREEN = 'IncidentReportsScreen';
+export const INCIDENT_DETAIL_SCREEN = 'IncidentDetailScreen';
+export const BLOCKLIST_SCREEN = 'BlocklistScreen';
+export const ADD_TO_BLOCKLIST_SCREEN = 'AddToBlocklistScreen';
+export const HELPER_APPLICATION_SCREEN = 'HelperApplicationScreen';
+
 

@@ -48,6 +48,11 @@ import {
   GUARDS_SCREEN,
   ADD_GUARD_SCREEN,
   GUARD_DETAIL_SCREEN,
+  INCIDENT_REPORTS_SCREEN,
+  INCIDENT_DETAIL_SCREEN,
+  BLOCKLIST_SCREEN,
+  ADD_TO_BLOCKLIST_SCREEN,
+  HELPER_APPLICATION_SCREEN,
 } from './url';
 import { SCREENPARAMS } from './types';
 import SplashScreen from '../screens/SplashScreen/SplashScreen';
@@ -105,6 +110,15 @@ import {
   AddGuardScreen,
   GuardDetailScreen,
 } from '../screens/Guards';
+import {
+  IncidentReportsScreen,
+  IncidentDetailScreen,
+} from '../screens/Incidents';
+import {
+  BlocklistScreen,
+  AddToBlocklistScreen,
+  HelperApplicationScreen,
+} from '../screens/Blocklist';
 
 const Stack = createNativeStackNavigator<SCREENPARAMS>();
 const Routes = () => {
@@ -343,6 +357,31 @@ const Routes = () => {
         <Stack.Screen
           name={GUARD_DETAIL_SCREEN}
           component={GuardDetailScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={INCIDENT_REPORTS_SCREEN}
+          component={IncidentReportsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={INCIDENT_DETAIL_SCREEN}
+          component={IncidentDetailScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={BLOCKLIST_SCREEN}
+          component={BlocklistScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={ADD_TO_BLOCKLIST_SCREEN}
+          component={AddToBlocklistScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={HELPER_APPLICATION_SCREEN}
+          component={HelperApplicationScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>

@@ -1,0 +1,21 @@
+export interface BlocklistEntryData {
+  id: string;
+  name: string;
+  mobile: string;
+  reason: string;
+  addedBy: string;
+}
+
+export interface HelperApplicationData {
+  id: string;
+  applicationCode: string;
+  name: string;
+  submittedBy: string;
+  mobile: string;
+  role: string;
+  flatsServed: string;
+  submittedDate: string;
+  status: 'pending' | 'approved' | 'rejected';
+  documentName: string;
+  documentType: string;
+}

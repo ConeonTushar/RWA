@@ -18,9 +18,12 @@ import {
 } from '../../components/more';
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
+  BLOCKLIST_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
   EVENTS_SCREEN,
   GUARDS_SCREEN,
+  HELPER_APPLICATION_SCREEN,
+  INCIDENT_REPORTS_SCREEN,
   MODERATION_QUEUE_SCREEN,
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
@@ -133,6 +136,27 @@ const MORE_SECTIONS: MoreSectionData[] = [
         label: 'CCTV & Logs',
         iconName: 'cctv',
         iconType: 'MaterialCommunityIcons',
+      },
+      {
+        id: 'incident-reports',
+        label: 'Incident Reports',
+        iconName: 'alert-octagon-outline',
+        iconType: 'MaterialCommunityIcons',
+        route: INCIDENT_REPORTS_SCREEN,
+      },
+      {
+        id: 'blocklist',
+        label: 'Society Blocklist',
+        iconName: 'account-cancel-outline',
+        iconType: 'MaterialCommunityIcons',
+        route: BLOCKLIST_SCREEN,
+      },
+      {
+        id: 'helper-application',
+        label: 'Helper Applications',
+        iconName: 'account-details-outline',
+        iconType: 'MaterialCommunityIcons',
+        route: HELPER_APPLICATION_SCREEN,
       },
     ],
   },

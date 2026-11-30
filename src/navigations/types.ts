@@ -46,6 +46,11 @@ import {
   GUARDS_SCREEN,
   ADD_GUARD_SCREEN,
   GUARD_DETAIL_SCREEN,
+  INCIDENT_REPORTS_SCREEN,
+  INCIDENT_DETAIL_SCREEN,
+  BLOCKLIST_SCREEN,
+  ADD_TO_BLOCKLIST_SCREEN,
+  HELPER_APPLICATION_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
@@ -55,6 +60,11 @@ import type { PollItemData } from '../components/polls';
 import type { EventItemData } from '../components/events';
 import type { ModerationItemData } from '../components/moderation';
 import type { GuardItemData } from '../components/guards';
+import type { IncidentItemData } from '../components/incidents';
+import type {
+  BlocklistEntryData,
+  HelperApplicationData,
+} from '../components/blocklist';
 
 export interface RequestMoreInfoScreenParams {
   item?: ApprovalItemData;
@@ -125,6 +135,20 @@ export type SCREENPARAMS = {
     | { onAddGuard?: (guard: GuardItemData) => void }
     | undefined;
   [GUARD_DETAIL_SCREEN]: { guard?: GuardItemData } | undefined;
+  [INCIDENT_REPORTS_SCREEN]: undefined;
+  [INCIDENT_DETAIL_SCREEN]:
+    | {
+        incident?: IncidentItemData;
+        onCloseIncident?: (id: string, outcome: string, note: string) => void;
+      }
+    | undefined;
+  [BLOCKLIST_SCREEN]: undefined;
+  [ADD_TO_BLOCKLIST_SCREEN]:
+    | { onAddEntry?: (entry: BlocklistEntryData) => void }
+    | undefined;
+  [HELPER_APPLICATION_SCREEN]:
+    | { application?: HelperApplicationData }
+    | undefined;
 };
 
 export const navigationRef: any = React.createRef();
