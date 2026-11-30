@@ -22,10 +22,12 @@ const ReportAuthorCard: React.FC<ReportAuthorCardProps> = ({
       end={{ x: 0.5, y: 1 }}
       style={[styles.card, containerStyle]}
     >
-      <View style={styles.avatar} />
-      <View style={styles.infoColumn}>
-        <Text style={styles.nameText}>{name}</Text>
-        <Text style={styles.metaText}>{metaText}</Text>
+      <View style={styles.content}>
+        <View style={styles.avatar} />
+        <View style={styles.infoColumn}>
+          <Text style={styles.nameText}>{name}</Text>
+          <Text style={styles.metaText}>{metaText}</Text>
+        </View>
       </View>
     </LinearGradient>
   );
@@ -36,11 +38,14 @@ export default ReportAuthorCard;
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    flexDirection: 'row',
+    height: hp(11),
     alignItems: 'center',
     borderRadius: wp(4),
     borderWidth: 1,
     borderColor: COLORS.applicantMintBorder,
+  },
+  content: {
+    flexDirection: 'row',
     paddingHorizontal: wp(4.5),
     paddingVertical: hp(2),
   },

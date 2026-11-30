@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -24,8 +24,10 @@ const ModerationSummaryCard: React.FC<ModerationSummaryCardProps> = ({
       end={{ x: 0.5, y: 1 }}
       style={[styles.card, containerStyle]}
     >
-      <Text style={styles.labelText}>{label}</Text>
-      <Text style={styles.countText}>{formattedCount}</Text>
+      <View style={styles.content}>
+        <Text style={styles.labelText}>{label}</Text>
+        <Text style={styles.countText}>{formattedCount}</Text>
+      </View>
     </LinearGradient>
   );
 };
@@ -35,9 +37,12 @@ export default ModerationSummaryCard;
 const styles = StyleSheet.create({
   card: {
     width: '100%',
+    height: hp(11),
     borderRadius: wp(4),
     borderWidth: 1,
     borderColor: COLORS.applicantMintBorder,
+  },
+  content: {
     paddingHorizontal: wp(4.5),
     paddingVertical: hp(2),
   },

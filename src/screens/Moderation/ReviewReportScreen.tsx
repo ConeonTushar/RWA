@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     paddingBottom: hp(4),
   },
   spacer: {
-    height: hp(14),
+    height: hp(4),
   },
   notesSpacing: {
     marginBottom: hp(2.4),
