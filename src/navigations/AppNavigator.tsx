@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StatusBar, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Routes from './Routes';
-import SplashScreen from '../screens/Onboarding/SplashScreen';
+import SplashScreen from '../screens/SplashScreen/SplashScreen';
 import { isAndroid } from '../utils/helper';
 
 const AppNavigator = () => {
