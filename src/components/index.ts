@@ -5,3 +5,8 @@ export * from './approvals';
 export * from './complaints';
 export * from './money';
 export * from './more';
+export * from './notices';
+export * from './emergencyBroadcast';
+export * from './polls';
+export * from './events';
+export * from './moderation';

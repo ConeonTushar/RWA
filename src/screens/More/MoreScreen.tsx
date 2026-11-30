@@ -18,7 +18,12 @@ import {
 } from '../../components/more';
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
+  EMERGENCY_BROADCAST_SCREEN,
+  EVENTS_SCREEN,
+  MODERATION_QUEUE_SCREEN,
+  NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
+  POLLS_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   SOS_MONITOR_SCREEN,
 } from '../../navigations/url';
@@ -33,30 +38,41 @@ const MORE_SECTIONS: MoreSectionData[] = [
         label: 'Notices',
         iconName: 'bullhorn-outline',
         iconType: 'MaterialCommunityIcons',
+        route: NOTICES_SCREEN,
       },
       {
         id: 'emergency-alerts',
         label: 'Emergency Alerts',
         iconName: 'alert-circle-outline',
         iconType: 'MaterialCommunityIcons',
+        route: EMERGENCY_BROADCAST_SCREEN,
       },
       {
         id: 'polls',
         label: 'Polls',
         iconName: 'poll',
         iconType: 'MaterialCommunityIcons',
+        route: POLLS_SCREEN,
       },
       {
         id: 'events',
         label: 'Events',
         iconName: 'calendar-star',
         iconType: 'MaterialCommunityIcons',
+        route: EVENTS_SCREEN,
       },
       {
         id: 'announcements',
         label: 'Announcements',
         iconName: 'message-text-outline',
         iconType: 'MaterialCommunityIcons',
+      },
+      {
+        id: 'moderation-queue',
+        label: 'Moderation Queue',
+        iconName: 'shield-check-outline',
+        iconType: 'MaterialCommunityIcons',
+        route: MODERATION_QUEUE_SCREEN,
       },
     ],
   },

@@ -46,4 +46,20 @@ export const ADD_EXPENSE_SCREEN = 'AddExpenseScreen';
 export const EXPENSE_APPROVAL_SCREEN = 'ExpenseApprovalScreen';
 export const REPORTS_SUMMARY_SCREEN = 'ReportsSummaryScreen';
 
+// Notices screens
+export const NOTICES_SCREEN = 'NoticesScreen';
+export const CREATE_NOTICE_SCREEN = 'CreateNoticeScreen';
+
+// Emergency Broadcast & Polls screens
+export const EMERGENCY_BROADCAST_SCREEN = 'EmergencyBroadcastScreen';
+export const POLLS_SCREEN = 'PollsScreen';
+export const CREATE_POLL_SCREEN = 'CreatePollScreen';
+export const POLL_RESULTS_SCREEN = 'PollResultsScreen';
+
+// Events & Moderation screens
+export const EVENTS_SCREEN = 'EventsScreen';
+export const CREATE_EVENT_SCREEN = 'CreateEventScreen';
+export const MODERATION_QUEUE_SCREEN = 'ModerationQueueScreen';
+export const REVIEW_REPORT_SCREEN = 'ReviewReportScreen';
+
 

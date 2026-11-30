@@ -33,6 +33,16 @@ import {
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
   REPORTS_SUMMARY_SCREEN,
+  NOTICES_SCREEN,
+  CREATE_NOTICE_SCREEN,
+  EMERGENCY_BROADCAST_SCREEN,
+  POLLS_SCREEN,
+  CREATE_POLL_SCREEN,
+  POLL_RESULTS_SCREEN,
+  EVENTS_SCREEN,
+  CREATE_EVENT_SCREEN,
+  MODERATION_QUEUE_SCREEN,
+  REVIEW_REPORT_SCREEN,
 } from './url';
 import { SCREENPARAMS } from './types';
 import SplashScreen from '../screens/SplashScreen/SplashScreen';
@@ -72,6 +82,18 @@ import {
   ExpenseApprovalScreen,
   ReportsSummaryScreen,
 } from '../screens/Money';
+import { NoticesScreen, CreateNoticeScreen } from '../screens/Notices';
+import { EmergencyBroadcastScreen } from '../screens/EmergencyBroadcast';
+import {
+  PollsScreen,
+  CreatePollScreen,
+  PollResultsScreen,
+} from '../screens/Polls';
+import { EventsScreen, CreateEventScreen } from '../screens/Events';
+import {
+  ModerationQueueScreen,
+  ReviewReportScreen,
+} from '../screens/Moderation';
 
 const Stack = createNativeStackNavigator<SCREENPARAMS>();
 const Routes = () => {
@@ -235,6 +257,56 @@ const Routes = () => {
         <Stack.Screen
           name={REPORTS_SUMMARY_SCREEN}
           component={ReportsSummaryScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={NOTICES_SCREEN}
+          component={NoticesScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={CREATE_NOTICE_SCREEN}
+          component={CreateNoticeScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={EMERGENCY_BROADCAST_SCREEN}
+          component={EmergencyBroadcastScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={POLLS_SCREEN}
+          component={PollsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={CREATE_POLL_SCREEN}
+          component={CreatePollScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={POLL_RESULTS_SCREEN}
+          component={PollResultsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={EVENTS_SCREEN}
+          component={EventsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={CREATE_EVENT_SCREEN}
+          component={CreateEventScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={MODERATION_QUEUE_SCREEN}
+          component={ModerationQueueScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={REVIEW_REPORT_SCREEN}
+          component={ReviewReportScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>

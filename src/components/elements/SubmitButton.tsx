@@ -15,6 +15,7 @@ import { vs } from '../../utils/helper';
 export interface SubmitButtonProps {
   title?: string;
   onPress: () => void;
+  variant?: 'primary' | 'outline';
   disabled?: boolean;
   loading?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
@@ -26,6 +27,7 @@ export interface SubmitButtonProps {
 const SubmitButton: React.FC<SubmitButtonProps> = ({
   title = 'Continue',
   onPress,
+  variant = 'primary',
   disabled = false,
   loading = false,
   containerStyle,
@@ -33,11 +35,14 @@ const SubmitButton: React.FC<SubmitButtonProps> = ({
   textStyle,
   activeOpacity = 0.85,
 }) => {
+  const isOutline = variant === 'outline';
+
   return (
     <View style={[styles.bottomSection, containerStyle]}>
       <TouchableOpacity
         style={[
           styles.continueButton,
+          isOutline && styles.outlineButton,
           disabled && styles.disabledButton,
           buttonStyle,
         ]}
@@ -46,9 +51,20 @@ const SubmitButton: React.FC<SubmitButtonProps> = ({
         disabled={disabled || loading}
       >
         {loading ? (
-          <ActivityIndicator color={COLORS.white} size="small" />
+          <ActivityIndicator
+            color={isOutline ? COLORS.darkText : COLORS.white}
+            size="small"
+          />
         ) : (
-          <Text style={[styles.continueButtonText, textStyle]}>{title}</Text>
+          <Text
+            style={[
+              styles.continueButtonText,
+              isOutline && styles.outlineButtonText,
+              textStyle,
+            ]}
+          >
+            {title}
+          </Text>
         )}
       </TouchableOpacity>
     </View>
@@ -77,5 +93,13 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MEDIUM_OUTFIT,
     fontSize: FONTSIZE.tiny,
     color: COLORS.white,
+  },
+  outlineButton: {
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.darkText,
+  },
+  outlineButtonText: {
+    color: COLORS.darkText,
   },
 });
