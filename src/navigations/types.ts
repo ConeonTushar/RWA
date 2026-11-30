@@ -41,6 +41,11 @@ import {
   CREATE_EVENT_SCREEN,
   MODERATION_QUEUE_SCREEN,
   REVIEW_REPORT_SCREEN,
+  VISITOR_LOG_SCREEN,
+  INSIDE_NOW_SCREEN,
+  GUARDS_SCREEN,
+  ADD_GUARD_SCREEN,
+  GUARD_DETAIL_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
@@ -49,6 +54,7 @@ import type { NoticeItemData } from '../components/notices';
 import type { PollItemData } from '../components/polls';
 import type { EventItemData } from '../components/events';
 import type { ModerationItemData } from '../components/moderation';
+import type { GuardItemData } from '../components/guards';
 
 export interface RequestMoreInfoScreenParams {
   item?: ApprovalItemData;
@@ -112,6 +118,13 @@ export type SCREENPARAMS = {
         onResolveReport?: (reportId: string, notes?: string) => void;
       }
     | undefined;
+  [VISITOR_LOG_SCREEN]: undefined;
+  [INSIDE_NOW_SCREEN]: undefined;
+  [GUARDS_SCREEN]: undefined;
+  [ADD_GUARD_SCREEN]:
+    | { onAddGuard?: (guard: GuardItemData) => void }
+    | undefined;
+  [GUARD_DETAIL_SCREEN]: { guard?: GuardItemData } | undefined;
 };
 
 export const navigationRef: any = React.createRef();

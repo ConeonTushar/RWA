@@ -20,12 +20,14 @@ import VectorIcon from '../../components/elements/VectorIcon';
 import {
   EMERGENCY_BROADCAST_SCREEN,
   EVENTS_SCREEN,
+  GUARDS_SCREEN,
   MODERATION_QUEUE_SCREEN,
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
   POLLS_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   SOS_MONITOR_SCREEN,
+  VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
 
 const MORE_SECTIONS: MoreSectionData[] = [
@@ -85,6 +87,7 @@ const MORE_SECTIONS: MoreSectionData[] = [
         label: 'Visitors',
         iconName: 'account-check-outline',
         iconType: 'MaterialCommunityIcons',
+        route: VISITOR_LOG_SCREEN,
       },
       {
         id: 'gate-passes',
@@ -123,6 +126,7 @@ const MORE_SECTIONS: MoreSectionData[] = [
         label: 'Guards',
         iconName: 'shield-account-outline',
         iconType: 'MaterialCommunityIcons',
+        route: GUARDS_SCREEN,
       },
       {
         id: 'cctv-logs',

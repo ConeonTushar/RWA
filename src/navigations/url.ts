@@ -62,4 +62,11 @@ export const CREATE_EVENT_SCREEN = 'CreateEventScreen';
 export const MODERATION_QUEUE_SCREEN = 'ModerationQueueScreen';
 export const REVIEW_REPORT_SCREEN = 'ReviewReportScreen';
 
+// Visitor Log & Guards screens
+export const VISITOR_LOG_SCREEN = 'VisitorLogScreen';
+export const INSIDE_NOW_SCREEN = 'InsideNowScreen';
+export const GUARDS_SCREEN = 'GuardsScreen';
+export const ADD_GUARD_SCREEN = 'AddGuardScreen';
+export const GUARD_DETAIL_SCREEN = 'GuardDetailScreen';
+
 

@@ -10,3 +10,5 @@ export * from './emergencyBroadcast';
 export * from './polls';
 export * from './events';
 export * from './moderation';
+export * from './visitors';
+export * from './guards';
