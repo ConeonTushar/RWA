@@ -31,10 +31,40 @@ import {
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
   REPORTS_SUMMARY_SCREEN,
+  NOTICES_SCREEN,
+  CREATE_NOTICE_SCREEN,
+  EMERGENCY_BROADCAST_SCREEN,
+  POLLS_SCREEN,
+  CREATE_POLL_SCREEN,
+  POLL_RESULTS_SCREEN,
+  EVENTS_SCREEN,
+  CREATE_EVENT_SCREEN,
+  MODERATION_QUEUE_SCREEN,
+  REVIEW_REPORT_SCREEN,
+  VISITOR_LOG_SCREEN,
+  INSIDE_NOW_SCREEN,
+  GUARDS_SCREEN,
+  ADD_GUARD_SCREEN,
+  GUARD_DETAIL_SCREEN,
+  INCIDENT_REPORTS_SCREEN,
+  INCIDENT_DETAIL_SCREEN,
+  BLOCKLIST_SCREEN,
+  ADD_TO_BLOCKLIST_SCREEN,
+  HELPER_APPLICATION_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
 import type { ExpenseRecordItem, FlatDueItem } from '../components/money';
+import type { NoticeItemData } from '../components/notices';
+import type { PollItemData } from '../components/polls';
+import type { EventItemData } from '../components/events';
+import type { ModerationItemData } from '../components/moderation';
+import type { GuardItemData } from '../components/guards';
+import type { IncidentItemData } from '../components/incidents';
+import type {
+  BlocklistEntryData,
+  HelperApplicationData,
+} from '../components/blocklist';
 
 export interface RequestMoreInfoScreenParams {
   item?: ApprovalItemData;
@@ -77,6 +107,48 @@ export type SCREENPARAMS = {
   [ADD_EXPENSE_SCREEN]: undefined;
   [EXPENSE_APPROVAL_SCREEN]: { expense?: ExpenseRecordItem } | undefined;
   [REPORTS_SUMMARY_SCREEN]: undefined;
+  [NOTICES_SCREEN]: undefined;
+  [CREATE_NOTICE_SCREEN]:
+    | { onCreateNotice?: (notice: NoticeItemData) => void }
+    | undefined;
+  [EMERGENCY_BROADCAST_SCREEN]: undefined;
+  [POLLS_SCREEN]: undefined;
+  [CREATE_POLL_SCREEN]:
+    | { onCreatePoll?: (poll: PollItemData) => void }
+    | undefined;
+  [POLL_RESULTS_SCREEN]: { poll?: PollItemData } | undefined;
+  [EVENTS_SCREEN]: undefined;
+  [CREATE_EVENT_SCREEN]:
+    | { onCreateEvent?: (event: EventItemData) => void }
+    | undefined;
+  [MODERATION_QUEUE_SCREEN]: undefined;
+  [REVIEW_REPORT_SCREEN]:
+    | {
+        item?: ModerationItemData;
+        onResolveReport?: (reportId: string, notes?: string) => void;
+      }
+    | undefined;
+  [VISITOR_LOG_SCREEN]: undefined;
+  [INSIDE_NOW_SCREEN]: undefined;
+  [GUARDS_SCREEN]: undefined;
+  [ADD_GUARD_SCREEN]:
+    | { onAddGuard?: (guard: GuardItemData) => void }
+    | undefined;
+  [GUARD_DETAIL_SCREEN]: { guard?: GuardItemData } | undefined;
+  [INCIDENT_REPORTS_SCREEN]: undefined;
+  [INCIDENT_DETAIL_SCREEN]:
+    | {
+        incident?: IncidentItemData;
+        onCloseIncident?: (id: string, outcome: string, note: string) => void;
+      }
+    | undefined;
+  [BLOCKLIST_SCREEN]: undefined;
+  [ADD_TO_BLOCKLIST_SCREEN]:
+    | { onAddEntry?: (entry: BlocklistEntryData) => void }
+    | undefined;
+  [HELPER_APPLICATION_SCREEN]:
+    | { application?: HelperApplicationData }
+    | undefined;
 };
 
 export const navigationRef: any = React.createRef();

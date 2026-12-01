@@ -22,6 +22,7 @@ import {
 import {
   APPROVAL_TAB,
   COMPLAINTS_TAB,
+  CREATE_NOTICE_SCREEN,
   MONEY_TAB,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
@@ -94,9 +95,7 @@ const HomeScreen: React.FC = () => {
         {/* Quick Actions: post, emergency, approve, record */}
         <QuickActions
           title="QUICK ACTIONS"
-          onPressPost={() =>
-            Alert.alert('Post', 'Create a new notice or update.')
-          }
+          onPressPost={() => navigation.navigate(CREATE_NOTICE_SCREEN)}
           onPressEmergency={handleSosPress}
           onPressApprove={() => navigation.navigate(APPROVAL_TAB)}
           onPressRecord={() => navigation.navigate(MONEY_TAB)}
