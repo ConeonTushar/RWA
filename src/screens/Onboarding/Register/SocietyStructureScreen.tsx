@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -12,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import InputBox from '../../../components/elements/InputBox';
 import CustomDropdown, {
@@ -22,35 +22,53 @@ import SubmitButton from '../../../components/elements/SubmitButton';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
-import { SOCIETY_CONTACT_SCREEN } from '../../../navigations/url';
+import {
+  SOCIETY_CONTACT_SCREEN,
+  SOCIETY_STRUCTURE_SCREEN,
+} from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
+import {
+  fetchAmenities,
+  updateSocietyDetails,
+} from './Services/SocietyRegister.slices';
+import {
+  selectAmenities,
+  selectCreatedSocietyId,
+  selectSaveDetailsLoading,
+} from './Services/SocietyRegister.selector';
+import { showToast } from '../../../services/helper';
 
+type SocietyStructureRouteProp = RouteProp<
+  SCREENPARAMS,
+  typeof SOCIETY_STRUCTURE_SCREEN
+>;
 type SocietyStructureNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
-
-const ALL_AMENITIES: DropdownItem[] = [
-  { id: 'clubhouse', name: 'Clubhouse' },
-  { id: 'swimming_pool', name: 'Swimming Pool' },
-  { id: 'gym', name: 'Gym / Fitness Center' },
-  { id: 'play_area', name: "Children's Play Area" },
-  { id: 'security', name: '24x7 Security & CCTV' },
-  { id: 'power_backup', name: '100% Power Backup' },
-  { id: 'tennis_court', name: 'Tennis / Badminton Court' },
-  { id: 'jogging_track', name: 'Jogging Track' },
-  { id: 'community_hall', name: 'Community Hall' },
-  { id: 'ev_charging', name: 'EV Charging Stations' },
-];
 
 const SocietyStructureScreen = () => {
   const navigation = useNavigation<SocietyStructureNavigationProp>();
+  const route = useRoute<SocietyStructureRouteProp>();
+  const dispatch = useAppDispatch();
+
+  const submitting = useAppSelector(selectSaveDetailsLoading);
+  const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  const apiAmenities = useAppSelector(selectAmenities);
+  // const societyId = 3;
+  const societyId = route.params?.societyId ?? storedSocietyId;
+
+  useEffect(() => {
+    dispatch(fetchAmenities());
+  }, [dispatch]);
+  const amenitiesData = apiAmenities.length > 0 ? apiAmenities : [];
 
   const [isIndependentHouses, setIsIndependentHouses] = useState(false);
   const [numberOfTowers, setNumberOfTowers] = useState('');
   const [totalFlats, setTotalFlats] = useState('');
   const [numberOfGates, setNumberOfGates] = useState('');
   const [gateNames, setGateNames] = useState<string[]>(['Main Gate']);
-  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([
-    'Clubhouse',
-  ]);
+  const [selectedAmenities, setSelectedAmenities] = useState<DropdownItem[]>(
+    [],
+  );
   const [addGateModalVisible, setAddGateModalVisible] = useState(false);
   const [newGateName, setNewGateName] = useState('');
 
@@ -81,9 +99,57 @@ const SocietyStructureScreen = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleContinue = () => {
-    if (validate()) {
-      navigation.navigate(SOCIETY_CONTACT_SCREEN as any);
+  const handleContinue = async () => {
+    if (!validate()) {
+      return;
+    }
+
+    if (!societyId) {
+      showToast({
+        type: 'error',
+        title: 'Society ID is missing. Please complete society basics first.',
+      });
+      return;
+    }
+
+    try {
+      const gates = gateNames.map((gateName, index) => ({
+        gateName,
+        isMainGate: index === 0 || gateName.toLowerCase() === 'main gate',
+      }));
+      const amenityIds = selectedAmenities
+        .map(item => Number(item.id))
+        .filter(id => !Number.isNaN(id));
+
+      const result = await dispatch(
+        updateSocietyDetails({
+          societyId,
+          isIndependentHouses,
+          numberOfTowersBlocks: Number(numberOfTowers.trim()),
+          totalFlatsHouses: Number(totalFlats.trim()),
+          numberOfGates: Number(numberOfGates.trim()),
+          gates,
+          amenityIds,
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Society structure saved successfully',
+      });
+      navigation.navigate(
+        SOCIETY_CONTACT_SCREEN,
+        societyId ? { societyId } : undefined,
+      );
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to save society structure. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
     }
   };
 
@@ -101,15 +167,15 @@ const SocietyStructureScreen = () => {
     }
   };
 
-  const handleAmenitySelect = (amenityId: string) => {
-    const item = ALL_AMENITIES.find(a => a.id === amenityId);
-    if (item && !selectedAmenities.includes(item.name)) {
-      setSelectedAmenities(prev => [...prev, item.name]);
+  const handleAmenitySelect = (amenityId: string | number) => {
+    const item = amenitiesData.find(a => a.id === amenityId);
+    if (item && !selectedAmenities.some(a => a.id === item.id)) {
+      setSelectedAmenities(prev => [...prev, item]);
     }
   };
 
-  const handleRemoveAmenity = (name: string) => {
-    setSelectedAmenities(prev => prev.filter(a => a !== name));
+  const handleRemoveAmenity = (amenityId: string | number) => {
+    setSelectedAmenities(prev => prev.filter(a => a.id !== amenityId));
   };
 
   return (
@@ -230,7 +296,7 @@ const SocietyStructureScreen = () => {
                   setNumberOfGates(text);
                   clearError('numberOfGates');
                 }}
-                placeholder="Search city"
+                placeholder="Number of gates"
                 placeholderTextColor={COLORS.placeholder}
                 keyboardType="numeric"
                 error={errors.numberOfGates}
@@ -265,9 +331,9 @@ const SocietyStructureScreen = () => {
               {/* Amenities Dropdown */}
               <CustomDropdown
                 label="Amenities"
-                data={ALL_AMENITIES}
+                data={amenitiesData}
                 value={null}
-                onChange={val => handleAmenitySelect(val as string)}
+                onChange={val => handleAmenitySelect(val)}
                 placeholder="Search Amenities"
                 containerStyle={styles.inputSpacing}
               />
@@ -275,14 +341,14 @@ const SocietyStructureScreen = () => {
               {/* Selected Amenities Chips */}
               {selectedAmenities.length > 0 && (
                 <View style={styles.amenitiesChipsContainer}>
-                  {selectedAmenities.map((amenity, index) => (
+                  {selectedAmenities.map(amenity => (
                     <TouchableOpacity
-                      key={index}
+                      key={String(amenity.id)}
                       style={styles.greenChip}
                       activeOpacity={0.8}
-                      onPress={() => handleRemoveAmenity(amenity)}
+                      onPress={() => handleRemoveAmenity(amenity.id)}
                     >
-                      <Text style={styles.greenChipText}>{amenity}</Text>
+                      <Text style={styles.greenChipText}>{amenity.name}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -291,7 +357,11 @@ const SocietyStructureScreen = () => {
           </View>
 
           {/* Bottom Button */}
-          <SubmitButton title="Continue" onPress={handleContinue} />
+          <SubmitButton
+            title="Continue"
+            loading={submitting}
+            onPress={handleContinue}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
 

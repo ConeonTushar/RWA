@@ -1,9 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '../screens/Onboarding/Services/Auth.slices';
+import societyRegisterReducer from '../screens/Onboarding/Register/Services/SocietyRegister.slices';
 
 const Store = configureStore({
   reducer: {
     auth: authReducer,
+    societyRegister: societyRegisterReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

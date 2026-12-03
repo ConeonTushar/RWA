@@ -1,0 +1,660 @@
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { DropdownItem } from '../../../../components/elements/CustomDropdown';
+import { getData, postData } from '../../../../services/httpServices';
+import { SOCIETY_REGISTER_API_URLS } from './SocietyRegister.constants';
+import {
+  CreateSocietyPayload,
+  DocumentFilePayload,
+  SaveSocietyAddressPayload,
+  SaveSocietyInfoPayload,
+  SocietyRegisterState,
+  UpdateSocietyDetailsPayload,
+  UploadSocietyDocumentsPayload,
+} from './SocietyRegister.types';
+
+const initialState: SocietyRegisterState = {
+  loading: false,
+  submitting: false,
+  savingAddress: false,
+  savingDetails: false,
+  savingInfo: false,
+  uploadingDocuments: false,
+  error: null,
+  societyTypes: [],
+  registrationTypes: [],
+  registeringAuthorities: [],
+  cities: [],
+  states: [],
+  zipcodes: [],
+  amenities: [],
+  createdSociety: null,
+  savedAddress: null,
+  savedDetails: null,
+  savedInfo: null,
+  uploadedDocuments: null,
+};
+
+const extractRawList = (result: any): any[] => {
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.data)) return result.data;
+  if (Array.isArray(result?.data?.data?.items)) return result.data.data.items;
+  if (Array.isArray(result?.data?.data)) return result.data.data;
+  if (Array.isArray(result?.data?.items)) return result.data.items;
+  if (Array.isArray(result?.items)) return result.items;
+  return [];
+};
+
+const normalizeDropdownList = (result: any): DropdownItem[] => {
+  const rawList = extractRawList(result);
+
+  return rawList.map((item: any, index: number) => {
+    if (typeof item === 'string' || typeof item === 'number') {
+      return { id: item, name: String(item) };
+    }
+    return {
+      id:
+        item?.id ??
+        item?._id ??
+        item?.value ??
+        item?.code ??
+        item?.pincode ??
+        item?.zipcode ??
+        item?.zipCode ??
+        item?.cityName ??
+        item?.name ??
+        index,
+      name:
+        item?.name ??
+        item?.amenityName ??
+        item?.cityName ??
+        item?.stateName ??
+        item?.title ??
+        item?.label ??
+        item?.city ??
+        item?.state ??
+        item?.pincode ??
+        item?.zipcode ??
+        item?.zipCode ??
+        item?.postalCode ??
+        String(item?.value ?? item?._id ?? item?.id ?? ''),
+    };
+  });
+};
+
+const normalizeZipcodeList = (result: any): DropdownItem[] => {
+  const rawList = extractRawList(result);
+  const items: DropdownItem[] = [];
+
+  rawList.forEach((item: any, index: number) => {
+    const code =
+      typeof item === 'string' || typeof item === 'number'
+        ? String(item)
+        : String(
+            item?.code ??
+              item?.pincode ??
+              item?.zipcode ??
+              item?.zipCode ??
+              item?.postalCode ??
+              item?.name ??
+              '',
+          ).trim();
+
+    if (!code) {
+      return;
+    }
+
+    const id =
+      typeof item === 'string' || typeof item === 'number'
+        ? item
+        : item?.id ?? item?._id ?? item?.value ?? `${code}_${index}`;
+
+    const cityName =
+      typeof item === 'object' && item !== null ? item?.cityName : '';
+    const areaName =
+      typeof item === 'object' && item !== null ? item?.areaName : '';
+    const locationParts = [cityName, areaName].filter(
+      (part, idx, arr) => Boolean(part) && arr.indexOf(part) === idx,
+    );
+    const displayName =
+      locationParts.length > 0 ? `${code} - ${locationParts.join(', ')}` : code;
+
+    items.push({ id, name: displayName });
+  });
+
+  return items;
+};
+
+const fetchDropdownEndpoint = async (
+  url: string,
+  fallbackError: string,
+): Promise<DropdownItem[]> => {
+  const result: any = await getData({ url });
+  if (typeof result === 'string') {
+    throw new Error(result);
+  }
+  if (result?.status === false) {
+    throw new Error(result?.message || fallbackError);
+  }
+  return normalizeDropdownList(result);
+};
+
+export const fetchSocietyTypes = createAsyncThunk(
+  'societyRegister/fetchSocietyTypes',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await fetchDropdownEndpoint(
+        SOCIETY_REGISTER_API_URLS.SOCIETY_TYPES,
+        'Failed to fetch society types',
+      );
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch society types');
+    }
+  },
+);
+
+export const fetchRegistrationTypes = createAsyncThunk(
+  'societyRegister/fetchRegistrationTypes',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await fetchDropdownEndpoint(
+        SOCIETY_REGISTER_API_URLS.REGISTRATION_TYPES,
+        'Failed to fetch registration types',
+      );
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch registration types',
+      );
+    }
+  },
+);
+
+export const fetchRegisteringAuthorities = createAsyncThunk(
+  'societyRegister/fetchRegisteringAuthorities',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await fetchDropdownEndpoint(
+        SOCIETY_REGISTER_API_URLS.REGISTERING_AUTHORITIES,
+        'Failed to fetch registering authorities',
+      );
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch registering authorities',
+      );
+    }
+  },
+);
+
+export const fetchSocietyBasicsOptions = createAsyncThunk(
+  'societyRegister/fetchSocietyBasicsOptions',
+  async (_, { dispatch }) => {
+    await Promise.all([
+      dispatch(fetchSocietyTypes()),
+      dispatch(fetchRegistrationTypes()),
+      dispatch(fetchRegisteringAuthorities()),
+    ]);
+  },
+);
+
+export const fetchCities = createAsyncThunk(
+  'societyRegister/fetchCities',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await fetchDropdownEndpoint(
+        SOCIETY_REGISTER_API_URLS.EXTERNAL_CITIES,
+        'Failed to fetch cities',
+      );
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch cities');
+    }
+  },
+);
+
+export const fetchStates = createAsyncThunk(
+  'societyRegister/fetchStates',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await fetchDropdownEndpoint(
+        SOCIETY_REGISTER_API_URLS.EXTERNAL_STATES,
+        'Failed to fetch states',
+      );
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch states');
+    }
+  },
+);
+
+export const fetchZipcodes = createAsyncThunk(
+  'societyRegister/fetchZipcodes',
+  async (_, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: SOCIETY_REGISTER_API_URLS.EXTERNAL_ZIPCODES,
+      });
+      if (typeof result === 'string') {
+        throw new Error(result);
+      }
+      if (result?.status === false) {
+        throw new Error(result?.message || 'Failed to fetch zipcodes');
+      }
+      return normalizeZipcodeList(result);
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch zipcodes');
+    }
+  },
+);
+
+export const fetchSocietyAddressOptions = createAsyncThunk(
+  'societyRegister/fetchSocietyAddressOptions',
+  async (_, { dispatch }) => {
+    await Promise.all([
+      dispatch(fetchCities()),
+      dispatch(fetchStates()),
+      dispatch(fetchZipcodes()),
+    ]);
+  },
+);
+
+export const fetchAmenities = createAsyncThunk(
+  'societyRegister/fetchAmenities',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await fetchDropdownEndpoint(
+        SOCIETY_REGISTER_API_URLS.AMENITIES,
+        'Failed to fetch amenities',
+      );
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch amenities');
+    }
+  },
+);
+
+export const createSociety = createAsyncThunk(
+  'societyRegister/createSociety',
+  async (payload: CreateSocietyPayload, { rejectWithValue }) => {
+    try {
+      const body = new FormData();
+      body.append('societyName', payload.societyName);
+      body.append('societyType', payload.societyType);
+      body.append('registrationType', payload.registrationType);
+
+      if (payload.registeringAuthority) {
+        body.append('registeringAuthority', payload.registeringAuthority);
+      }
+      if (
+        payload.formationYear !== null &&
+        payload.formationYear !== undefined &&
+        !Number.isNaN(payload.formationYear)
+      ) {
+        body.append('formationYear', String(payload.formationYear));
+      }
+
+      const result: any = await postData({
+        url: SOCIETY_REGISTER_API_URLS.CREATE_SOCIETY,
+        body,
+        customHeaders: {
+          'Content-Type': 'multipart/form-data',
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(result?.message || 'Failed to create society');
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to create society');
+    }
+  },
+);
+
+export const saveSocietyAddress = createAsyncThunk(
+  'societyRegister/saveSocietyAddress',
+  async (payload: SaveSocietyAddressPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, ...addressFields } = payload;
+      const body: Record<string, any> = {
+        addressLine1: addressFields.addressLine1,
+        cityId: addressFields.cityId,
+        stateId: addressFields.stateId,
+        pincode: addressFields.pincode,
+      };
+
+      if (addressFields.addressLine2) {
+        body.addressLine2 = addressFields.addressLine2;
+      }
+      if (addressFields.landmark) {
+        body.landmark = addressFields.landmark;
+      }
+      if (
+        addressFields.latitude !== undefined &&
+        addressFields.latitude !== null
+      ) {
+        body.latitude = addressFields.latitude;
+      }
+      if (
+        addressFields.longitude !== undefined &&
+        addressFields.longitude !== null
+      ) {
+        body.longitude = addressFields.longitude;
+      }
+
+      const result: any = await postData({
+        url: SOCIETY_REGISTER_API_URLS.SAVE_SOCIETY_ADDRESS(societyId),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to save society address',
+        );
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to save society address',
+      );
+    }
+  },
+);
+
+export const updateSocietyDetails = createAsyncThunk(
+  'societyRegister/updateSocietyDetails',
+  async (payload: UpdateSocietyDetailsPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, ...details } = payload;
+      const result: any = await postData({
+        url: SOCIETY_REGISTER_API_URLS.UPDATE_SOCIETY_DETAILS(societyId),
+        body: {
+          isIndependentHouses: details.isIndependentHouses,
+          numberOfTowersBlocks: details.numberOfTowersBlocks,
+          totalFlatsHouses: details.totalFlatsHouses,
+          numberOfGates: details.numberOfGates,
+          gates: details.gates,
+          amenityIds: details.amenityIds,
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to update society details',
+        );
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to update society details',
+      );
+    }
+  },
+);
+
+export const saveSocietyInfo = createAsyncThunk(
+  'societyRegister/saveSocietyInfo',
+  async (payload: SaveSocietyInfoPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, ...infoFields } = payload;
+      const body: Record<string, any> = {
+        officePhone: infoFields.officePhone,
+      };
+      if (infoFields.societyEmail) {
+        body.societyEmail = infoFields.societyEmail;
+      }
+      if (infoFields.officeOpenTime) {
+        body.officeOpenTime = infoFields.officeOpenTime;
+      }
+      if (infoFields.officeCloseTime) {
+        body.officeCloseTime = infoFields.officeCloseTime;
+      }
+
+      const result: any = await postData({
+        url: SOCIETY_REGISTER_API_URLS.SAVE_SOCIETY_INFO(societyId),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to save society info',
+        );
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to save society info');
+    }
+  },
+);
+
+const appendDocumentFile = (
+  formData: FormData,
+  fieldName: string,
+  file?: DocumentFilePayload,
+  fallbackName?: string,
+) => {
+  if (!file?.uri) {
+    return;
+  }
+  formData.append(fieldName, {
+    uri: file.uri,
+    type: file.type || 'image/jpeg',
+    name: file.name || fallbackName || `${fieldName}.jpg`,
+  } as any);
+};
+
+export const uploadSocietyDocuments = createAsyncThunk(
+  'societyRegister/uploadSocietyDocuments',
+  async (payload: UploadSocietyDocumentsPayload, { rejectWithValue }) => {
+    try {
+      const body = new FormData();
+      appendDocumentFile(
+        body,
+        'registrationCertificate',
+        payload.registrationCertificate,
+        'registration_certificate.jpg',
+      );
+      appendDocumentFile(
+        body,
+        'societyBylaws',
+        payload.societyBylaws,
+        'society_bylaws.jpg',
+      );
+      appendDocumentFile(
+        body,
+        'idProofFront',
+        payload.idProofFront,
+        'id_proof_front.jpg',
+      );
+      appendDocumentFile(
+        body,
+        'idProofBack',
+        payload.idProofBack,
+        'id_proof_back.jpg',
+      );
+
+      const result: any = await postData({
+        url: SOCIETY_REGISTER_API_URLS.UPLOAD_SOCIETY_DOCUMENTS(
+          payload.societyId,
+        ),
+        body,
+        customHeaders: {
+          'Content-Type': 'multipart/form-data',
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to upload society documents',
+        );
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to upload society documents',
+      );
+    }
+  },
+);
+
+const societyRegisterSlice = createSlice({
+  name: 'societyRegister',
+  initialState,
+  reducers: {
+    clearSocietyRegisterError: state => {
+      state.error = null;
+    },
+  },
+  extraReducers: builder => {
+    builder
+      .addCase(fetchSocietyBasicsOptions.pending, state => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchSocietyBasicsOptions.fulfilled, state => {
+        state.loading = false;
+      })
+      .addCase(fetchSocietyBasicsOptions.rejected, (state, action) => {
+        state.loading = false;
+        state.error =
+          (action.payload as string) || 'Failed to load society options';
+      })
+      .addCase(fetchSocietyTypes.fulfilled, (state, action) => {
+        state.societyTypes = action.payload;
+      })
+      .addCase(fetchSocietyTypes.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(fetchRegistrationTypes.fulfilled, (state, action) => {
+        state.registrationTypes = action.payload;
+      })
+      .addCase(fetchRegistrationTypes.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(fetchRegisteringAuthorities.fulfilled, (state, action) => {
+        state.registeringAuthorities = action.payload;
+      })
+      .addCase(fetchRegisteringAuthorities.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(fetchSocietyAddressOptions.pending, state => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchSocietyAddressOptions.fulfilled, state => {
+        state.loading = false;
+      })
+      .addCase(fetchSocietyAddressOptions.rejected, (state, action) => {
+        state.loading = false;
+        state.error =
+          (action.payload as string) || 'Failed to load address options';
+      })
+      .addCase(fetchCities.fulfilled, (state, action) => {
+        state.cities = action.payload;
+      })
+      .addCase(fetchCities.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(fetchStates.fulfilled, (state, action) => {
+        state.states = action.payload;
+      })
+      .addCase(fetchStates.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(fetchZipcodes.fulfilled, (state, action) => {
+        state.zipcodes = action.payload;
+      })
+      .addCase(fetchZipcodes.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(createSociety.pending, state => {
+        state.submitting = true;
+        state.error = null;
+      })
+      .addCase(createSociety.fulfilled, (state, action) => {
+        state.submitting = false;
+        state.createdSociety = action.payload;
+      })
+      .addCase(createSociety.rejected, (state, action) => {
+        state.submitting = false;
+        state.error =
+          (action.payload as string) || 'Failed to create society';
+      })
+      .addCase(saveSocietyAddress.pending, state => {
+        state.savingAddress = true;
+        state.error = null;
+      })
+      .addCase(saveSocietyAddress.fulfilled, (state, action) => {
+        state.savingAddress = false;
+        state.savedAddress = action.payload;
+      })
+      .addCase(saveSocietyAddress.rejected, (state, action) => {
+        state.savingAddress = false;
+        state.error =
+          (action.payload as string) || 'Failed to save society address';
+      })
+      .addCase(fetchAmenities.fulfilled, (state, action) => {
+        state.amenities = action.payload;
+      })
+      .addCase(fetchAmenities.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(updateSocietyDetails.pending, state => {
+        state.savingDetails = true;
+        state.error = null;
+      })
+      .addCase(updateSocietyDetails.fulfilled, (state, action) => {
+        state.savingDetails = false;
+        state.savedDetails = action.payload;
+      })
+      .addCase(updateSocietyDetails.rejected, (state, action) => {
+        state.savingDetails = false;
+        state.error =
+          (action.payload as string) || 'Failed to update society details';
+      })
+      .addCase(saveSocietyInfo.pending, state => {
+        state.savingInfo = true;
+        state.error = null;
+      })
+      .addCase(saveSocietyInfo.fulfilled, (state, action) => {
+        state.savingInfo = false;
+        state.savedInfo = action.payload;
+      })
+      .addCase(saveSocietyInfo.rejected, (state, action) => {
+        state.savingInfo = false;
+        state.error =
+          (action.payload as string) || 'Failed to save society info';
+      })
+      .addCase(uploadSocietyDocuments.pending, state => {
+        state.uploadingDocuments = true;
+        state.error = null;
+      })
+      .addCase(uploadSocietyDocuments.fulfilled, (state, action) => {
+        state.uploadingDocuments = false;
+        state.uploadedDocuments = action.payload;
+      })
+      .addCase(uploadSocietyDocuments.rejected, (state, action) => {
+        state.uploadingDocuments = false;
+        state.error =
+          (action.payload as string) || 'Failed to upload society documents';
+      });
+  },
+});
+
+export const { clearSocietyRegisterError } = societyRegisterSlice.actions;
+export default societyRegisterSlice.reducer;

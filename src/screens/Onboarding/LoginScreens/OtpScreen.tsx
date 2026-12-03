@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -52,11 +52,96 @@ const OtpScreen = () => {
   const [error, setError] = useState<string>('');
 
   const inputRefs = useRef<Array<any>>([]);
+  const isSubmittingRef = useRef(false);
+  const autoSubmitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const mobileNumber = route.params?.mobile || storedMobile;
   const maskedMobile = mobileNumber
     ? `+91 XXXXX XX${mobileNumber.slice(-3)}`
     : '+91 XXXXX XX989';
+
+  const submitOtp = useCallback(
+    async (enteredOtp: string) => {
+      if (isSubmittingRef.current) {
+        return;
+      }
+      if (enteredOtp.length < OTP_LENGTH) {
+        setError('Please enter all 4 digits');
+        return;
+      }
+      if (!mobileNumber) {
+        setError('Mobile number is missing. Please go back and try again.');
+        return;
+      }
+
+      isSubmittingRef.current = true;
+      setError('');
+      try {
+        const result = await dispatch(
+          verifyOtp({ mobile: mobileNumber, otp: enteredOtp }),
+        ).unwrap();
+        const verifiedOtp = result?.data?.otp ?? result?.data?.data?.otp;
+        showToast({
+          type: 'success',
+          title: result?.data?.message || 'OTP verified successfully',
+          message:
+            verifiedOtp !== undefined && verifiedOtp !== null
+              ? `Your OTP is: ${verifiedOtp}`
+              : undefined,
+        });
+        navigation.navigate(SELECT_SOCIETY_SCREEN as any);
+      } catch (err: any) {
+        const errorMessage =
+          typeof err === 'string' ? err : 'Invalid OTP. Please try again.';
+        setError(errorMessage);
+        showToast({
+          type: 'error',
+          title: errorMessage,
+        });
+      } finally {
+        isSubmittingRef.current = false;
+      }
+    },
+    [dispatch, mobileNumber, navigation],
+  );
+
+  const fillAndAutoSubmitOtp = useCallback(
+    (rawOtp: string | number | undefined | null) => {
+      if (rawOtp === undefined || rawOtp === null) {
+        return;
+      }
+      const digits = String(rawOtp)
+        .replace(/[^0-9]/g, '')
+        .slice(0, OTP_LENGTH)
+        .split('');
+      if (digits.length !== OTP_LENGTH) {
+        return;
+      }
+
+      setOtp(digits);
+      setError('');
+      if (autoSubmitTimeoutRef.current) {
+        clearTimeout(autoSubmitTimeoutRef.current);
+      }
+      autoSubmitTimeoutRef.current = setTimeout(() => {
+        submitOtp(digits.join(''));
+      }, 300);
+    },
+    [submitOtp],
+  );
+
+  useEffect(() => {
+    if (route.params?.otp !== undefined && route.params?.otp !== null) {
+      fillAndAutoSubmitOtp(route.params.otp);
+    }
+    return () => {
+      if (autoSubmitTimeoutRef.current) {
+        clearTimeout(autoSubmitTimeoutRef.current);
+      }
+    };
+  }, [fillAndAutoSubmitOtp, route.params?.otp]);
 
   const handleOtpChange = (text: string, index: number) => {
     if (error) {
@@ -78,6 +163,9 @@ const OtpScreen = () => {
       setOtp(newOtp);
       const nextFocus = Math.min(digits.length, OTP_LENGTH - 1);
       inputRefs.current[nextFocus]?.focus();
+      if (digits.length === OTP_LENGTH) {
+        submitOtp(digits.join(''));
+      }
       return;
     }
 
@@ -89,6 +177,8 @@ const OtpScreen = () => {
     // Auto-advance to next input if digit entered
     if (digit && index < OTP_LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
+    } else if (digit && newOtp.every(d => d !== '')) {
+      submitOtp(newOtp.join(''));
     }
   };
 
@@ -106,36 +196,8 @@ const OtpScreen = () => {
     }
   };
 
-  const handleVerify = async () => {
-    const enteredOtp = otp.join('');
-    if (enteredOtp.length < OTP_LENGTH) {
-      setError('Please enter all 4 digits');
-      return;
-    }
-    if (!mobileNumber) {
-      setError('Mobile number is missing. Please go back and try again.');
-      return;
-    }
-
-    setError('');
-    try {
-      const result = await dispatch(
-        verifyOtp({ mobile: mobileNumber, otp: enteredOtp }),
-      ).unwrap();
-      showToast({
-        type: 'success',
-        title: result?.data?.message || 'OTP verified successfully',
-      });
-      navigation.navigate(SELECT_SOCIETY_SCREEN as any);
-    } catch (err: any) {
-      const errorMessage =
-        typeof err === 'string' ? err : 'Invalid OTP. Please try again.';
-      setError(errorMessage);
-      showToast({
-        type: 'error',
-        title: errorMessage,
-      });
-    }
+  const handleVerify = () => {
+    submitOtp(otp.join(''));
   };
 
   const handleResend = async () => {
@@ -150,10 +212,17 @@ const OtpScreen = () => {
 
     try {
       const result = await dispatch(resendOtp(mobileNumber)).unwrap();
+      const resentOtp = result?.data?.otp ?? result?.data?.data?.otp;
       showToast({
         type: 'success',
-        title: result?.data?.message || 'OTP resent successfully',
+        title:
+          result?.message || result?.data?.message || 'OTP resent successfully',
+        message:
+          resentOtp !== undefined && resentOtp !== null
+            ? `Your OTP is: ${resentOtp}`
+            : undefined,
       });
+      fillAndAutoSubmitOtp(resentOtp);
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'

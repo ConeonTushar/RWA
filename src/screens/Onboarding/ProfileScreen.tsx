@@ -15,6 +15,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import InputBox from '../../components/elements/InputBox';
 import CustomDropdown, { DropdownItem } from '../../components/elements/CustomDropdown';
 import SubmitButton from '../../components/elements/SubmitButton';
+import VectorIcon from '../../components/elements/VectorIcon';
+import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { wp, textScale, vs } from '../../utils/helper';
 import { IMAGES } from '../../assets/Images';
@@ -43,11 +45,8 @@ const ProfileScreen = () => {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<string | number | null>(null);
-  const [profileImage, _setProfileImage] = useState<{
-    uri: string;
-    type?: string;
-    name?: string;
-  } | null>(null);
+  const [profileImage, setProfileImage] = useState<PickedImage | null>(null);
+  const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [roleError, setRoleError] = useState('');
@@ -123,7 +122,7 @@ const ProfileScreen = () => {
   };
 
   const handleProfilePhotoPress = () => {
-    // Placeholder for profile image picker (pass { uri, type, name } to setProfileImage)
+    setImagePickerVisible(true);
   };
 
   return (
@@ -185,7 +184,14 @@ const ProfileScreen = () => {
                     style={styles.avatarImage}
                     resizeMode="cover"
                   />
-                ) : null}
+                ) : (
+                  <VectorIcon
+                    type="Feather"
+                    name="camera"
+                    size={vs(26)}
+                    color={COLORS.textSecondary}
+                  />
+                )}
               </TouchableOpacity>
               <Text style={styles.avatarLabel}>Profile photo</Text>
             </View>
@@ -236,6 +242,15 @@ const ProfileScreen = () => {
           <SubmitButton onPress={handleContinue} loading={loading} />
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <ImagePickerModal
+        visible={imagePickerVisible}
+        onClose={() => setImagePickerVisible(false)}
+        onImagePicked={setProfileImage}
+        onRemoveImage={() => setProfileImage(null)}
+        hasImage={Boolean(profileImage?.uri)}
+        title="Upload Profile Photo"
+      />
     </View>
   );
 };
@@ -302,6 +317,8 @@ const styles = StyleSheet.create({
     height: vs(96),
     borderRadius: vs(48),
     backgroundColor: COLORS.avatarBg,
+    justifyContent: 'center',
+    alignItems: 'center',
     overflow: 'hidden',
   },
   avatarImage: {

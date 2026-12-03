@@ -1,0 +1,18 @@
+export const SOCIETY_REGISTER_API_URLS = {
+  SOCIETY_TYPES: 'society-types',
+  REGISTRATION_TYPES: 'registration-types',
+  REGISTERING_AUTHORITIES: 'registering-authorities',
+  CREATE_SOCIETY: 'society',
+  SAVE_SOCIETY_ADDRESS: (societyId: number | string) =>
+    `society/${societyId}/address`,
+  EXTERNAL_CITIES: 'external/cities',
+  EXTERNAL_STATES: 'external/states',
+  EXTERNAL_ZIPCODES: 'external/zipcodes',
+  AMENITIES: 'external/amenities',
+  UPDATE_SOCIETY_DETAILS: (societyId: number | string) =>
+    `society/${societyId}/details`,
+  SAVE_SOCIETY_INFO: (societyId: number | string) =>
+    `society/${societyId}/info`,
+  UPLOAD_SOCIETY_DOCUMENTS: (societyId: number | string) =>
+    `society/${societyId}/documents`,
+};

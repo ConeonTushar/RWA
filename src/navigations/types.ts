@@ -77,14 +77,14 @@ export interface RequestMoreInfoScreenParams {
 export type SCREENPARAMS = {
   [SPLASH_SCREEN]: undefined;
   [LOGIN_SCREEN]: undefined;
-  [OTP_SCREEN]: { mobile: string };
+  [OTP_SCREEN]: { mobile: string; otp?: string | number };
   [SELECT_SOCIETY_SCREEN]: undefined;
   [PROFILE_SCREEN]: undefined;
   [SOCIETY_BASICS_SCREEN]: undefined;
-  [SOCIETY_ADDRESS_SCREEN]: undefined;
-  [SOCIETY_STRUCTURE_SCREEN]: undefined;
-  [SOCIETY_CONTACT_SCREEN]: undefined;
-  [SOCIETY_DOCUMENTS_SCREEN]: undefined;
+  [SOCIETY_ADDRESS_SCREEN]: { societyId?: number | string } | undefined;
+  [SOCIETY_STRUCTURE_SCREEN]: { societyId?: number | string } | undefined;
+  [SOCIETY_CONTACT_SCREEN]: { societyId?: number | string } | undefined;
+  [SOCIETY_DOCUMENTS_SCREEN]: { societyId?: number | string } | undefined;
   [MAIN_TAB_NAVIGATOR]: undefined;
   [NOTIFICATIONS_SCREEN]: undefined;
   [SOS_MONITOR_SCREEN]: { alertId?: string } | undefined;

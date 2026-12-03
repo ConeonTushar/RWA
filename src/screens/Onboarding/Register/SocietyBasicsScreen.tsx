@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -22,6 +22,18 @@ import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import { SOCIETY_ADDRESS_SCREEN } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
+import {
+  createSociety,
+  fetchSocietyBasicsOptions,
+} from './Services/SocietyRegister.slices';
+import {
+  selectCreateSocietyLoading,
+  selectRegisteringAuthorities,
+  selectRegistrationTypes,
+  selectSocietyTypes,
+} from './Services/SocietyRegister.selector';
+import { showToast } from '../../../services/helper';
 
 type SocietyBasicsNavigationProp = NativeStackNavigationProp<
   SCREENPARAMS,
@@ -62,6 +74,29 @@ const YEARS: DropdownItem[] = Array.from({ length: 65 }, (_, i) => {
 
 const SocietyBasicsScreen = () => {
   const navigation = useNavigation<SocietyBasicsNavigationProp>();
+  const dispatch = useAppDispatch();
+
+  const submitting = useAppSelector(selectCreateSocietyLoading);
+  const apiSocietyTypes = useAppSelector(selectSocietyTypes);
+  const apiRegistrationTypes = useAppSelector(selectRegistrationTypes);
+  const apiRegisteringAuthorities = useAppSelector(
+    selectRegisteringAuthorities,
+  );
+
+  useEffect(() => {
+    dispatch(fetchSocietyBasicsOptions());
+  }, [dispatch]);
+
+  const societyTypesData =
+    apiSocietyTypes.length > 0 ? apiSocietyTypes : SOCIETY_TYPES;
+  const registrationTypesData =
+    apiRegistrationTypes.length > 0
+      ? apiRegistrationTypes
+      : REGISTRATION_TYPES;
+  const registeringAuthoritiesData =
+    apiRegisteringAuthorities.length > 0
+      ? apiRegisteringAuthorities
+      : REGISTERING_AUTHORITIES;
 
   const [societyName, setSocietyName] = useState('');
   const [societyType, setSocietyType] = useState<string | number | null>(null);
@@ -100,9 +135,46 @@ const SocietyBasicsScreen = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleContinue = () => {
-    if (validate()) {
-      navigation.navigate(SOCIETY_ADDRESS_SCREEN);
+  const handleContinue = async () => {
+    if (!validate()) {
+      return;
+    }
+
+    try {
+      const result = await dispatch(
+        createSociety({
+          societyName: societyName.trim(),
+          societyType: String(societyType),
+          registrationType: String(registrationType),
+          registeringAuthority: registeringAuthority
+            ? String(registeringAuthority)
+            : undefined,
+          formationYear: yearFormed ? Number(yearFormed) : undefined,
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Society created successfully',
+      });
+      const createdSocietyId =
+        result?.id ??
+        result?.societyId ??
+        result?.society?.id ??
+        result?.data?.id;
+      navigation.navigate(
+        SOCIETY_ADDRESS_SCREEN,
+        createdSocietyId ? { societyId: createdSocietyId } : undefined,
+      );
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to create society. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
     }
   };
 
@@ -193,7 +265,7 @@ const SocietyBasicsScreen = () => {
               <CustomDropdown
                 label="Society type"
                 required
-                data={SOCIETY_TYPES}
+                data={societyTypesData}
                 value={societyType}
                 onChange={val => {
                   setSocietyType(val);
@@ -207,7 +279,7 @@ const SocietyBasicsScreen = () => {
               <CustomDropdown
                 label="How is your society registered?"
                 required
-                data={REGISTRATION_TYPES}
+                data={registrationTypesData}
                 value={registrationType}
                 onChange={val => {
                   setRegistrationType(val);
@@ -220,7 +292,7 @@ const SocietyBasicsScreen = () => {
 
               <CustomDropdown
                 label="Registering authority (optional)"
-                data={REGISTERING_AUTHORITIES}
+                data={registeringAuthoritiesData}
                 value={registeringAuthority}
                 onChange={val => setRegisteringAuthority(val)}
                 placeholder="Enter registering authority"
@@ -240,7 +312,11 @@ const SocietyBasicsScreen = () => {
           </View>
 
           {/* Bottom Button */}
-          <SubmitButton title="Continue" onPress={handleContinue} />
+          <SubmitButton
+            title="Continue"
+            loading={submitting}
+            onPress={handleContinue}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

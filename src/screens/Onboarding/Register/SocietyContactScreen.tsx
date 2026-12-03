@@ -13,16 +13,30 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import InputBox from '../../../components/elements/InputBox';
 import SubmitButton from '../../../components/elements/SubmitButton';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
-import { SOCIETY_DOCUMENTS_SCREEN } from '../../../navigations/url';
+import {
+  SOCIETY_CONTACT_SCREEN,
+  SOCIETY_DOCUMENTS_SCREEN,
+} from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
+import { saveSocietyInfo } from './Services/SocietyRegister.slices';
+import {
+  selectCreatedSocietyId,
+  selectSaveInfoLoading,
+} from './Services/SocietyRegister.selector';
+import { showToast } from '../../../services/helper';
 
+type SocietyContactRouteProp = RouteProp<
+  SCREENPARAMS,
+  typeof SOCIETY_CONTACT_SCREEN
+>;
 type SocietyContactNavigationProp = NativeStackNavigationProp<
   SCREENPARAMS,
   typeof SOCIETY_DOCUMENTS_SCREEN
@@ -57,8 +71,49 @@ const SAMPLE_LOGOS = [
   { id: '4', label: 'Royal Gardens', color: '#8B5CF6', initial: '🏰' },
 ];
 
+const formatTimeTo24Hour = (timeStr: string): string | undefined => {
+  const trimmed = timeStr.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+
+  const amPmMatch = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (amPmMatch) {
+    let hours = parseInt(amPmMatch[1], 10);
+    const minutes = amPmMatch[2];
+    const period = amPmMatch[3].toUpperCase();
+    if (period === 'PM' && hours < 12) {
+      hours += 12;
+    } else if (period === 'AM' && hours === 12) {
+      hours = 0;
+    }
+    return `${String(hours).padStart(2, '0')}:${minutes}:00`;
+  }
+
+  const hhMmMatch = trimmed.match(/^(\d{1,2}):(\d{2})$/);
+  if (hhMmMatch) {
+    return `${hhMmMatch[1].padStart(2, '0')}:${hhMmMatch[2]}:00`;
+  }
+
+  const hhMmSsMatch = trimmed.match(/^(\d{1,2}):(\d{2}):(\d{2})$/);
+  if (hhMmSsMatch) {
+    return `${hhMmSsMatch[1].padStart(2, '0')}:${hhMmSsMatch[2]}:${
+      hhMmSsMatch[3]
+    }`;
+  }
+
+  return trimmed;
+};
+
 const SocietyContactScreen = () => {
   const navigation = useNavigation<SocietyContactNavigationProp>();
+  const route = useRoute<SocietyContactRouteProp>();
+  const dispatch = useAppDispatch();
+
+  const submitting = useAppSelector(selectSaveInfoLoading);
+  const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  // const societyId = 4;
+  const societyId = route.params?.societyId ?? storedSocietyId;
 
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -103,9 +158,47 @@ const SocietyContactScreen = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleContinue = () => {
-    if (validate()) {
-      navigation.navigate(SOCIETY_DOCUMENTS_SCREEN);
+  const handleContinue = async () => {
+    if (!validate()) {
+      return;
+    }
+
+    if (!societyId) {
+      showToast({
+        type: 'error',
+        title: 'Society ID is missing. Please complete society basics first.',
+      });
+      return;
+    }
+
+    try {
+      const result = await dispatch(
+        saveSocietyInfo({
+          societyId,
+          officePhone: phone.trim(),
+          societyEmail: email.trim() || undefined,
+          officeOpenTime: formatTimeTo24Hour(openTime),
+          officeCloseTime: formatTimeTo24Hour(closeTime),
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Society contact info saved successfully',
+      });
+      navigation.navigate(
+        SOCIETY_DOCUMENTS_SCREEN,
+        societyId ? { societyId } : undefined,
+      );
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to save society contact info. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
     }
   };
 
@@ -274,7 +367,11 @@ const SocietyContactScreen = () => {
           </View>
 
           {/* Bottom Button */}
-          <SubmitButton title="Continue" onPress={handleContinue} />
+          <SubmitButton
+            title="Continue"
+            loading={submitting}
+            onPress={handleContinue}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
 

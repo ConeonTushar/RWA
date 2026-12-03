@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -11,57 +11,69 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import InputBox from '../../../components/elements/InputBox';
-import CustomDropdown, {
-  DropdownItem,
-} from '../../../components/elements/CustomDropdown';
+import CustomDropdown from '../../../components/elements/CustomDropdown';
 import SubmitButton from '../../../components/elements/SubmitButton';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
-import { SOCIETY_STRUCTURE_SCREEN } from '../../../navigations/url';
+import {
+  SOCIETY_ADDRESS_SCREEN,
+  SOCIETY_STRUCTURE_SCREEN,
+} from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
+import {
+  fetchSocietyAddressOptions,
+  saveSocietyAddress,
+} from './Services/SocietyRegister.slices';
+import {
+  selectCities,
+  selectCreatedSocietyId,
+  selectSaveAddressLoading,
+  selectStates,
+  selectZipcodes,
+} from './Services/SocietyRegister.selector';
+import { showToast } from '../../../services/helper';
 
+type SocietyAddressRouteProp = RouteProp<
+  SCREENPARAMS,
+  typeof SOCIETY_ADDRESS_SCREEN
+>;
 type SocietyAddressNavigationProp = NativeStackNavigationProp<
   SCREENPARAMS,
   typeof SOCIETY_STRUCTURE_SCREEN
 >;
 
-const CITIES: DropdownItem[] = [
-  { id: 'pune', name: 'Pune' },
-  { id: 'mumbai', name: 'Mumbai' },
-  { id: 'bengaluru', name: 'Bengaluru' },
-  { id: 'hyderabad', name: 'Hyderabad' },
-  { id: 'delhi', name: 'Delhi NCR' },
-  { id: 'chennai', name: 'Chennai' },
-  { id: 'ahmedabad', name: 'Ahmedabad' },
-  { id: 'kolkata', name: 'Kolkata' },
-  { id: 'jaipur', name: 'Jaipur' },
-];
-
-const STATES: DropdownItem[] = [
-  { id: 'maharashtra', name: 'Maharashtra' },
-  { id: 'karnataka', name: 'Karnataka' },
-  { id: 'telangana', name: 'Telangana' },
-  { id: 'delhi', name: 'Delhi' },
-  { id: 'tamil_nadu', name: 'Tamil Nadu' },
-  { id: 'gujarat', name: 'Gujarat' },
-  { id: 'rajasthan', name: 'Rajasthan' },
-  { id: 'uttar_pradesh', name: 'Uttar Pradesh' },
-  { id: 'west_bengal', name: 'West Bengal' },
-];
-
 const SocietyAddressScreen = () => {
   const navigation = useNavigation<SocietyAddressNavigationProp>();
+  const route = useRoute<SocietyAddressRouteProp>();
+  const dispatch = useAppDispatch();
+
+  const submitting = useAppSelector(selectSaveAddressLoading);
+  const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  const apiCities = useAppSelector(selectCities);
+  const apiStates = useAppSelector(selectStates);
+  const apiZipcodes = useAppSelector(selectZipcodes);
+  const societyId = route.params?.societyId ?? storedSocietyId;
+
+  useEffect(() => {
+    dispatch(fetchSocietyAddressOptions());
+  }, [dispatch]);
+
+  const citiesData = apiCities;
+  const statesData = apiStates;
 
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
   const [landmark, setLandmark] = useState('');
   const [city, setCity] = useState<string | number | null>(null);
   const [state, setState] = useState<string | number | null>(null);
-  const [pinCode, setPinCode] = useState('411001');
+  const [pinCode, setPinCode] = useState<string | number>('');
+  const [latitude] = useState<number | undefined>(undefined);
+  const [longitude] = useState<number | undefined>(undefined);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -75,8 +87,17 @@ const SocietyAddressScreen = () => {
     }
   };
 
+  const getResolvedPinCode = () => {
+    const matchedZipcode = apiZipcodes.find(item => item.id === pinCode)?.name;
+    if (matchedZipcode) {
+      return matchedZipcode.split(' - ')[0].trim();
+    }
+    return String(pinCode ?? '').trim();
+  };
+
   const validate = () => {
     const newErrors: Record<string, string> = {};
+    const resolvedPinCode = getResolvedPinCode();
     if (!addressLine1.trim()) {
       newErrors.addressLine1 = 'Please enter address line 1';
     }
@@ -86,18 +107,62 @@ const SocietyAddressScreen = () => {
     if (!state) {
       newErrors.state = 'Please select state';
     }
-    if (!pinCode.trim()) {
+    if (!resolvedPinCode) {
       newErrors.pinCode = 'Please enter PIN code';
-    } else if (!/^\d{6}$/.test(pinCode.trim())) {
+    } else if (!/^\d{6}$/.test(resolvedPinCode)) {
       newErrors.pinCode = 'Please enter a valid 6-digit PIN code';
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleContinue = () => {
-    if (validate()) {
-      navigation.navigate(SOCIETY_STRUCTURE_SCREEN);
+  const handleContinue = async () => {
+    if (!validate()) {
+      return;
+    }
+
+    if (!societyId) {
+      showToast({
+        type: 'error',
+        title: 'Society ID is missing. Please complete society basics first.',
+      });
+      return;
+    }
+
+    const resolvedPinCode = getResolvedPinCode();
+
+    try {
+      const result = await dispatch(
+        saveSocietyAddress({
+          societyId,
+          addressLine1: addressLine1.trim(),
+          addressLine2: addressLine2.trim() || undefined,
+          landmark: landmark.trim() || undefined,
+          cityId: Number(city),
+          stateId: Number(state),
+          pincode: resolvedPinCode,
+          latitude: latitude ?? 28.4455,
+          longitude: longitude ?? 77.0419,
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Society address saved successfully',
+      });
+      navigation.navigate(
+        SOCIETY_STRUCTURE_SCREEN,
+        societyId ? { societyId } : undefined,
+      );
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to save society address. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
     }
   };
 
@@ -184,7 +249,7 @@ const SocietyAddressScreen = () => {
               <CustomDropdown
                 label="City"
                 required
-                data={CITIES}
+                data={citiesData}
                 value={city}
                 onChange={val => {
                   setCity(val);
@@ -198,7 +263,7 @@ const SocietyAddressScreen = () => {
               <CustomDropdown
                 label="State"
                 required
-                data={STATES}
+                data={statesData}
                 value={state}
                 onChange={val => {
                   setState(val);
@@ -209,21 +274,37 @@ const SocietyAddressScreen = () => {
                 containerStyle={styles.inputSpacing}
               />
 
-              <InputBox
-                label="Pin code"
-                required
-                value={pinCode}
-                onChangeText={text => {
-                  setPinCode(text);
-                  clearError('pinCode');
-                }}
-                placeholder="411001"
-                placeholderTextColor={COLORS.placeholder}
-                keyboardType="numeric"
-                maxLength={6}
-                error={errors.pinCode}
-                containerStyle={styles.inputSpacing}
-              />
+              {apiZipcodes.length > 0 ? (
+                <CustomDropdown
+                  label="Pin code"
+                  required
+                  data={apiZipcodes}
+                  value={pinCode || null}
+                  onChange={val => {
+                    setPinCode(val);
+                    clearError('pinCode');
+                  }}
+                  placeholder="Select pin code"
+                  error={errors.pinCode}
+                  containerStyle={styles.inputSpacing}
+                />
+              ) : (
+                <InputBox
+                  label="Pin code"
+                  required
+                  value={String(pinCode)}
+                  onChangeText={text => {
+                    setPinCode(text);
+                    clearError('pinCode');
+                  }}
+                  placeholder="411001"
+                  placeholderTextColor={COLORS.placeholder}
+                  keyboardType="numeric"
+                  maxLength={6}
+                  error={errors.pinCode}
+                  containerStyle={styles.inputSpacing}
+                />
+              )}
 
               {/* Pin Your Society Location Card */}
               <View style={styles.locationSection}>
@@ -246,7 +327,11 @@ const SocietyAddressScreen = () => {
           </View>
 
           {/* Bottom Button */}
-          <SubmitButton title="Continue" onPress={handleContinue} />
+          <SubmitButton
+            title="Continue"
+            loading={submitting}
+            onPress={handleContinue}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

@@ -26,7 +26,7 @@ export const sendOtp = createAsyncThunk(
       if (!result?.status) {
         return rejectWithValue(result?.message || 'Error sending OTP');
       }
-      return { mobile, data: result.data || result };
+      return { mobile, message: result?.message, data: result.data || result };
     } catch (error: any) {
       return rejectWithValue(error.message || 'Something went wrong');
     }
@@ -46,7 +46,7 @@ export const resendOtp = createAsyncThunk(
       if (!result?.status) {
         return rejectWithValue(result?.message || 'Error resending OTP');
       }
-      return { mobile, data: result.data || result };
+      return { mobile, message: result?.message, data: result.data || result };
     } catch (error: any) {
       return rejectWithValue(error.message || 'Something went wrong');
     }

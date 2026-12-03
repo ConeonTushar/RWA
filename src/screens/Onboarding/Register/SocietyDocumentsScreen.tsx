@@ -11,37 +11,50 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SubmitButton from '../../../components/elements/SubmitButton';
-import DocumentUploadModal from '../../../components/modal/DocumentUploadModal';
+import ImagePickerModal, { PickedImage } from '../../../utils/ImagePickerModal';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
-import { LOGIN_SCREEN } from '../../../navigations/url';
+import {
+  MAIN_TAB_NAVIGATOR,
+  SOCIETY_DOCUMENTS_SCREEN,
+} from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
+import { uploadSocietyDocuments } from './Services/SocietyRegister.slices';
+import {
+  selectCreatedSocietyId,
+  selectUploadDocumentsLoading,
+} from './Services/SocietyRegister.selector';
+import { showToast } from '../../../services/helper';
 
+type SocietyDocumentsRouteProp = RouteProp<
+  SCREENPARAMS,
+  typeof SOCIETY_DOCUMENTS_SCREEN
+>;
 type SocietyDocumentsNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
 type DocKey = 'registration' | 'bylaws' | 'idFront' | 'idBack';
 
 interface DocumentInfo {
+  uri: string;
+  type?: string;
   fileName: string;
-  fileSize: string;
+  fileSize?: string;
 }
-
-const SAMPLE_FILES: Record<DocKey, DocumentInfo> = {
-  registration: {
-    fileName: 'society_registration_cert.pdf',
-    fileSize: '1.4 MB',
-  },
-  bylaws: { fileName: 'society_bylaws_rules.pdf', fileSize: '2.1 MB' },
-  idFront: { fileName: 'aadhaar_pan_front.jpg', fileSize: '850 KB' },
-  idBack: { fileName: 'aadhaar_pan_back.jpg', fileSize: '820 KB' },
-};
 
 const SocietyDocumentsScreen = () => {
   const navigation = useNavigation<SocietyDocumentsNavigationProp>();
+  const route = useRoute<SocietyDocumentsRouteProp>();
+  const dispatch = useAppDispatch();
+
+  const submitting = useAppSelector(selectUploadDocumentsLoading);
+  const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  
+  const societyId = route.params?.societyId ?? storedSocietyId;
 
   // State to track uploaded files
   const [uploadedDocs, setUploadedDocs] = useState<
@@ -56,10 +69,17 @@ const SocietyDocumentsScreen = () => {
     setUploadModalVisible(true);
   };
 
-  const handleSelectSample = (key: DocKey) => {
+  const handleImagePicked = (image: PickedImage) => {
+    if (!activeUploadKey) {
+      return;
+    }
     setUploadedDocs(prev => ({
       ...prev,
-      [key]: SAMPLE_FILES[key],
+      [activeUploadKey]: {
+        uri: image.uri,
+        type: image.type,
+        fileName: image.name || `${activeUploadKey}.jpg`,
+      },
     }));
     setUploadModalVisible(false);
     setActiveUploadKey(null);
@@ -87,19 +107,57 @@ const SocietyDocumentsScreen = () => {
     return true;
   };
 
-  const handleContinue = () => {
+  const toFilePayload = (doc?: DocumentInfo) =>
+    doc?.uri
+      ? {
+          uri: doc.uri,
+          type: doc.type,
+          name: doc.fileName,
+        }
+      : undefined;
+
+  const handleContinue = async () => {
     setHasSubmitted(true);
-    if (validate()) {
-      Alert.alert(
-        'Registration Submitted',
-        'Your society details and verification documents have been submitted successfully for verification!',
-        [
-          {
-            text: 'Go to Login',
-            onPress: () => navigation.navigate(LOGIN_SCREEN),
-          },
-        ],
-      );
+    if (!validate()) {
+      return;
+    }
+
+    if (!societyId) {
+      showToast({
+        type: 'error',
+        title: 'Society ID is missing. Please complete society basics first.',
+      });
+      return;
+    }
+
+    try {
+      const result = await dispatch(
+        uploadSocietyDocuments({
+          societyId,
+          registrationCertificate: toFilePayload(uploadedDocs.registration),
+          societyBylaws: toFilePayload(uploadedDocs.bylaws),
+          idProofFront: toFilePayload(uploadedDocs.idFront),
+          idProofBack: toFilePayload(uploadedDocs.idBack),
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Documents uploaded successfully',
+      });
+      navigation.reset({
+        index: 0,
+        routes: [{ name: MAIN_TAB_NAVIGATOR }],
+      });
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to upload documents. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
     }
   };
 
@@ -150,13 +208,19 @@ const SocietyDocumentsScreen = () => {
         {doc && (
           <View style={styles.fileDetailRow}>
             <View style={styles.fileIconBox}>
-              <Text style={styles.fileIconText}>📄</Text>
+              <Image
+                source={{ uri: doc.uri }}
+                style={styles.fileThumbnail}
+                resizeMode="cover"
+              />
             </View>
             <View style={styles.fileTextContainer}>
               <Text style={styles.fileNameText} numberOfLines={1}>
                 {doc.fileName}
               </Text>
-              <Text style={styles.fileSizeText}>{doc.fileSize}</Text>
+              <Text style={styles.fileSizeText}>
+                {doc.fileSize || doc.type || 'Photo attached'}
+              </Text>
             </View>
             <TouchableOpacity
               onPress={() => handleRemoveDoc(key)}
@@ -254,12 +318,16 @@ const SocietyDocumentsScreen = () => {
           </View>
 
           {/* Bottom Button */}
-          <SubmitButton title="Continue" onPress={handleContinue} />
+          <SubmitButton
+            title="Continue"
+            loading={submitting}
+            onPress={handleContinue}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
 
       {/* Upload Options Modal */}
-      <DocumentUploadModal
+      <ImagePickerModal
         visible={uploadModalVisible}
         onClose={() => setUploadModalVisible(false)}
         title={
@@ -267,14 +335,12 @@ const SocietyDocumentsScreen = () => {
             ? `Upload ${getDocTitle(activeUploadKey)}`
             : 'Upload Document'
         }
-        hasUploaded={Boolean(activeUploadKey && uploadedDocs[activeUploadKey])}
-        onSelectDocument={() =>
-          activeUploadKey && handleSelectSample(activeUploadKey)
+        hasImage={Boolean(activeUploadKey && uploadedDocs[activeUploadKey])}
+        onImagePicked={handleImagePicked}
+        onRemoveImage={() =>
+          activeUploadKey && handleRemoveDoc(activeUploadKey)
         }
-        onTakePhoto={() =>
-          activeUploadKey && handleSelectSample(activeUploadKey)
-        }
-        onRemove={() => activeUploadKey && handleRemoveDoc(activeUploadKey)}
+        cameraOptions={{ cameraType: 'back' }}
       />
     </View>
   );
@@ -402,9 +468,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: wp(2.5),
+    overflow: 'hidden',
   },
-  fileIconText: {
-    fontSize: 14,
+  fileThumbnail: {
+    width: '100%',
+    height: '100%',
   },
   fileTextContainer: {
     flex: 1,

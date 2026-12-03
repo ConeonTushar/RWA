@@ -53,11 +53,13 @@ const LoginScreen = () => {
     setError('');
     try {
       const result = await dispatch(sendOtp(mobileNumber)).unwrap();
+      const otp = result?.data?.otp ?? result?.data?.data?.otp;
       showToast({
         type: 'success',
-        title: result?.data?.message || 'OTP sent successfully',
+        title: result?.message || result?.data?.message || 'OTP sent successfully',
+        message: otp !== undefined && otp !== null ? `Your OTP is: ${otp}` : undefined,
       });
-      navigation.navigate(OTP_SCREEN, { mobile: mobileNumber });
+      navigation.navigate(OTP_SCREEN, { mobile: mobileNumber, otp });
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string' ? err : 'Failed to send OTP. Please try again.';
