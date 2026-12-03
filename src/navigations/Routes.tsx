@@ -33,6 +33,7 @@ import {
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
   REPORTS_SUMMARY_SCREEN,
+  PAYMENT_SUCCESS_SCREEN,
   NOTICES_SCREEN,
   CREATE_NOTICE_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
@@ -91,6 +92,7 @@ import {
   AddExpenseScreen,
   ExpenseApprovalScreen,
   ReportsSummaryScreen,
+  PaymentSuccessScreen,
 } from '../screens/Money';
 import { NoticesScreen, CreateNoticeScreen } from '../screens/Notices';
 import { EmergencyBroadcastScreen } from '../screens/EmergencyBroadcast';
@@ -282,6 +284,11 @@ const Routes = () => {
         <Stack.Screen
           name={REPORTS_SUMMARY_SCREEN}
           component={ReportsSummaryScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={PAYMENT_SUCCESS_SCREEN}
+          component={PaymentSuccessScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

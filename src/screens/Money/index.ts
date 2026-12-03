@@ -8,3 +8,4 @@ export { default as ExpenseSummaryScreen } from './ExpenseSummaryScreen';
 export { default as AddExpenseScreen } from './AddExpenseScreen';
 export { default as ExpenseApprovalScreen } from './ExpenseApprovalScreen';
 export { default as ReportsSummaryScreen } from './ReportsSummaryScreen';
+export { default as PaymentSuccessScreen } from './PaymentSuccessScreen';

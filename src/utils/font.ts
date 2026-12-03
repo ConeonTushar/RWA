@@ -92,4 +92,10 @@ export const COLORS = {
   registerGreen: '#16A34A',
   ownerWaitingBg: '#FFEDD5',
   ownerWaitingText: '#EA580C',
+
+  // Payment success screen colors
+  paymentSuccessGradStart: '#D8F8E6',
+  paymentSuccessGradMid: '#EBFDF2',
+  paymentSuccessGradEnd: '#FFFFFF',
+  paymentSuccessStatusGreen: '#2DBE60',
 };

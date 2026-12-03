@@ -31,6 +31,7 @@ import {
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
   REPORTS_SUMMARY_SCREEN,
+  PAYMENT_SUCCESS_SCREEN,
   NOTICES_SCREEN,
   CREATE_NOTICE_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
@@ -107,6 +108,16 @@ export type SCREENPARAMS = {
   [ADD_EXPENSE_SCREEN]: undefined;
   [EXPENSE_APPROVAL_SCREEN]: { expense?: ExpenseRecordItem } | undefined;
   [REPORTS_SUMMARY_SCREEN]: undefined;
+  [PAYMENT_SUCCESS_SCREEN]:
+    | {
+        amount?: string;
+        subtitle?: string;
+        transactionId?: string;
+        paymentDate?: string;
+        paymentMethod?: string;
+        status?: string;
+      }
+    | undefined;
   [NOTICES_SCREEN]: undefined;
   [CREATE_NOTICE_SCREEN]:
     | { onCreateNotice?: (notice: NoticeItemData) => void }

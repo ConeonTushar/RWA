@@ -45,6 +45,7 @@ export const EXPENSE_SUMMARY_SCREEN = 'ExpenseSummaryScreen';
 export const ADD_EXPENSE_SCREEN = 'AddExpenseScreen';
 export const EXPENSE_APPROVAL_SCREEN = 'ExpenseApprovalScreen';
 export const REPORTS_SUMMARY_SCREEN = 'ReportsSummaryScreen';
+export const PAYMENT_SUCCESS_SCREEN = 'PaymentSuccessScreen';
 
 // Notices screens
 export const NOTICES_SCREEN = 'NoticesScreen';

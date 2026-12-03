@@ -8,8 +8,6 @@ import {
   StatusBar,
   Platform,
   SafeAreaView,
-  Alert,
-  Linking,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -17,6 +15,7 @@ import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import VectorIcon from '../../components/elements/VectorIcon';
 import { SCREENPARAMS } from '../../navigations/types';
+import { PAYMENT_SUCCESS_SCREEN } from '../../navigations/url';
 
 export interface EmergencyAlertDetails {
   flatNumber: string;
@@ -46,29 +45,7 @@ const SosMonitorScreen: React.FC = () => {
   const alertData = DEFAULT_ALERT_DATA;
 
   const handleCallEmergencyContact = () => {
-    Alert.alert(
-      'Emergency Call',
-      `Direct emergency call options for ${alertData.flatNumber}:`,
-      [
-        {
-          text: `Call ${alertData.residentName}`,
-          onPress: () => {
-            Linking.openURL(`tel:${alertData.residentPhone}`).catch(() => {
-              Alert.alert('Calling', `Dialing ${alertData.residentPhone}...`);
-            });
-          },
-        },
-        {
-          text: 'Call Security Gate Desk',
-          onPress: () => {
-            Linking.openURL('tel:+919876500000').catch(() => {
-              Alert.alert('Calling', 'Dialing Security Desk (+91 98765 00000)...');
-            });
-          },
-        },
-        { text: 'Cancel', style: 'cancel' },
-      ],
-    );
+    navigation.navigate(PAYMENT_SUCCESS_SCREEN);
   };
 
   return (
