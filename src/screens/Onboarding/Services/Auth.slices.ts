@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { AuthState } from './Auth.types';
 import { AUTH_API_URLS } from './Auth.constants';
-import { postData, deleteData } from '../../../services/httpServices';
+import { postData, deleteData, getData } from '../../../services/httpServices';
 import asyncStorageService from '../../../services/asyncStorage';
 import { RWA_USER_TOKEN_KEY } from '../../../utils/constants';
 
@@ -10,6 +10,7 @@ const initialState: AuthState = {
   error: null,
   token: null,
   mobile: '',
+  onboardingProgress: null,
 };
 
 export const sendOtp = createAsyncThunk(
@@ -160,6 +161,31 @@ export const logoutUser = createAsyncThunk(
   },
 );
 
+export const fetchOnboardingProgress = createAsyncThunk(
+  'auth/fetchOnboardingProgress',
+  async (_, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: AUTH_API_URLS.ONBOARDING_PROGRESS,
+        allowCallWithoutToken: false,
+      });
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch onboarding progress',
+        );
+      }
+      return result?.data?.data ?? result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch onboarding progress',
+      );
+    }
+  },
+);
+
 const authSlice = createSlice({
   name: 'auth',
   initialState,
@@ -234,6 +260,19 @@ const authSlice = createSlice({
         state.mobile = '';
       })
       .addCase(logoutUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      .addCase(fetchOnboardingProgress.pending, state => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(fetchOnboardingProgress.fulfilled, (state, action) => {
+        state.loading = false;
+        state.onboardingProgress = action.payload;
+      })
+      .addCase(fetchOnboardingProgress.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       });

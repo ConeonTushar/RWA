@@ -127,9 +127,9 @@ const Routes = () => {
   return (
     <NavigationContainer>
       <Stack.Navigator
-        // initialRouteName={LOGIN_SCREEN}
+        initialRouteName={LOGIN_SCREEN}
         //  initialRouteName={SOCIETY_STRUCTURE_SCREEN}
-        initialRouteName={SOCIETY_DOCUMENTS_SCREEN}
+        // initialRouteName={SOCIETY_DOCUMENTS_SCREEN}
         screenOptions={{ gestureEnabled: false }}
       >
         <Stack.Screen

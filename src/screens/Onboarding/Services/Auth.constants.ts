@@ -4,4 +4,5 @@ export const AUTH_API_URLS = {
   RESEND_OTP: 'resend-otp',
   SIGNUP: 'signup',
   LOGOUT: 'logout',
+  ONBOARDING_PROGRESS: 'external/onboarding/progress',
 };

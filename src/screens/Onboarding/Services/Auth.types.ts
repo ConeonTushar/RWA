@@ -3,4 +3,5 @@ export interface AuthState {
   error: string | null;
   token: string | null;
   mobile: string;
+  onboardingProgress: any | null;
 }
