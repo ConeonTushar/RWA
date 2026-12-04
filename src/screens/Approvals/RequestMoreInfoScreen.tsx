@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import {
+  ActivityIndicator,
   StyleSheet,
   View,
   ScrollView,
   StatusBar,
   Platform,
-  Alert,
   TouchableOpacity,
   Text,
 } from 'react-native';
@@ -23,6 +23,13 @@ import InputBox from '../../components/elements/InputBox';
 import VectorIcon from '../../components/elements/VectorIcon';
 import { SCREENPARAMS } from '../../navigations/types';
 import { REQUEST_MORE_INFO_SCREEN } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  fetchApprovals,
+  updateApprovalStatus,
+} from './Services/Approvals.slices';
+import { selectApprovalUpdatingStatus } from './Services/Approvals.selectors';
+import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof REQUEST_MORE_INFO_SCREEN>;
 
@@ -38,6 +45,9 @@ const REASON_OPTIONS: DropdownItem[] = [
 const RequestMoreInfoScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
+  const dispatch = useAppDispatch();
+
+  const updatingStatus = useAppSelector(selectApprovalUpdatingStatus);
 
   const item = route.params?.item;
   const mode = route.params?.mode || 'request_info';
@@ -69,46 +79,59 @@ const RequestMoreInfoScreen: React.FC = () => {
     navigation.goBack();
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!selectedReason) {
       setError('Please select a reason');
+      return;
+    }
+    if (!item?.id || updatingStatus) {
+      showToast({
+        type: 'error',
+        title: 'Approval request ID is missing.',
+      });
       return;
     }
     setError('');
 
     const reasonObj = REASON_OPTIONS.find(r => r.id === selectedReason);
+    const reasonText = reasonObj?.name || String(selectedReason);
+    const nextStatus = mode === 'reject' ? 'rejected' : 'info_requested';
 
-    if (mode === 'reject') {
-      Alert.alert(
-        'Request Rejected',
-        `Request for ${applicantName} has been rejected.\nReason: ${
-          reasonObj?.name
-        }${message.trim() ? `\nMessage: ${message}` : ''}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              // Navigate back to approvals list
-              navigation.popToTop();
-            },
-          },
-        ],
-      );
-    } else {
-      Alert.alert(
-        'Information Requested',
-        `Notification sent to ${applicantName}.\nReason: ${reasonObj?.name}${
-          message.trim() ? `\nMessage: ${message}` : ''
-        }`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              navigation.goBack();
-            },
-          },
-        ],
-      );
+    try {
+      const result = await dispatch(
+        updateApprovalStatus({
+          id: item.id,
+          status: nextStatus,
+          region: 'Document Verification',
+          reason: reasonText,
+          message: message.trim() || undefined,
+        }),
+      ).unwrap();
+
+      dispatch(fetchApprovals(undefined));
+      showToast({
+        type: 'success',
+        title:
+          result?.message ||
+          (mode === 'reject'
+            ? `Request for ${applicantName} has been rejected.`
+            : `Notification sent to ${applicantName}.`),
+      });
+
+      if (mode === 'reject') {
+        navigation.popToTop();
+      } else {
+        navigation.goBack();
+      }
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to update approval request. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
     }
   };
 
@@ -184,10 +207,15 @@ const RequestMoreInfoScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={buttonLabel}
             activeOpacity={0.8}
+            disabled={updatingStatus}
             onPress={handleSubmit}
             style={styles.submitButton}
           >
-            <Text style={styles.submitButtonText}>{buttonLabel}</Text>
+            {updatingStatus ? (
+              <ActivityIndicator size="small" color={COLORS.white} />
+            ) : (
+              <Text style={styles.submitButtonText}>{buttonLabel}</Text>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>

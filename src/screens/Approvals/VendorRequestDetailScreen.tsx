@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,6 +8,7 @@ import {
   Alert,
   Text,
   TouchableOpacity,
+  RefreshControl,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -26,6 +27,19 @@ import {
   VENDOR_REQUEST_DETAIL_SCREEN,
   REQUEST_MORE_INFO_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  clearSelectedVendorDetail,
+  fetchApprovals,
+  fetchVendorDetail,
+  updateApprovalStatus,
+} from './Services/Approvals.slices';
+import {
+  selectApprovalDetailLoading,
+  selectApprovalUpdatingStatus,
+  selectSelectedVendorDetail,
+} from './Services/Approvals.selectors';
+import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<
   SCREENPARAMS,
@@ -35,20 +49,75 @@ type RouteProps = RouteProp<
 const VendorRequestDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
+  const dispatch = useAppDispatch();
 
   const item = route.params?.item;
+  const approvalId = item?.id;
+
+  const loading = useAppSelector(selectApprovalDetailLoading);
+  const updatingStatus = useAppSelector(selectApprovalUpdatingStatus);
+  const detail = useAppSelector(selectSelectedVendorDetail);
 
   const [isApproveModalVisible, setIsApproveModalVisible] = useState(false);
 
-  const vendorName = item?.title || 'CleanPro Services';
-  const categoryName = 'Housekeeping and cleaning';
+  useEffect(() => {
+    if (approvalId) {
+      dispatch(fetchVendorDetail(approvalId));
+    }
+    return () => {
+      dispatch(clearSelectedVendorDetail());
+    };
+  }, [approvalId, dispatch]);
+
+  const handleRefresh = useCallback(() => {
+    if (approvalId) {
+      dispatch(fetchVendorDetail(approvalId));
+    }
+  }, [approvalId, dispatch]);
+
+  const vendorName =
+    detail?.vendorInformation?.vendorName ||
+    detail?.businessDetails?.businessName ||
+    item?.title ||
+    'CleanPro Services';
+  const categoryName =
+    detail?.vendorInformation?.businessDescription ||
+    'Housekeeping and cleaning';
+  const vendorType =
+    detail?.vendorInformation?.vendorType || 'Registered vendor';
+  const businessName =
+    detail?.businessDetails?.businessName || vendorName;
+  const ownerName = detail?.businessDetails?.owner || 'Amit Verma';
+  const categoriesText =
+    detail?.businessDetails?.categories?.length
+      ? detail.businessDetails.categories.join(', ')
+      : 'Housekeeping';
+  const yearsInBusiness =
+    detail?.businessDetails?.yearsInBusiness !== undefined
+      ? `${detail.businessDetails.yearsInBusiness} years`
+      : '5 years';
+  const verificationDocuments = detail?.verificationDocuments ?? [];
+  const requestedTowers = detail?.requestedTowers ?? [];
+  const ratingValue = detail?.vendorRating?.rating ?? 4.8;
+  const ratingTotal = detail?.vendorRating?.totalRating ?? 5;
+  const ratingDescription =
+    detail?.vendorRating?.description || 'Average rating from other societies';
+  const requestStatus = (
+    detail?.status ||
+    item?.badgeLabel ||
+    'pending'
+  ).toLowerCase();
+  const isPending = requestStatus === 'pending';
 
   const handleBack = () => {
     navigation.goBack();
   };
 
-  const handleViewDoc = (docName: string) => {
-    Alert.alert('Document Preview', `Opening ${docName} securely...`);
+  const handleViewDoc = (docName: string, docUrl?: string) => {
+    Alert.alert(
+      'Document Preview',
+      docUrl ? `Opening ${docName}\n${docUrl}` : `Opening ${docName} securely...`,
+    );
   };
 
   const handleEditTowers = () => {
@@ -59,14 +128,36 @@ const VendorRequestDetailScreen: React.FC = () => {
     setIsApproveModalVisible(true);
   };
 
-  const handleConfirmApproval = () => {
-    setIsApproveModalVisible(false);
-    Alert.alert('Approved', `${vendorName} has been approved successfully.`, [
-      {
-        text: 'OK',
-        onPress: () => navigation.goBack(),
-      },
-    ]);
+  const handleConfirmApproval = async () => {
+    if (!approvalId || updatingStatus) {
+      return;
+    }
+
+    try {
+      const result = await dispatch(
+        updateApprovalStatus({
+          id: approvalId,
+          status: 'approved',
+        }),
+      ).unwrap();
+
+      setIsApproveModalVisible(false);
+      dispatch(fetchApprovals(undefined));
+      showToast({
+        type: 'success',
+        title: result?.message || `${vendorName} has been approved successfully.`,
+      });
+      navigation.goBack();
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to approve vendor. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
+    }
   };
 
   const handleReject = () => {
@@ -99,6 +190,9 @@ const VendorRequestDetailScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={handleRefresh} />
+        }
       >
         {/* Header */}
         <ResidentRequestHeader
@@ -110,7 +204,7 @@ const VendorRequestDetailScreen: React.FC = () => {
         <ApplicantSummaryCard
           name={vendorName}
           role={categoryName}
-          status="Registered vendor"
+          status={vendorType}
           containerStyle={styles.topCard}
         />
 
@@ -118,10 +212,13 @@ const VendorRequestDetailScreen: React.FC = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Business Details</Text>
           <View style={styles.sectionBody}>
-            <DetailKeyValueRow label="Business name" value={vendorName} />
-            <DetailKeyValueRow label="Owner" value="Amit Verma" />
-            <DetailKeyValueRow label="Categories" value="Housekeeping" />
-            <DetailKeyValueRow label="Years in business" value="5 years" />
+            <DetailKeyValueRow label="Business name" value={businessName} />
+            <DetailKeyValueRow label="Owner" value={ownerName} />
+            <DetailKeyValueRow label="Categories" value={categoriesText} />
+            <DetailKeyValueRow
+              label="Years in business"
+              value={yearsInBusiness}
+            />
           </View>
         </View>
 
@@ -129,32 +226,71 @@ const VendorRequestDetailScreen: React.FC = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Verification Documents</Text>
           <View style={styles.sectionBody}>
-            <SubmittedDocumentCard
-              title="ID Proof"
-              subtitle="Tap to view securely"
-              onViewPress={() => handleViewDoc('ID Proof')}
-            />
-            {/* Missing FSSAI licence row with peach badge */}
-            <View style={styles.missingDocRow}>
-              <View style={styles.circlePlaceholder} />
-              <View style={styles.docInfo}>
-                <Text style={styles.docTitle}>FSSAI licence</Text>
-                <Text style={styles.docSubtitle}>Tap to view securely</Text>
-              </View>
-              <View style={styles.missingBadge}>
-                <Text style={styles.missingBadgeText}>Missing</Text>
-              </View>
-            </View>
-            <SubmittedDocumentCard
-              title="Police verification"
-              subtitle="Tap to view securely"
-              onViewPress={() => handleViewDoc('Police verification')}
-            />
-            <SubmittedDocumentCard
-              title="Shop licence"
-              subtitle="Tap to view securely"
-              onViewPress={() => handleViewDoc('Shop licence')}
-            />
+            {verificationDocuments.length > 0 ? (
+              verificationDocuments.map((doc, index) => {
+                const isMissing = doc.status?.toLowerCase() === 'missing';
+                if (isMissing) {
+                  return (
+                    <View
+                      key={`${doc.documentType}-${index}`}
+                      style={styles.missingDocRow}
+                    >
+                      <View style={styles.circlePlaceholder} />
+                      <View style={styles.docInfo}>
+                        <Text style={styles.docTitle}>{doc.documentName}</Text>
+                        <Text style={styles.docSubtitle}>
+                          Tap to view securely
+                        </Text>
+                      </View>
+                      <View style={styles.missingBadge}>
+                        <Text style={styles.missingBadgeText}>
+                          {doc.statusLabel || 'Missing'}
+                        </Text>
+                      </View>
+                    </View>
+                  );
+                }
+                return (
+                  <SubmittedDocumentCard
+                    key={`${doc.documentType}-${index}`}
+                    title={doc.documentName}
+                    subtitle="Tap to view securely"
+                    onViewPress={() =>
+                      handleViewDoc(doc.documentName, doc.documentImage)
+                    }
+                  />
+                );
+              })
+            ) : (
+              <>
+                <SubmittedDocumentCard
+                  title="ID Proof"
+                  subtitle="Tap to view securely"
+                  onViewPress={() => handleViewDoc('ID Proof')}
+                />
+                {/* Missing FSSAI licence row with peach badge */}
+                <View style={styles.missingDocRow}>
+                  <View style={styles.circlePlaceholder} />
+                  <View style={styles.docInfo}>
+                    <Text style={styles.docTitle}>FSSAI licence</Text>
+                    <Text style={styles.docSubtitle}>Tap to view securely</Text>
+                  </View>
+                  <View style={styles.missingBadge}>
+                    <Text style={styles.missingBadgeText}>Missing</Text>
+                  </View>
+                </View>
+                <SubmittedDocumentCard
+                  title="Police verification"
+                  subtitle="Tap to view securely"
+                  onViewPress={() => handleViewDoc('Police verification')}
+                />
+                <SubmittedDocumentCard
+                  title="Shop licence"
+                  subtitle="Tap to view securely"
+                  onViewPress={() => handleViewDoc('Shop licence')}
+                />
+              </>
+            )}
           </View>
         </View>
 
@@ -174,6 +310,28 @@ const VendorRequestDetailScreen: React.FC = () => {
               />
             </TouchableOpacity>
           </View>
+          {requestedTowers.length > 0 && (
+            <View style={styles.towersRow}>
+              {requestedTowers.map(tower => (
+                <View
+                  key={tower.towerId}
+                  style={[
+                    styles.towerChip,
+                    tower.isSelected && styles.towerChipSelected,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.towerChipText,
+                      tower.isSelected && styles.towerChipTextSelected,
+                    ]}
+                  >
+                    {tower.towerName}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
 
         {/* Section 4: Vendor Ratings */}
@@ -188,23 +346,24 @@ const VendorRequestDetailScreen: React.FC = () => {
               style={styles.starIcon}
             />
             <Text style={styles.ratingValueText}>
-              4.8 <Text style={styles.ratingOutOfText}>/ 5</Text>
+              {ratingValue}{' '}
+              <Text style={styles.ratingOutOfText}>/ {ratingTotal}</Text>
             </Text>
           </View>
-          <Text style={styles.ratingSubtitleText}>
-            Average rating from other societies
-          </Text>
+          <Text style={styles.ratingSubtitleText}>{ratingDescription}</Text>
         </View>
 
         {/* Action Buttons */}
-        <ApprovalDetailActionButtons
-          approveLabel="Approve"
-          rejectLabel="Reject"
-          askMoreInfoLabel="Ask for documents"
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onAskMoreInfo={handleAskDocs}
-        />
+        {isPending && (
+          <ApprovalDetailActionButtons
+            approveLabel="Approve"
+            rejectLabel="Reject"
+            askMoreInfoLabel="Ask for documents"
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onAskMoreInfo={handleAskDocs}
+          />
+        )}
       </ScrollView>
 
       {/* Confirmation Modal for Approve Request */}
@@ -288,6 +447,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  towersRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: wp(2),
+    marginTop: hp(0.6),
+  },
+  towerChip: {
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(0.6),
+    borderRadius: wp(4),
+    borderWidth: 1,
+    borderColor: COLORS.inputBorder,
+    backgroundColor: COLORS.lightGrey,
+  },
+  towerChipSelected: {
+    backgroundColor: COLORS.badgeGreenBg,
+    borderColor: COLORS.badgeGreenText,
+  },
+  towerChipText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.textSecondary,
+  },
+  towerChipTextSelected: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    color: COLORS.badgeGreenText,
   },
   ratingRow: {
     flexDirection: 'row',

@@ -10,7 +10,7 @@ import {
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 
-export type BadgeVariant = 'urgent' | 'warning' | 'success' | 'default';
+export type BadgeVariant = 'urgent' | 'warning' | 'pending' | 'success' | 'default';
 
 export interface ApprovalStatusBadgeProps {
   label: string;
@@ -36,6 +36,11 @@ const ApprovalStatusBadge: React.FC<ApprovalStatusBadgeProps> = ({
         return {
           bg: COLORS.approvalAmberBg,
           text: COLORS.approvalAmberText,
+        };
+      case 'pending':
+        return {
+          bg: '#FFF7ED',
+          text: '#EA580C',
         };
       case 'success':
         return {

@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
   View,
   ScrollView,
   StatusBar,
   Platform,
-  Alert,
   Text,
+  RefreshControl,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -16,6 +16,7 @@ import {
   DetailKeyValueRow,
   FeeAndDepositCard,
   ApprovalProgressCard,
+  ApproverProgressItem,
   ApprovalDetailActionButtons,
   ApproveRequestModal,
 } from '../../components/approvals';
@@ -25,6 +26,19 @@ import {
   PERMISSION_REQUEST_DETAIL_SCREEN,
   REQUEST_MORE_INFO_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  clearSelectedPermissionDetail,
+  fetchApprovals,
+  fetchPermissionDetail,
+  updateApprovalStatus,
+} from './Services/Approvals.slices';
+import {
+  selectApprovalDetailLoading,
+  selectApprovalUpdatingStatus,
+  selectSelectedPermissionDetail,
+} from './Services/Approvals.selectors';
+import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<
   SCREENPARAMS,
@@ -34,13 +48,80 @@ type RouteProps = RouteProp<
 const PermissionRequestDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
+  const dispatch = useAppDispatch();
 
   const item = route.params?.item;
-  const permissionTitle = item?.title || 'Renovation Permission';
-  const flatNumber = item?.subtitle ? item.subtitle.split('·')[0].trim() : 'C-401';
+  const approvalId = item?.id;
+
+  const loading = useAppSelector(selectApprovalDetailLoading);
+  const updatingStatus = useAppSelector(selectApprovalUpdatingStatus);
+  const detail = useAppSelector(selectSelectedPermissionDetail);
 
   const [comment, setComment] = useState<string>('');
-  const [isApproveModalVisible, setIsApproveModalVisible] = useState<boolean>(false);
+  const [isApproveModalVisible, setIsApproveModalVisible] =
+    useState<boolean>(false);
+
+  useEffect(() => {
+    if (approvalId) {
+      dispatch(fetchPermissionDetail(approvalId));
+    }
+    return () => {
+      dispatch(clearSelectedPermissionDetail());
+    };
+  }, [approvalId, dispatch]);
+
+  const handleRefresh = useCallback(() => {
+    if (approvalId) {
+      dispatch(fetchPermissionDetail(approvalId));
+    }
+  }, [approvalId, dispatch]);
+
+  const permissionTitle =
+    detail?.title || item?.title || 'Renovation Permission';
+  const requestType = detail?.requestDetails?.requestType || 'Renovation';
+  const flatNumber =
+    detail?.requestDetails?.flatNumber ||
+    (item?.subtitle ? item.subtitle.split('·')[0].trim() : 'C-401');
+  const startDate = detail?.requestDetails?.startDate || '22 November 2026';
+  const endDate = detail?.requestDetails?.endDate || '25 November 2026';
+  const requestDescription =
+    detail?.requestDescription ||
+    item?.detailText ||
+    'Interior renovation work including flooring and painting.';
+  const depositAmount =
+    detail?.feeAndDeposit?.deposit !== undefined
+      ? `₹${detail.feeAndDeposit.deposit.toLocaleString('en-IN')}`
+      : '₹5,000';
+  const paymentStatus = detail?.feeAndDeposit?.paymentStatus || 'Paid';
+
+  const approvers: ApproverProgressItem[] | undefined = useMemo(() => {
+    const progress = detail?.approvalProgress;
+    if (!progress || progress.length === 0) {
+      return undefined;
+    }
+    return progress.map((p, index) => {
+      const normalized = (p.status || p.statusLabel || '').toLowerCase();
+      const status: ApproverProgressItem['status'] =
+        normalized === 'approved'
+          ? 'Approved'
+          : normalized === 'rejected'
+          ? 'Rejected'
+          : 'Waiting';
+      return {
+        id: `${p.role}-${index}`,
+        title: p.role,
+        time: [p.date, p.time].filter(Boolean).join(' · '),
+        status,
+      };
+    });
+  }, [detail?.approvalProgress]);
+
+  const requestStatus = (
+    detail?.status ||
+    item?.badgeLabel ||
+    'pending'
+  ).toLowerCase();
+  const isPending = requestStatus === 'pending';
 
   const handleBack = () => {
     navigation.goBack();
@@ -50,14 +131,39 @@ const PermissionRequestDetailScreen: React.FC = () => {
     setIsApproveModalVisible(true);
   };
 
-  const handleConfirmApproval = () => {
-    setIsApproveModalVisible(false);
-    Alert.alert('Approved', `${permissionTitle} has been approved successfully.`, [
-      {
-        text: 'OK',
-        onPress: () => navigation.goBack(),
-      },
-    ]);
+  const handleConfirmApproval = async () => {
+    if (!approvalId || updatingStatus) {
+      return;
+    }
+
+    try {
+      const result = await dispatch(
+        updateApprovalStatus({
+          id: approvalId,
+          status: 'approved',
+          ...(comment.trim() ? { message: comment.trim() } : {}),
+        }),
+      ).unwrap();
+
+      setIsApproveModalVisible(false);
+      dispatch(fetchApprovals(undefined));
+      showToast({
+        type: 'success',
+        title:
+          result?.message ||
+          `${permissionTitle} has been approved successfully.`,
+      });
+      navigation.goBack();
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to approve request. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
+    }
   };
 
   const handleReject = () => {
@@ -66,15 +172,6 @@ const PermissionRequestDetailScreen: React.FC = () => {
       mode: 'reject',
       title: 'Reject Permission',
       buttonLabel: 'Reject',
-    });
-  };
-
-  const handleAskMoreInfo = () => {
-    navigation.navigate(REQUEST_MORE_INFO_SCREEN, {
-      item,
-      mode: 'request_info',
-      title: 'Request More Information',
-      buttonLabel: 'Send',
     });
   };
 
@@ -90,6 +187,9 @@ const PermissionRequestDetailScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={handleRefresh} />
+        }
       >
         {/* Header */}
         <ResidentRequestHeader
@@ -109,33 +209,25 @@ const PermissionRequestDetailScreen: React.FC = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Request Details</Text>
           <View style={styles.sectionBody}>
-            <DetailKeyValueRow label="Request type" value="Renovation" />
+            <DetailKeyValueRow label="Request type" value={requestType} />
             <DetailKeyValueRow label="Flat number" value={flatNumber} />
-            <DetailKeyValueRow
-              label="Start date"
-              value="22 November 2026"
-            />
-            <DetailKeyValueRow
-              label="End date"
-              value="25 November 2026"
-            />
+            <DetailKeyValueRow label="Start date" value={startDate} />
+            <DetailKeyValueRow label="End date" value={endDate} />
           </View>
         </View>
 
         {/* Section 2: Request Description */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Request Description</Text>
-          <Text style={styles.descriptionBodyText}>
-            Interior renovation work including flooring and painting.
-          </Text>
+          <Text style={styles.descriptionBodyText}>{requestDescription}</Text>
         </View>
 
         {/* Section 3: Fee And Deposit */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Fee And Deposit</Text>
           <FeeAndDepositCard
-            depositAmount="₹5,000"
-            paymentStatus="Paid"
+            depositAmount={depositAmount}
+            paymentStatus={paymentStatus}
             containerStyle={styles.cardSpacing}
           />
         </View>
@@ -143,7 +235,10 @@ const PermissionRequestDetailScreen: React.FC = () => {
         {/* Section 4: Approval Progress */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Approval Progress</Text>
-          <ApprovalProgressCard containerStyle={styles.cardSpacing} />
+          <ApprovalProgressCard
+            approvers={approvers}
+            containerStyle={styles.cardSpacing}
+          />
         </View>
 
         {/* Section 5: Comment (optional) */}
@@ -161,15 +256,15 @@ const PermissionRequestDetailScreen: React.FC = () => {
           />
         </View>
 
-        {/* Action Buttons: Approve, Reject & Ask for more info */}
-        <ApprovalDetailActionButtons
-          approveLabel="Approve"
-          rejectLabel="Reject"
-          askMoreInfoLabel="Ask for more information"
-          onApprove={handleApprove}
-          onReject={handleReject}
-          onAskMoreInfo={handleAskMoreInfo}
-        />
+        {/* Action Buttons: Approve & Reject */}
+        {isPending && (
+          <ApprovalDetailActionButtons
+            approveLabel="Approve"
+            rejectLabel="Reject"
+            onApprove={handleApprove}
+            onReject={handleReject}
+          />
+        )}
       </ScrollView>
 
       {/* Confirmation Modal for Approve Request */}

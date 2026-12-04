@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,6 +8,7 @@ import {
   TextInput,
   TouchableOpacity,
   Text,
+  RefreshControl,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -19,6 +20,7 @@ import {
   ApprovalSectionHeader,
   ApprovalRequestCard,
   ApprovalItemData,
+  BadgeVariant,
   FilterTabItem,
 } from '../../components/approvals';
 import VectorIcon from '../../components/elements/VectorIcon';
@@ -29,123 +31,121 @@ import {
   PERMISSION_REQUEST_DETAIL_SCREEN,
   BOOKING_APPROVAL_DETAIL_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { fetchApprovals } from './Services/Approvals.slices';
+import {
+  selectApprovalRequests,
+  selectApprovalsCounts,
+  selectApprovalsLoading,
+} from './Services/Approvals.selectors';
+import { ApprovalApiRequest } from './Services/Approvals.types';
 
-// Mock approvals dataset matching the design
-const MOCK_APPROVALS: ApprovalItemData[] = [
-  // Resident Requests
-  {
-    id: 'res-1',
-    category: 'residents',
-    title: 'Rahul Sharma',
-    subtitle: 'Flat B-204 · Family member',
-    badgeLabel: 'Waiting 2 days',
-    badgeVariant: 'urgent',
-    detailText: 'Requested role: Family member',
-    showDetailBullet: true,
-    submittedText: 'Submitted 17 Nov · 10:30 AM',
-  },
-  {
-    id: 'res-2',
-    category: 'residents',
-    title: 'Rahul Sharma',
-    subtitle: 'Flat B-204 · Family member',
-    badgeLabel: 'Waiting 2 days',
-    badgeVariant: 'urgent',
-    detailText: 'Requested role: Family member',
-    showDetailBullet: true,
-    submittedText: 'Submitted 17 Nov · 10:30 AM',
-  },
-  {
-    id: 'res-3',
-    category: 'residents',
-    title: 'Pooja Verma',
-    subtitle: 'Flat A-102 · Tenant',
-    badgeLabel: 'Waiting 2 days',
-    badgeVariant: 'urgent',
-    detailText: 'Requested role: Tenant',
-    showDetailBullet: true,
-    submittedText: 'Submitted 19 Nov · 08:30 AM',
-  },
+const mapSourceModuleToCategory = (
+  sourceModule: string,
+): ApprovalItemData['category'] => {
+  const normalized = sourceModule.trim().toLowerCase();
+  if (normalized === 'resident' || normalized === 'residents') {
+    return 'residents';
+  }
+  if (normalized === 'vendor' || normalized === 'vendors') {
+    return 'vendors';
+  }
+  return 'permissions';
+};
 
-  // Permissions
-  {
-    id: 'perm-1',
-    category: 'permissions',
-    title: 'Renovation request',
-    subtitle: 'Flat C-401 · 22-25 Nov',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Secretary and committee approvals completed',
-    showDetailBullet: false,
-    submittedText: 'Submitted 18 Nov · 04:15 PM',
-  },
-  {
-    id: 'perm-2',
-    category: 'permissions',
-    title: 'Clubhouse booking',
-    subtitle: 'Flat D-105 · 28 Nov, 6 PM - 10 PM',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Payment received · Awaiting final approval',
-    showDetailBullet: false,
-    submittedText: 'Submitted 19 Nov · 11:00 AM',
-  },
-  {
-    id: 'perm-3',
-    category: 'permissions',
-    title: 'EV Charger Installation',
-    subtitle: 'Parking Slot P-12 · Tower B',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Electrical safety clearance submitted',
-    showDetailBullet: false,
-    submittedText: 'Submitted 19 Nov · 02:40 PM',
-  },
+const mapStatusToBadge = (
+  status: string,
+): { label: string; variant: BadgeVariant } => {
+  const normalized = status.trim().toLowerCase();
+  if (normalized === 'approved') {
+    return { label: 'Approved', variant: 'success' };
+  }
+  if (normalized === 'rejected') {
+    return { label: 'Rejected', variant: 'urgent' };
+  }
+  if (normalized === 'info_requested' || normalized === 'inforequested') {
+    return { label: 'Info Requested', variant: 'warning' };
+  }
+  return { label: 'Pending', variant: 'pending' };
+};
 
-  // Vendors
-  {
-    id: 'ven-1',
-    category: 'vendors',
-    title: 'CleanPro Services',
-    subtitle: 'Housekeeping and cleaning · Registered vendor',
-    badgeLabel: 'Waiting 1 day',
-    badgeVariant: 'urgent',
-    detailText: 'Housekeeping pass requested',
-    showDetailBullet: true,
-    submittedText: 'Submitted 18 Nov · 02:00 PM',
-  },
-  {
-    id: 'ven-2',
-    category: 'vendors',
-    title: 'Apex Elevator AMC',
-    subtitle: 'Tower A & B Lift inspection pass',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Scheduled maintenance visit for 26 Nov',
-    showDetailBullet: false,
-    submittedText: 'Submitted 19 Nov · 09:15 AM',
-  },
-];
+const formatSubmittedDate = (isoDate?: string | null): string | undefined => {
+  if (!isoDate) {
+    return undefined;
+  }
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+  const day = date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+  });
+  const time = date.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `Submitted ${day} · ${time}`;
+};
+
+const mapApiRequestToItem = (req: ApprovalApiRequest): ApprovalItemData => {
+  const category = mapSourceModuleToCategory(req.sourceModule || '');
+  const { label, variant } = mapStatusToBadge(req.status || 'pending');
+  const moduleLabel = req.sourceModule
+    ? req.sourceModule.charAt(0).toUpperCase() + req.sourceModule.slice(1)
+    : 'Request';
+
+  return {
+    id: String(req.id),
+    category,
+    title: req.title,
+    subtitle: `${moduleLabel} · ID #${req.sourceRecordId}`,
+    badgeLabel: label,
+    badgeVariant: variant,
+    detailText: req.message,
+    showDetailBullet: category !== 'permissions',
+    submittedText: formatSubmittedDate(req.createdAt),
+  };
+};
 
 const ApprovalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const dispatch = useAppDispatch();
+
+  const loading = useAppSelector(selectApprovalsLoading);
+  const apiRequests = useAppSelector(selectApprovalRequests);
+  const counts = useAppSelector(selectApprovalsCounts);
 
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSearchVisible, setIsSearchVisible] = useState<boolean>(false);
 
+  useEffect(() => {
+    dispatch(fetchApprovals(undefined));
+  }, [dispatch]);
+
+  const handleRefresh = useCallback(() => {
+    dispatch(fetchApprovals(undefined));
+  }, [dispatch]);
+
+  const approvalItems = useMemo(
+    () => apiRequests.map(mapApiRequestToItem),
+    [apiRequests],
+  );
+
   // Dynamic filter tab items with live counts
   const filterTabs: FilterTabItem[] = useMemo(() => {
-    const residentCount = MOCK_APPROVALS.filter(
-      (item) => item.category === 'residents'
+    const residentCount = approvalItems.filter(
+      item => item.category === 'residents',
     ).length;
-    const vendorCount = MOCK_APPROVALS.filter(
-      (item) => item.category === 'vendors'
+    const vendorCount = approvalItems.filter(
+      item => item.category === 'vendors',
     ).length;
-    const permissionCount = MOCK_APPROVALS.filter(
-      (item) => item.category === 'permissions'
+    const permissionCount = approvalItems.filter(
+      item => item.category === 'permissions',
     ).length;
-    const totalCount = MOCK_APPROVALS.length;
+    const totalCount = approvalItems.length;
 
     return [
       { id: 'all', label: 'All', count: totalCount },
@@ -153,43 +153,53 @@ const ApprovalScreen: React.FC = () => {
       { id: 'vendors', label: 'Vendors', count: vendorCount },
       { id: 'permissions', label: 'Permissions', count: permissionCount },
     ];
-  }, []);
+  }, [approvalItems]);
+
+  const overdueCount = useMemo(() => {
+    const now = Date.now();
+    return apiRequests.filter(
+      req =>
+        req.status?.toLowerCase() === 'pending' &&
+        req.dueAt &&
+        new Date(req.dueAt).getTime() < now,
+    ).length;
+  }, [apiRequests]);
 
   // Filter items according to active tab and search query
   const filteredItems = useMemo(() => {
-    let items = MOCK_APPROVALS;
+    let items = approvalItems;
 
     if (activeTab !== 'all') {
-      items = items.filter((item) => item.category === activeTab);
+      items = items.filter(item => item.category === activeTab);
     }
 
     if (searchQuery.trim().length > 0) {
       const q = searchQuery.toLowerCase().trim();
       items = items.filter(
-        (item) =>
+        item =>
           item.title.toLowerCase().includes(q) ||
           item.subtitle.toLowerCase().includes(q) ||
-          (item.detailText && item.detailText.toLowerCase().includes(q))
+          (item.detailText && item.detailText.toLowerCase().includes(q)),
       );
     }
 
     return items;
-  }, [activeTab, searchQuery]);
+  }, [activeTab, approvalItems, searchQuery]);
 
   // Separate filtered items into sections
   const residentRequests = useMemo(
-    () => filteredItems.filter((item) => item.category === 'residents'),
-    [filteredItems]
+    () => filteredItems.filter(item => item.category === 'residents'),
+    [filteredItems],
   );
 
   const permissionRequests = useMemo(
-    () => filteredItems.filter((item) => item.category === 'permissions'),
-    [filteredItems]
+    () => filteredItems.filter(item => item.category === 'permissions'),
+    [filteredItems],
   );
 
   const vendorRequests = useMemo(
-    () => filteredItems.filter((item) => item.category === 'vendors'),
-    [filteredItems]
+    () => filteredItems.filter(item => item.category === 'vendors'),
+    [filteredItems],
   );
 
   const handleNotificationPress = () => {
@@ -197,7 +207,7 @@ const ApprovalScreen: React.FC = () => {
   };
 
   const handleToggleSearch = () => {
-    setIsSearchVisible((prev) => {
+    setIsSearchVisible(prev => {
       if (prev) {
         setSearchQuery('');
       }
@@ -232,6 +242,9 @@ const ApprovalScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={handleRefresh} />
+        }
       >
         {/* Top Header */}
         <ApprovalHeader
@@ -279,8 +292,8 @@ const ApprovalScreen: React.FC = () => {
 
         {/* Top Stats Row: Pending approvals & Overdue */}
         <ApprovalStatsSummary
-          pendingCount="08"
-          overdueCount="02"
+          pendingCount={String(counts?.pending ?? 0).padStart(2, '0')}
+          overdueCount={String(overdueCount).padStart(2, '0')}
           onPendingPress={() => setActiveTab('all')}
           onOverduePress={() => setActiveTab('residents')}
           containerStyle={styles.statsSummary}
