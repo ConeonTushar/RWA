@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import {
   StyleSheet,
   View,
@@ -6,6 +6,7 @@ import {
   StatusBar,
   Platform,
   Alert,
+  RefreshControl,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../utils/font';
@@ -14,8 +15,10 @@ import {
   HomeHeader,
   SosAlertCard,
   StatsGrid,
+  StatCard,
   ExpensesBannerCard,
   QuickActions,
+  QuickActionItem,
   RecentActivitySection,
   ActivityItem,
 } from '../../components/home';
@@ -23,13 +26,78 @@ import {
   APPROVAL_TAB,
   COMPLAINTS_TAB,
   CREATE_NOTICE_SCREEN,
+  EVENTS_SCREEN,
   MONEY_TAB,
+  NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
+  VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { fetchHomeDashboard } from './Services/HomeScreenSlices';
+import {
+  selectDashboardEmergency,
+  selectDashboardHeader,
+  selectDashboardQuickActions,
+  selectDashboardSocietyOverview,
+  selectDashboardStatistics,
+  selectDashboardTheme,
+  selectHomeDashboardLoading,
+} from './Services/HomeScreenselectors';
+
+const QUICK_ACTION_ICON_MAP: Record<string, string> = {
+  users: 'account-group-outline',
+  'user-round': 'account-outline',
+  'message-square-warning': 'alert-circle-outline',
+  wallet: 'wallet-outline',
+  bell: 'bell-outline',
+  'calendar-check': 'calendar-check-outline',
+};
+
+const SCREEN_ROUTE_MAP: Record<string, string> = {
+  emergency: SOS_MONITOR_SCREEN,
+  visitors: VISITOR_LOG_SCREEN,
+  members: APPROVAL_TAB,
+  flats: APPROVAL_TAB,
+  'occupied-flats': APPROVAL_TAB,
+  'vacant-flats': APPROVAL_TAB,
+  complaints: COMPLAINTS_TAB,
+  maintenance: MONEY_TAB,
+  notices: NOTICES_SCREEN,
+  amenities: EVENTS_SCREEN,
+};
 
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const dispatch = useAppDispatch();
+
+  const loading = useAppSelector(selectHomeDashboardLoading);
+  const header = useAppSelector(selectDashboardHeader);
+  const emergencySection = useAppSelector(selectDashboardEmergency);
+  const statistics = useAppSelector(selectDashboardStatistics);
+  const societyOverview = useAppSelector(selectDashboardSocietyOverview);
+  const quickActionsData = useAppSelector(selectDashboardQuickActions);
+
+  useEffect(() => {
+    dispatch(fetchHomeDashboard());
+  }, [dispatch]);
+
+  const handleRefresh = useCallback(() => {
+    dispatch(fetchHomeDashboard());
+  }, [dispatch]);
+
+  const navigateByScreenKey = useCallback(
+    (screenKey?: string) => {
+      if (!screenKey) {
+        return;
+      }
+      const targetRoute = SCREEN_ROUTE_MAP[screenKey];
+      if (targetRoute) {
+        navigation.navigate(targetRoute);
+      }
+    },
+    [navigation],
+  );
 
   const handleNotificationPress = () => {
     navigation.navigate(NOTIFICATIONS_SCREEN);
@@ -43,6 +111,30 @@ const HomeScreen: React.FC = () => {
     Alert.alert(activity.title, `${activity.subtitle}\nTime: ${activity.time}`);
   };
 
+  const mappedQuickActions: QuickActionItem[] | undefined = useMemo(() => {
+    const visibleItems = quickActionsData.filter(
+      item => item.visible !== false,
+    );
+    if (visibleItems.length === 0) {
+      return undefined;
+    }
+    return visibleItems.map(item => ({
+      id: item.id,
+      label: item.title,
+      iconName: QUICK_ACTION_ICON_MAP[item.icon] || 'circle-outline',
+      iconType: 'MaterialCommunityIcons',
+      onPress: () => navigateByScreenKey(item.action?.screen),
+    }));
+  }, [navigateByScreenKey, quickActionsData]);
+
+  const statRows = useMemo(() => {
+    const rows: Array<typeof statistics> = [];
+    for (let i = 0; i < statistics.length; i += 2) {
+      rows.push(statistics.slice(i, i + 2));
+    }
+    return rows;
+  }, [statistics]);
+
   return (
     <View style={styles.screen}>
       <StatusBar
@@ -55,46 +147,86 @@ const HomeScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={handleRefresh} />
+        }
       >
         {/* Header: Greeting, User & Society name, Notifications */}
         <HomeHeader
-          greeting="GOOD MORNING"
-          userName="Welcome back, President"
-          societyName="Green Valley Residency"
+          greeting={
+            header?.greeting ? header.greeting.toUpperCase() : 'GOOD MORNING'
+          }
+          userName={
+            'Welcome back, ' + header?.title || 'Welcome back, President'
+          }
+          societyName={header?.subtitle || 'Green Valley Residency'}
           onNotificationPress={handleNotificationPress}
           hasUnreadNotification={true}
         />
 
         {/* SOS Emergency Alert Card */}
-        <SosAlertCard
-          title="SOS FROM B-402"
-          description="Emergency alert received. Tap to respond."
-          onPress={handleSosPress}
-        />
+        {emergencySection?.visible !== false && (
+          <SosAlertCard
+            title={emergencySection?.title || 'SOS FROM B-402'}
+            description={
+              emergencySection?.description ||
+              'Emergency alert received. Tap to respond.'
+            }
+            onPress={() =>
+              emergencySection?.action?.screen
+                ? navigateByScreenKey(emergencySection.action.screen)
+                : handleSosPress()
+            }
+          />
+        )}
 
-        {/* 2x2 Stats Grid: Approvals, Complaints, Dues, Visitors */}
-        <StatsGrid
-          pendingApprovals="08"
-          openComplaints="12"
-          duesCollected="₹8.4L"
-          duesTotal="₹10L total"
-          visitorsToday="24"
-          onPressPendingApprovals={() => navigation.navigate(APPROVAL_TAB)}
-          onPressOpenComplaints={() => navigation.navigate(COMPLAINTS_TAB)}
-          onPressDues={() => navigation.navigate(MONEY_TAB)}
-        />
+        {/* 2x2 Stats Grid */}
+        {statRows.length > 0 ? (
+          <View style={styles.statsGridContainer}>
+            {statRows.map((row, rowIndex) => (
+              <View key={`stat-row-${rowIndex}`} style={styles.statsRow}>
+                {row.map((stat, colIndex) => (
+                  <React.Fragment key={stat.id}>
+                    {colIndex > 0 && <View style={styles.statsGap} />}
+                    <StatCard
+                      title={stat.title}
+                      value={stat.value ?? 0}
+                      onPress={() => navigateByScreenKey(stat.action?.screen)}
+                    />
+                  </React.Fragment>
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : (
+          <StatsGrid
+            pendingApprovals="08"
+            openComplaints="12"
+            duesCollected="₹8.4L"
+            duesTotal="₹10L total"
+            visitorsToday="24"
+            onPressPendingApprovals={() => navigation.navigate(APPROVAL_TAB)}
+            onPressOpenComplaints={() => navigation.navigate(COMPLAINTS_TAB)}
+            onPressDues={() => navigation.navigate(MONEY_TAB)}
+          />
+        )}
 
-        {/* Dark Expenses Waiting Banner */}
+        {/* Society Overview / Expenses Banner */}
         <ExpensesBannerCard
-          title="Expenses waiting for you"
-          subtitle="Pending expense approvals"
-          count="03"
+          title={societyOverview?.title || 'Expenses waiting for you'}
+          subtitle={
+            societyOverview
+              ? `Towers: ${societyOverview.totalTowers} · Gates: ${societyOverview.totalGates} · Maintenance: ${societyOverview.maintenanceFlats}`
+              : 'Pending expense approvals'
+          }
+          count={societyOverview ? societyOverview.totalGates : '03'}
           onPress={() => navigation.navigate(APPROVAL_TAB)}
         />
 
-        {/* Quick Actions: post, emergency, approve, record */}
+        {/* Quick Actions */}
         <QuickActions
           title="QUICK ACTIONS"
+          actions={mappedQuickActions}
           onPressPost={() => navigation.navigate(CREATE_NOTICE_SCREEN)}
           onPressEmergency={handleSosPress}
           onPressApprove={() => navigation.navigate(APPROVAL_TAB)}
@@ -122,5 +254,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(5),
     paddingBottom: hp(4),
     gap: hp(1.8),
+  },
+  statsGridContainer: {
+    width: '100%',
+    gap: hp(1.2),
+  },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    width: '100%',
+  },
+  statsGap: {
+    width: wp(2.8),
   },
 });

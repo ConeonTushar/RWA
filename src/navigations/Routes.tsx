@@ -1,6 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { RWA_USER_TOKEN_KEY } from '../utils/constants';
+import { COLORS } from '../utils/font';
 import {
   SPLASH_SCREEN,
   LOGIN_SCREEN,
@@ -124,12 +128,42 @@ import {
 
 const Stack = createNativeStackNavigator<SCREENPARAMS>();
 const Routes = () => {
+  const [initialRoute, setInitialRoute] = useState<keyof SCREENPARAMS | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let isMounted = true;
+    const checkAuthToken = async () => {
+      try {
+        const token = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
+        if (isMounted) {
+          setInitialRoute(token ? MAIN_TAB_NAVIGATOR : LOGIN_SCREEN);
+        }
+      } catch {
+        if (isMounted) {
+          setInitialRoute(LOGIN_SCREEN);
+        }
+      }
+    };
+    checkAuthToken();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  if (!initialRoute) {
+    return (
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="large" color={COLORS.darkBtn} />
+      </View>
+    );
+  }
+
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName={LOGIN_SCREEN}
-        //  initialRouteName={SOCIETY_STRUCTURE_SCREEN}
-        // initialRouteName={SOCIETY_DOCUMENTS_SCREEN}
+        initialRouteName={initialRoute}
         screenOptions={{ gestureEnabled: false }}
       >
         <Stack.Screen
@@ -398,3 +432,12 @@ const Routes = () => {
 };
 
 export default Routes;
+
+const styles = StyleSheet.create({
+  loaderContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+  },
+});

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -75,7 +76,11 @@ const QuickActions: React.FC<QuickActionsProps> = ({
     <View style={[styles.container, containerStyle]}>
       {title ? <Text style={styles.sectionTitle}>{title}</Text> : null}
 
-      <View style={styles.actionsRow}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.actionsRow}
+      >
         {itemsToRender.map(item => (
           <TouchableOpacity
             key={item.id}
@@ -93,10 +98,12 @@ const QuickActions: React.FC<QuickActionsProps> = ({
                 />
               )}
             </View>
-            <Text style={styles.actionLabel}>{item.label}</Text>
+            <Text style={styles.actionLabel} numberOfLines={1}>
+              {item.label}
+            </Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </ScrollView>
     </View>
   );
 };
@@ -117,14 +124,13 @@ const styles = StyleSheet.create({
   },
   actionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'flex-start',
-    width: '100%',
     paddingHorizontal: wp(1),
+    gap: wp(4),
   },
   actionBtn: {
     alignItems: 'center',
-    width: wp(14),
+    width: wp(18),
   },
   circle: {
     width: wp(12.5),
