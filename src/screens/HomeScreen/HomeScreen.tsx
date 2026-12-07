@@ -8,7 +8,7 @@ import {
   Alert,
   RefreshControl,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import {
@@ -21,6 +21,7 @@ import {
   QuickActionItem,
   RecentActivitySection,
   ActivityItem,
+  OnboardingIncompleteCard,
 } from '../../components/home';
 import {
   APPROVAL_TAB,
@@ -44,6 +45,9 @@ import {
   selectDashboardTheme,
   selectHomeDashboardLoading,
 } from './Services/HomeScreenselectors';
+import { fetchOnboardingProgress } from '../Onboarding/Services/Auth.slices';
+import { selectOnboardingProgress } from '../Onboarding/Services/Auth.selector';
+import { resolveOnboardingDestination } from '../Onboarding/Services/onboardingProgressHelper';
 
 const QUICK_ACTION_ICON_MAP: Record<string, string> = {
   users: 'account-group-outline',
@@ -77,14 +81,41 @@ const HomeScreen: React.FC = () => {
   const statistics = useAppSelector(selectDashboardStatistics);
   const societyOverview = useAppSelector(selectDashboardSocietyOverview);
   const quickActionsData = useAppSelector(selectDashboardQuickActions);
+  const onboardingProgress = useAppSelector(selectOnboardingProgress);
 
   useEffect(() => {
     dispatch(fetchHomeDashboard());
   }, [dispatch]);
 
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(fetchOnboardingProgress());
+    }, [dispatch]),
+  );
+
   const handleRefresh = useCallback(() => {
     dispatch(fetchHomeDashboard());
+    dispatch(fetchOnboardingProgress());
   }, [dispatch]);
+
+  const onboardingInfo = useMemo(() => {
+    if (!onboardingProgress) {
+      return null;
+    }
+    return resolveOnboardingDestination(onboardingProgress);
+  }, [onboardingProgress]);
+
+  const handleIncompleteCardPress = useCallback(() => {
+    if (!onboardingInfo || onboardingInfo.isCompleted) {
+      return;
+    }
+    navigation.navigate(
+      onboardingInfo.screen,
+      onboardingInfo.societyId
+        ? { societyId: onboardingInfo.societyId }
+        : undefined,
+    );
+  }, [navigation, onboardingInfo]);
 
   const navigateByScreenKey = useCallback(
     (screenKey?: string) => {
@@ -163,6 +194,15 @@ const HomeScreen: React.FC = () => {
           onNotificationPress={handleNotificationPress}
           hasUnreadNotification={true}
         />
+
+        {/* Incomplete Onboarding / Registration Card */}
+        {onboardingInfo && !onboardingInfo.isCompleted && (
+          <OnboardingIncompleteCard
+            completionPercentage={onboardingInfo.completionPercentage}
+            nextStepLabel={onboardingInfo.nextStepLabel}
+            onPress={handleIncompleteCardPress}
+          />
+        )}
 
         {/* SOS Emergency Alert Card */}
         {emergencySection?.visible !== false && (

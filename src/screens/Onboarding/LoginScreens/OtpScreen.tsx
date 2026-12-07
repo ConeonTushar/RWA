@@ -20,14 +20,9 @@ import { IMAGES } from '../../../assets/Images';
 import {
   MAIN_TAB_NAVIGATOR,
   OTP_SCREEN,
-  PROFILE_SCREEN,
   SELECT_SOCIETY_SCREEN,
-  SOCIETY_ADDRESS_SCREEN,
-  SOCIETY_BASICS_SCREEN,
-  SOCIETY_CONTACT_SCREEN,
-  SOCIETY_DOCUMENTS_SCREEN,
-  SOCIETY_STRUCTURE_SCREEN,
 } from '../../../navigations/url';
+import { resolveOnboardingDestination } from '../Services/onboardingProgressHelper';
 import { SCREENPARAMS } from '../../../navigations/types';
 import SubmitButton from '../../../components/elements/SubmitButton';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
@@ -50,152 +45,6 @@ type OtpNavigationProp = NativeStackNavigationProp<
 >;
 
 const OTP_LENGTH = 4;
-
-const STEP_TO_SCREEN_MAP: Record<string, string> = {
-  profile: PROFILE_SCREEN,
-  user_profile: PROFILE_SCREEN,
-  select_society: SELECT_SOCIETY_SCREEN,
-  society_select: SELECT_SOCIETY_SCREEN,
-  selectsociety: SELECT_SOCIETY_SCREEN,
-  basics: SOCIETY_BASICS_SCREEN,
-  society: SOCIETY_BASICS_SCREEN,
-  society_basics: SOCIETY_BASICS_SCREEN,
-  societybasics: SOCIETY_BASICS_SCREEN,
-  society_details: SOCIETY_BASICS_SCREEN,
-  societydetails: SOCIETY_BASICS_SCREEN,
-  address: SOCIETY_ADDRESS_SCREEN,
-  society_address: SOCIETY_ADDRESS_SCREEN,
-  societyaddress: SOCIETY_ADDRESS_SCREEN,
-  details: SOCIETY_STRUCTURE_SCREEN,
-  structure: SOCIETY_STRUCTURE_SCREEN,
-  society_structure: SOCIETY_STRUCTURE_SCREEN,
-  societystructure: SOCIETY_STRUCTURE_SCREEN,
-  amenities: SOCIETY_STRUCTURE_SCREEN,
-  gates: SOCIETY_STRUCTURE_SCREEN,
-  info: SOCIETY_CONTACT_SCREEN,
-  contact: SOCIETY_CONTACT_SCREEN,
-  society_info: SOCIETY_CONTACT_SCREEN,
-  societyinfo: SOCIETY_CONTACT_SCREEN,
-  society_contact: SOCIETY_CONTACT_SCREEN,
-  societycontact: SOCIETY_CONTACT_SCREEN,
-  documents: SOCIETY_DOCUMENTS_SCREEN,
-  society_documents: SOCIETY_DOCUMENTS_SCREEN,
-  societydocuments: SOCIETY_DOCUMENTS_SCREEN,
-};
-
-const resolveOnboardingDestination = (
-  progress: any,
-): { screen: string; isCompleted: boolean; societyId?: number | string } => {
-  const data = progress?.data?.data ?? progress?.data ?? progress;
-  const societyId =
-    data?.societyId ?? data?.society?.id ?? data?.society_id ?? undefined;
-
-  const isCompleted = Boolean(
-    data?.isCompleted ??
-      data?.isOnboardingCompleted ??
-      data?.onboardingCompleted ??
-      data?.completed,
-  );
-  if (isCompleted) {
-    return { screen: MAIN_TAB_NAVIGATOR, isCompleted: true, societyId };
-  }
-
-  const completionPercentage = Number(data?.completionPercentage ?? 0);
-  const completedSteps = Array.isArray(data?.completedSteps)
-    ? data.completedSteps
-    : [];
-
-  if (completionPercentage === 0 && completedSteps.length === 0 && !societyId) {
-    return { screen: SELECT_SOCIETY_SCREEN, isCompleted: false, societyId };
-  }
-
-  const rawStep =
-    data?.nextScreen ??
-    data?.nextStep ??
-    data?.currentStep ??
-    data?.pendingStep ??
-    data?.incompleteStep ??
-    data?.step ??
-    data?.stage;
-
-  if (typeof rawStep === 'string') {
-    const normalized = rawStep.trim().toLowerCase().replace(/[\s-]+/g, '_');
-    if (
-      normalized === 'completed' ||
-      normalized === 'done' ||
-      normalized === 'home'
-    ) {
-      return { screen: MAIN_TAB_NAVIGATOR, isCompleted: true, societyId };
-    }
-    if (STEP_TO_SCREEN_MAP[normalized]) {
-      return {
-        screen: STEP_TO_SCREEN_MAP[normalized],
-        isCompleted: false,
-        societyId,
-      };
-    }
-  }
-
-  if (typeof rawStep === 'number') {
-    const orderedSteps = [
-      PROFILE_SCREEN,
-      SOCIETY_BASICS_SCREEN,
-      SOCIETY_ADDRESS_SCREEN,
-      SOCIETY_STRUCTURE_SCREEN,
-      SOCIETY_CONTACT_SCREEN,
-      SOCIETY_DOCUMENTS_SCREEN,
-    ];
-    if (rawStep >= 0 && rawStep < orderedSteps.length) {
-      return {
-        screen: orderedSteps[rawStep],
-        isCompleted: false,
-        societyId,
-      };
-    }
-  }
-
-  const stepChecks: Array<[boolean | undefined, string]> = [
-    [
-      data?.profileCompleted ?? data?.isProfileCompleted ?? data?.hasProfile,
-      PROFILE_SCREEN,
-    ],
-    [
-      data?.basicsCompleted ??
-        data?.societyBasicsCompleted ??
-        data?.societyCreated,
-      SOCIETY_BASICS_SCREEN,
-    ],
-    [
-      data?.addressCompleted ?? data?.societyAddressCompleted,
-      SOCIETY_ADDRESS_SCREEN,
-    ],
-    [
-      data?.detailsCompleted ??
-        data?.structureCompleted ??
-        data?.societyDetailsCompleted ??
-        data?.societyStructureCompleted,
-      SOCIETY_STRUCTURE_SCREEN,
-    ],
-    [
-      data?.infoCompleted ??
-        data?.contactCompleted ??
-        data?.societyInfoCompleted ??
-        data?.societyContactCompleted,
-      SOCIETY_CONTACT_SCREEN,
-    ],
-    [
-      data?.documentsCompleted ?? data?.societyDocumentsCompleted,
-      SOCIETY_DOCUMENTS_SCREEN,
-    ],
-  ];
-
-  const firstIncomplete = stepChecks.find(([done]) => done === false);
-  if (firstIncomplete) {
-    return { screen: firstIncomplete[1], isCompleted: false, societyId };
-  }
-
-  return { screen: SELECT_SOCIETY_SCREEN, isCompleted: false, societyId };
-};
 
 const OtpScreen = () => {
   const navigation = useNavigation<OtpNavigationProp>();

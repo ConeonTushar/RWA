@@ -20,7 +20,6 @@ import {
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import SubmitButton from '../../../components/elements/SubmitButton';
-import OnboardingProgressBar from './Components/OnboardingProgressBar';
 
 type SelectSocietyNavigationProp = NativeStackNavigationProp<
   SCREENPARAMS,
@@ -97,8 +96,6 @@ const SelectSocietyScreen = () => {
               />
             </TouchableOpacity>
           </View>
-
-          <OnboardingProgressBar />
 
           {/* Title Section */}
           <View style={styles.textContainer}>
