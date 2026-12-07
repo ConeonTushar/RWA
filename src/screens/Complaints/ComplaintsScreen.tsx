@@ -1,6 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Platform,
+  RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -26,171 +28,17 @@ import {
   COMPLAINT_SUMMARY_SCREEN,
   NOTIFICATIONS_SCREEN,
 } from '../../navigations/url';
-
-const DEFAULT_SLA_METRICS = [
-  {
-    label: 'Response time',
-    statusLabel: 'Responded',
-    statusVariant: 'success' as const,
-    progress: 1,
-    caption: 'Response received',
-  },
-  {
-    label: 'Resolution time',
-    statusLabel: 'Overdue',
-    statusVariant: 'overdue' as const,
-    progress: 1,
-    caption: 'Resolution deadline crossed',
-  },
-];
-
-const DEFAULT_TIMELINE = [
-  {
-    step: 1,
-    title: 'Created',
-    timestamp: '18 Nov · 09:00 AM',
-    actor: 'Rahul Sharma',
-  },
-  {
-    step: 2,
-    title: 'Assigned',
-    timestamp: '18 Nov · 10:00 AM',
-    actor: 'President',
-  },
-  {
-    step: 3,
-    title: 'In progress',
-    timestamp: '18 Nov · 11:30 AM',
-    actor: 'Facility Manager',
-  },
-];
-
-const DEFAULT_COMMENTS = [
-  {
-    id: 'c-1',
-    type: 'internal' as const,
-    author: 'Facility Manager',
-    timestamp: '18 Nov · 11:30 AM',
-    message:
-      'Technician has inspected the lift. Replacement part is required.',
-  },
-];
-
-const MOCK_COMPLAINTS: ComplaintItemData[] = [
-  {
-    id: 'cmp-1',
-    ticketId: '#CMP-1024',
-    title: 'Lift not working',
-    category: 'Lift',
-    location: 'Tower B',
-    flat: 'B-302',
-    assignedTo: 'Facility Manager',
-    statusLabel: 'In progress',
-    statusVariant: 'in_progress',
-    overdueLabel: 'Overdue 1 d',
-    reportedText: 'Reported 2 days ago',
-    filterCategory: 'inside',
-    description:
-      'The lift in Tower B has stopped working. Residents are unable to use it, and the issue has not yet been resolved.',
-    reportedBy: 'Rahul Sharma',
-    visibility: 'Public',
-    upvotes: 12,
-    mediaCount: 2,
-    slaMetrics: DEFAULT_SLA_METRICS,
-    timeline: DEFAULT_TIMELINE,
-    comments: DEFAULT_COMMENTS,
-  },
-  {
-    id: 'cmp-2',
-    ticketId: '#CMP-1024',
-    title: 'Lift not working',
-    category: 'Lift',
-    location: 'Tower B',
-    flat: 'B-302',
-    assignedTo: 'Facility Manager',
-    statusLabel: 'In progress',
-    statusVariant: 'in_progress',
-    overdueLabel: 'Overdue 1 d',
-    reportedText: 'Reported 2 days ago',
-    filterCategory: 'inside',
-    description:
-      'The lift in Tower B has stopped working. Residents are unable to use it, and the issue has not yet been resolved.',
-    reportedBy: 'Rahul Sharma',
-    visibility: 'Public',
-    upvotes: 12,
-    mediaCount: 2,
-    slaMetrics: DEFAULT_SLA_METRICS,
-    timeline: DEFAULT_TIMELINE,
-    comments: DEFAULT_COMMENTS,
-  },
-  {
-    id: 'cmp-3',
-    ticketId: '#CMP-1024',
-    title: 'Lift not working',
-    category: 'Lift',
-    location: 'Tower B',
-    flat: 'B-302',
-    assignedTo: 'Facility Manager',
-    statusLabel: 'In progress',
-    statusVariant: 'in_progress',
-    overdueLabel: 'Overdue 1 d',
-    reportedText: 'Reported 2 days ago',
-    filterCategory: 'inside',
-    description:
-      'The lift in Tower B has stopped working. Residents are unable to use it, and the issue has not yet been resolved.',
-    reportedBy: 'Rahul Sharma',
-    visibility: 'Public',
-    upvotes: 12,
-    mediaCount: 2,
-    slaMetrics: DEFAULT_SLA_METRICS,
-    timeline: DEFAULT_TIMELINE,
-    comments: DEFAULT_COMMENTS,
-  },
-  {
-    id: 'cmp-4',
-    ticketId: '#CMP-1025',
-    title: 'Basement water seepage',
-    category: 'Plumbing',
-    location: 'Tower A',
-    flat: 'A-104',
-    assignedTo: 'Maintenance Team',
-    statusLabel: 'In progress',
-    statusVariant: 'in_progress',
-    reportedText: 'Reported 1 day ago',
-    filterCategory: 'expected',
-    description:
-      'Water seepage noticed near the basement pillar B2. Plumber inspection scheduled for today afternoon.',
-    reportedBy: 'Sneha Patel',
-    visibility: 'Public',
-    upvotes: 7,
-    mediaCount: 2,
-    slaMetrics: DEFAULT_SLA_METRICS,
-    timeline: DEFAULT_TIMELINE,
-    comments: DEFAULT_COMMENTS,
-  },
-  {
-    id: 'cmp-5',
-    ticketId: '#CMP-1026',
-    title: 'Intercom line disconnected',
-    category: 'Electrical',
-    location: 'Tower C',
-    flat: 'C-501',
-    assignedTo: 'Security Desk',
-    statusLabel: 'Open',
-    statusVariant: 'open',
-    reportedText: 'Reported 5 hours ago',
-    filterCategory: 'waiting',
-    description:
-      'Flat C-501 intercom is not connecting to the main gate security desk since morning.',
-    reportedBy: 'Amit Verma',
-    visibility: 'Private',
-    upvotes: 1,
-    mediaCount: 0,
-    slaMetrics: DEFAULT_SLA_METRICS,
-    timeline: DEFAULT_TIMELINE,
-    comments: DEFAULT_COMMENTS,
-  },
-];
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { fetchComplaints } from './Services/ComplaintsSlices';
+import {
+  selectComplaintsError,
+  selectComplaintsList,
+  selectComplaintsLoading,
+  selectComplaintsLoadingMore,
+  selectComplaintsPagination,
+  selectComplaintsRefreshing,
+  selectComplaintsStats,
+} from './Services/ComplaintsSelectors';
 
 const FILTER_TABS: ComplaintFilterTabItem[] = [
   { id: 'inside', label: 'Inside' },
@@ -200,12 +48,59 @@ const FILTER_TABS: ComplaintFilterTabItem[] = [
 
 const ComplaintsScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const dispatch = useAppDispatch();
+
+  const complaints = useAppSelector(selectComplaintsList);
+  const loading = useAppSelector(selectComplaintsLoading);
+  const refreshing = useAppSelector(selectComplaintsRefreshing);
+  const loadingMore = useAppSelector(selectComplaintsLoadingMore);
+  const error = useAppSelector(selectComplaintsError);
+  const pagination = useAppSelector(selectComplaintsPagination);
+  const apiStats = useAppSelector(selectComplaintsStats);
+
   const [activeTab, setActiveTab] = useState<string>('inside');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSearchVisible, setIsSearchVisible] = useState<boolean>(false);
 
+  useEffect(() => {
+    dispatch(fetchComplaints({ page: 1, limit: 10 }));
+  }, [dispatch]);
+
+  const handleRefresh = useCallback(() => {
+    dispatch(fetchComplaints({ page: 1, limit: 10, isRefresh: true }));
+  }, [dispatch]);
+
+  const handleLoadMore = useCallback(() => {
+    if (loadingMore || loading || !pagination.hasNextPage) {
+      return;
+    }
+    dispatch(
+      fetchComplaints({
+        page: pagination.page + 1,
+        limit: pagination.limit || 10,
+      }),
+    );
+  }, [dispatch, loading, loadingMore, pagination.hasNextPage, pagination.limit, pagination.page]);
+
+  const statsCounts = useMemo(() => {
+    if (apiStats) {
+      return apiStats;
+    }
+    return complaints.reduce(
+      (acc, item) => {
+        if (item.statusVariant === 'open') acc.openCount += 1;
+        if (item.statusVariant === 'in_progress') acc.inProgressCount += 1;
+        if (item.statusVariant === 'overdue' || item.overdueLabel) {
+          acc.overdueCount += 1;
+        }
+        return acc;
+      },
+      { openCount: 0, inProgressCount: 0, overdueCount: 0 },
+    );
+  }, [apiStats, complaints]);
+
   const filteredComplaints = useMemo(() => {
-    return MOCK_COMPLAINTS.filter((item) => {
+    return complaints.filter((item) => {
       const matchesTab = item.filterCategory === activeTab;
       if (!matchesTab) return false;
       if (!searchQuery.trim()) return true;
@@ -218,7 +113,7 @@ const ComplaintsScreen: React.FC = () => {
         item.assignedTo.toLowerCase().includes(q)
       );
     });
-  }, [activeTab, searchQuery]);
+  }, [activeTab, complaints, searchQuery]);
 
   const handleAnalyticsPress = () => {
     navigation.navigate(COMPLAINT_SUMMARY_SCREEN);
@@ -244,6 +139,13 @@ const ComplaintsScreen: React.FC = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.primary}
+          />
+        }
       >
         {/* Top Header */}
         <ComplaintsHeader
@@ -290,9 +192,9 @@ const ComplaintsScreen: React.FC = () => {
 
         {/* Stats Summary Cards */}
         <ComplaintStatsSummary
-          openCount={3}
-          inProgressCount={2}
-          overdueCount={1}
+          openCount={statsCounts.openCount}
+          inProgressCount={statsCounts.inProgressCount}
+          overdueCount={statsCounts.overdueCount}
           containerStyle={styles.statsContainer}
         />
 
@@ -309,14 +211,49 @@ const ComplaintsScreen: React.FC = () => {
 
         {/* Complaint Cards List */}
         <View style={styles.listContainer}>
-          {filteredComplaints.length > 0 ? (
-            filteredComplaints.map((item) => (
-              <ComplaintCard
-                key={item.id}
-                item={item}
-                onPress={handleComplaintPress}
-              />
-            ))
+          {loading && complaints.length === 0 ? (
+            <View style={styles.emptyState}>
+              <ActivityIndicator size="small" color={COLORS.primary} />
+              <Text style={[styles.emptySubtitle, styles.loadingText]}>
+                Loading complaints...
+              </Text>
+            </View>
+          ) : error && complaints.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyTitle}>Unable to load complaints</Text>
+              <Text style={styles.emptySubtitle}>{error}</Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => dispatch(fetchComplaints({ page: 1, limit: 10 }))}
+                style={styles.retryButton}
+              >
+                <Text style={styles.retryButtonText}>Retry</Text>
+              </TouchableOpacity>
+            </View>
+          ) : filteredComplaints.length > 0 ? (
+            <>
+              {filteredComplaints.map((item) => (
+                <ComplaintCard
+                  key={item.id}
+                  item={item}
+                  onPress={handleComplaintPress}
+                />
+              ))}
+              {pagination.hasNextPage && (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={handleLoadMore}
+                  disabled={loadingMore}
+                  style={styles.loadMoreButton}
+                >
+                  {loadingMore ? (
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                  ) : (
+                    <Text style={styles.loadMoreText}>Load more</Text>
+                  )}
+                </TouchableOpacity>
+              )}
+            </>
           ) : (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>No complaints found</Text>
@@ -400,5 +337,34 @@ const styles = StyleSheet.create({
     marginTop: hp(0.5),
     textAlign: 'center',
     paddingHorizontal: wp(8),
+  },
+  loadingText: {
+    marginTop: hp(1.2),
+  },
+  retryButton: {
+    marginTop: hp(1.6),
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(1),
+    borderRadius: wp(2.5),
+    backgroundColor: COLORS.primary,
+  },
+  retryButtonText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.white,
+  },
+  loadMoreButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: hp(1.4),
+    borderRadius: wp(3),
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+    backgroundColor: COLORS.lightGrey,
+  },
+  loadMoreText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.primary,
   },
 });

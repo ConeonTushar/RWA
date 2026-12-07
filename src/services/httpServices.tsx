@@ -57,7 +57,12 @@ const buildHeaders = async (
   return {
     accept: 'application/json',
     'Accept-Language': 'en',
-    ...(allowCallWithoutToken ? {} : { 'x-access-token': token ?? '' }),
+    ...(allowCallWithoutToken
+      ? {}
+      : {
+          'x-access-token': token ?? '',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        }),
     ...customHeaders,
   };
 };

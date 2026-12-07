@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -24,6 +26,7 @@ import {
   GUARDS_SCREEN,
   HELPER_APPLICATION_SCREEN,
   INCIDENT_REPORTS_SCREEN,
+  LOGIN_SCREEN,
   MODERATION_QUEUE_SCREEN,
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
@@ -32,6 +35,10 @@ import {
   SOS_MONITOR_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch } from '../../stores/hooks';
+import { logout, logoutUser } from '../Onboarding/Services/Auth.slices';
+import asyncStorageService from '../../services/asyncStorage';
+import { RWA_USER_TOKEN_KEY } from '../../utils/constants';
 
 const MORE_SECTIONS: MoreSectionData[] = [
   {
@@ -249,8 +256,10 @@ const MORE_SECTIONS: MoreSectionData[] = [
 
 const MoreScreen = () => {
   const navigation = useNavigation<any>();
+  const dispatch = useAppDispatch();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const filteredSections = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -280,6 +289,36 @@ const MoreScreen = () => {
       return;
     }
     Alert.alert(item.label, `${item.label} module will be available soon.`);
+  };
+
+  const performLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await dispatch(logoutUser());
+    } catch {
+      // Proceed with local token cleanup even if logout API fails
+    } finally {
+      await asyncStorageService.removeItem(RWA_USER_TOKEN_KEY);
+      dispatch(logout());
+      setIsLoggingOut(false);
+      const rootNavigation = navigation.getParent() ?? navigation;
+      rootNavigation.reset({
+        index: 0,
+        routes: [{ name: LOGIN_SCREEN }],
+      });
+    }
+  };
+
+  const handleLogoutPress = () => {
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Logout',
+        style: 'destructive',
+        onPress: performLogout,
+      },
+    ]);
   };
 
   return (
@@ -327,6 +366,27 @@ const MoreScreen = () => {
             </Text>
           </View>
         )}
+
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={handleLogoutPress}
+          disabled={isLoggingOut}
+          style={styles.logoutButton}
+        >
+          {isLoggingOut ? (
+            <ActivityIndicator size="small" color={COLORS.badgeUrgentText} />
+          ) : (
+            <>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="logout"
+                size={wp(5)}
+                color={COLORS.badgeUrgentText}
+              />
+              <Text style={styles.logoutText}>Logout</Text>
+            </>
+          )}
+        </TouchableOpacity>
       </ScrollView>
     </View>
   );
@@ -343,7 +403,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(1.2),
-    paddingBottom: hp(4),
+    paddingBottom: hp(13),
   },
   emptyState: {
     alignItems: 'center',
@@ -361,5 +421,22 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.minTiny,
     color: COLORS.textSecondary,
     marginTop: hp(0.5),
+  },
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: wp(2),
+    marginTop: hp(2.5),
+    paddingVertical: hp(1.6),
+    borderRadius: wp(3.5),
+    borderWidth: 1,
+    borderColor: COLORS.badgeUrgentText,
+    backgroundColor: COLORS.badgeUrgentBg,
+  },
+  logoutText: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.badgeUrgentText,
   },
 });

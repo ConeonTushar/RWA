@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Platform,
+  RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -28,6 +30,16 @@ import {
   COMPLAINT_DETAIL_SCREEN,
   UPDATE_COMPLAINT_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  clearSelectedComplaint,
+  fetchComplaintSummary,
+} from './Services/ComplaintsSlices';
+import {
+  selectComplaintDetailError,
+  selectComplaintDetailLoading,
+  selectSelectedComplaint,
+} from './Services/ComplaintsSelectors';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof COMPLAINT_DETAIL_SCREEN>;
 
@@ -101,11 +113,42 @@ const FALLBACK_COMPLAINT: ComplaintItemData = {
 const ComplaintDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
-  const complaint = route.params?.item ?? FALLBACK_COMPLAINT;
+  const dispatch = useAppDispatch();
+
+  const routeItem = route.params?.item;
+  const complaintId = routeItem?.id;
+
+  const selectedComplaint = useAppSelector(selectSelectedComplaint);
+  const detailLoading = useAppSelector(selectComplaintDetailLoading);
+  const detailError = useAppSelector(selectComplaintDetailError);
+
+  const complaint =
+    (selectedComplaint && (!complaintId || selectedComplaint.id === complaintId)
+      ? selectedComplaint
+      : routeItem) ?? FALLBACK_COMPLAINT;
 
   const [comments, setComments] = useState<ComplaintCommentItem[]>(
     complaint.comments
   );
+
+  useEffect(() => {
+    if (complaintId) {
+      dispatch(fetchComplaintSummary(complaintId));
+    }
+    return () => {
+      dispatch(clearSelectedComplaint());
+    };
+  }, [complaintId, dispatch]);
+
+  useEffect(() => {
+    setComments(complaint.comments);
+  }, [complaint.comments]);
+
+  const handleRefresh = useCallback(() => {
+    if (complaintId) {
+      dispatch(fetchComplaintSummary(complaintId));
+    }
+  }, [complaintId, dispatch]);
 
   const handleAddComment = (type: 'internal' | 'resident', message: string) => {
     const newComment: ComplaintCommentItem = {
@@ -179,12 +222,30 @@ const ComplaintDetailScreen: React.FC = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={detailLoading}
+            onRefresh={handleRefresh}
+            tintColor={COLORS.primary}
+          />
+        }
       >
         {/* Top Back Header */}
         <ComplaintDetailHeader
           title="Complaint details"
           onBackPress={() => navigation.goBack()}
         />
+
+        {detailLoading && !selectedComplaint && (
+          <View style={styles.loadingRow}>
+            <ActivityIndicator size="small" color={COLORS.primary} />
+            <Text style={styles.loadingText}>Loading latest details...</Text>
+          </View>
+        )}
+
+        {detailError && !selectedComplaint ? (
+          <Text style={styles.errorText}>{detailError}</Text>
+        ) : null}
 
         {/* Ticket Summary */}
         <View style={styles.summarySection}>
@@ -348,5 +409,22 @@ const styles = StyleSheet.create({
   },
   sectionSpacing: {
     marginTop: hp(2.4),
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(2),
+    marginTop: hp(1),
+  },
+  loadingText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.textSecondary,
+  },
+  errorText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.badgeUrgentText,
+    marginTop: hp(0.8),
   },
 });
