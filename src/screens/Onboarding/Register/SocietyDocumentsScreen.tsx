@@ -14,6 +14,7 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SubmitButton from '../../../components/elements/SubmitButton';
+import OnboardingProgressBar from './Components/OnboardingProgressBar';
 import ImagePickerModal, { PickedImage } from '../../../utils/ImagePickerModal';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
@@ -272,6 +273,8 @@ const SocietyDocumentsScreen = () => {
                 />
               </TouchableOpacity>
             </View>
+
+            <OnboardingProgressBar />
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>

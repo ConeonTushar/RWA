@@ -56,21 +56,31 @@ const STEP_TO_SCREEN_MAP: Record<string, string> = {
   user_profile: PROFILE_SCREEN,
   select_society: SELECT_SOCIETY_SCREEN,
   society_select: SELECT_SOCIETY_SCREEN,
+  selectsociety: SELECT_SOCIETY_SCREEN,
   basics: SOCIETY_BASICS_SCREEN,
   society: SOCIETY_BASICS_SCREEN,
   society_basics: SOCIETY_BASICS_SCREEN,
+  societybasics: SOCIETY_BASICS_SCREEN,
+  society_details: SOCIETY_BASICS_SCREEN,
+  societydetails: SOCIETY_BASICS_SCREEN,
   address: SOCIETY_ADDRESS_SCREEN,
   society_address: SOCIETY_ADDRESS_SCREEN,
+  societyaddress: SOCIETY_ADDRESS_SCREEN,
   details: SOCIETY_STRUCTURE_SCREEN,
   structure: SOCIETY_STRUCTURE_SCREEN,
-  society_details: SOCIETY_STRUCTURE_SCREEN,
   society_structure: SOCIETY_STRUCTURE_SCREEN,
+  societystructure: SOCIETY_STRUCTURE_SCREEN,
+  amenities: SOCIETY_STRUCTURE_SCREEN,
+  gates: SOCIETY_STRUCTURE_SCREEN,
   info: SOCIETY_CONTACT_SCREEN,
   contact: SOCIETY_CONTACT_SCREEN,
   society_info: SOCIETY_CONTACT_SCREEN,
+  societyinfo: SOCIETY_CONTACT_SCREEN,
   society_contact: SOCIETY_CONTACT_SCREEN,
+  societycontact: SOCIETY_CONTACT_SCREEN,
   documents: SOCIETY_DOCUMENTS_SCREEN,
   society_documents: SOCIETY_DOCUMENTS_SCREEN,
+  societydocuments: SOCIETY_DOCUMENTS_SCREEN,
 };
 
 const resolveOnboardingDestination = (
@@ -90,7 +100,17 @@ const resolveOnboardingDestination = (
     return { screen: MAIN_TAB_NAVIGATOR, isCompleted: true, societyId };
   }
 
+  const completionPercentage = Number(data?.completionPercentage ?? 0);
+  const completedSteps = Array.isArray(data?.completedSteps)
+    ? data.completedSteps
+    : [];
+
+  if (completionPercentage === 0 && completedSteps.length === 0 && !societyId) {
+    return { screen: SELECT_SOCIETY_SCREEN, isCompleted: false, societyId };
+  }
+
   const rawStep =
+    data?.nextScreen ??
     data?.nextStep ??
     data?.currentStep ??
     data?.pendingStep ??
