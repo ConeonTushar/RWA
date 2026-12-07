@@ -59,6 +59,218 @@ export interface ResolvedOnboardingDestination {
   nextStepLabel: string;
 }
 
+export type RegistrationStepStatus = 'completed' | 'current' | 'pending';
+
+export interface RegistrationStepItem {
+  key: string;
+  stepNumber: number;
+  screen: string;
+  title: string;
+  description: string;
+  iconName: string;
+  requiresSocietyId: boolean;
+  status: RegistrationStepStatus;
+}
+
+const REGISTRATION_STEPS_CONFIG: Array<Omit<RegistrationStepItem, 'status'>> = [
+  {
+    key: 'profile',
+    stepNumber: 1,
+    screen: PROFILE_SCREEN,
+    title: 'Your Profile',
+    description: 'Personal details & your role in the society',
+    iconName: 'user',
+    requiresSocietyId: false,
+  },
+  {
+    key: 'basics',
+    stepNumber: 2,
+    screen: SOCIETY_BASICS_SCREEN,
+    title: 'Society Basics',
+    description: 'Society name, type & registration details',
+    iconName: 'home',
+    requiresSocietyId: false,
+  },
+  {
+    key: 'address',
+    stepNumber: 3,
+    screen: SOCIETY_ADDRESS_SCREEN,
+    title: 'Society Address',
+    description: 'Location, city, state & pincode',
+    iconName: 'map-pin',
+    requiresSocietyId: true,
+  },
+  {
+    key: 'structure',
+    stepNumber: 4,
+    screen: SOCIETY_STRUCTURE_SCREEN,
+    title: 'Structure & Amenities',
+    description: 'Blocks, flats, gates & common amenities',
+    iconName: 'layers',
+    requiresSocietyId: true,
+  },
+  {
+    key: 'contact',
+    stepNumber: 5,
+    screen: SOCIETY_CONTACT_SCREEN,
+    title: 'Society Contact & Info',
+    description: 'Office hours, phone & email details',
+    iconName: 'phone',
+    requiresSocietyId: true,
+  },
+  {
+    key: 'documents',
+    stepNumber: 6,
+    screen: SOCIETY_DOCUMENTS_SCREEN,
+    title: 'Society Documents',
+    description: 'Registration certificate, bylaws & ID proof',
+    iconName: 'file-text',
+    requiresSocietyId: true,
+  },
+];
+
+const mapRawStepToScreen = (rawStep: unknown): string | null => {
+  if (typeof rawStep === 'string') {
+    const normalized = rawStep.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    return STEP_TO_SCREEN_MAP[normalized] ?? null;
+  }
+  if (typeof rawStep === 'number') {
+    const config =
+      REGISTRATION_STEPS_CONFIG[rawStep] ??
+      REGISTRATION_STEPS_CONFIG[rawStep - 1];
+    return config?.screen ?? null;
+  }
+  return null;
+};
+
+export const getRegistrationStepsStatus = (
+  progress: any,
+): {
+  steps: RegistrationStepItem[];
+  completedCount: number;
+  totalSteps: number;
+  destination: ResolvedOnboardingDestination;
+} => {
+  const data = progress?.data?.data ?? progress?.data ?? progress;
+  const destination = resolveOnboardingDestination(progress);
+
+  if (destination.isCompleted) {
+    return {
+      steps: REGISTRATION_STEPS_CONFIG.map(step => ({
+        ...step,
+        status: 'completed',
+      })),
+      completedCount: REGISTRATION_STEPS_CONFIG.length,
+      totalSteps: REGISTRATION_STEPS_CONFIG.length,
+      destination,
+    };
+  }
+
+  const completedScreenSet = new Set<string>();
+  const pendingScreenSet = new Set<string>();
+
+  if (Array.isArray(data?.completedSteps)) {
+    for (const item of data.completedSteps) {
+      const mapped = mapRawStepToScreen(item);
+      if (mapped) {
+        completedScreenSet.add(mapped);
+      }
+    }
+  }
+
+  if (Array.isArray(data?.pendingSteps)) {
+    for (const item of data.pendingSteps) {
+      const mapped = mapRawStepToScreen(item);
+      if (mapped) {
+        pendingScreenSet.add(mapped);
+      }
+    }
+  }
+
+  const flagChecks: Array<[boolean | undefined, string]> = [
+    [
+      data?.profileCompleted ?? data?.isProfileCompleted ?? data?.hasProfile,
+      PROFILE_SCREEN,
+    ],
+    [
+      data?.basicsCompleted ??
+        data?.societyBasicsCompleted ??
+        data?.societyCreated,
+      SOCIETY_BASICS_SCREEN,
+    ],
+    [
+      data?.addressCompleted ?? data?.societyAddressCompleted,
+      SOCIETY_ADDRESS_SCREEN,
+    ],
+    [
+      data?.detailsCompleted ??
+        data?.structureCompleted ??
+        data?.societyDetailsCompleted ??
+        data?.societyStructureCompleted,
+      SOCIETY_STRUCTURE_SCREEN,
+    ],
+    [
+      data?.infoCompleted ??
+        data?.contactCompleted ??
+        data?.societyInfoCompleted ??
+        data?.societyContactCompleted,
+      SOCIETY_CONTACT_SCREEN,
+    ],
+    [
+      data?.documentsCompleted ?? data?.societyDocumentsCompleted,
+      SOCIETY_DOCUMENTS_SCREEN,
+    ],
+  ];
+
+  for (const [done, screen] of flagChecks) {
+    if (done === true) {
+      completedScreenSet.add(screen);
+    } else if (done === false) {
+      pendingScreenSet.add(screen);
+    }
+  }
+
+  const nextScreenIndex = REGISTRATION_STEPS_CONFIG.findIndex(
+    step => step.screen === destination.screen,
+  );
+
+  const steps: RegistrationStepItem[] = REGISTRATION_STEPS_CONFIG.map(
+    (step, index) => {
+      let status: RegistrationStepStatus = 'pending';
+
+      if (completedScreenSet.has(step.screen)) {
+        status = 'completed';
+      } else if (pendingScreenSet.has(step.screen)) {
+        status = step.screen === destination.screen ? 'current' : 'pending';
+      } else if (nextScreenIndex !== -1) {
+        if (index < nextScreenIndex) {
+          status = 'completed';
+        } else if (index === nextScreenIndex) {
+          status = 'current';
+        } else {
+          status = 'pending';
+        }
+      } else if (index === 0) {
+        status = 'current';
+      }
+
+      return {
+        ...step,
+        status,
+      };
+    },
+  );
+
+  const completedCount = steps.filter(s => s.status === 'completed').length;
+
+  return {
+    steps,
+    completedCount,
+    totalSteps: REGISTRATION_STEPS_CONFIG.length,
+    destination,
+  };
+};
+
 export const resolveOnboardingDestination = (
   progress: any,
 ): ResolvedOnboardingDestination => {

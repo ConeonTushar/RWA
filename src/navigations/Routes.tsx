@@ -16,6 +16,7 @@ import {
   SOCIETY_STRUCTURE_SCREEN,
   SOCIETY_CONTACT_SCREEN,
   SOCIETY_DOCUMENTS_SCREEN,
+  REGISTRATION_STEPS_SCREEN,
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
@@ -70,6 +71,7 @@ import SocietyAddressScreen from '../screens/Onboarding/Register/SocietyAddressS
 import SocietyStructureScreen from '../screens/Onboarding/Register/SocietyStructureScreen';
 import SocietyContactScreen from '../screens/Onboarding/Register/SocietyContactScreen';
 import SocietyDocumentsScreen from '../screens/Onboarding/Register/SocietyDocumentsScreen';
+import RegistrationStepsScreen from '../screens/Onboarding/Register/RegistrationStepsScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
 import { SosMonitorScreen } from '../screens/SosMonitor';
@@ -219,6 +221,11 @@ const Routes = () => {
         <Stack.Screen
           name={SOCIETY_DOCUMENTS_SCREEN}
           component={SocietyDocumentsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={REGISTRATION_STEPS_SCREEN}
+          component={RegistrationStepsScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

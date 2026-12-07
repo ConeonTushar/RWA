@@ -31,6 +31,7 @@ import {
   MONEY_TAB,
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
+  REGISTRATION_STEPS_SCREEN,
   SOS_MONITOR_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
@@ -110,7 +111,7 @@ const HomeScreen: React.FC = () => {
       return;
     }
     navigation.navigate(
-      onboardingInfo.screen,
+      REGISTRATION_STEPS_SCREEN,
       onboardingInfo.societyId
         ? { societyId: onboardingInfo.societyId }
         : undefined,
