@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Image,
+  KeyboardAvoidingView,
   Platform,
   RefreshControl,
   ScrollView,
@@ -33,13 +35,17 @@ import {
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import {
   clearSelectedComplaint,
+  closeComplaint,
+  fetchComplaints,
   fetchComplaintSummary,
 } from './Services/ComplaintsSlices';
 import {
+  selectCloseComplaintLoading,
   selectComplaintDetailError,
   selectComplaintDetailLoading,
   selectSelectedComplaint,
 } from './Services/ComplaintsSelectors';
+import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof COMPLAINT_DETAIL_SCREEN>;
 
@@ -121,6 +127,7 @@ const ComplaintDetailScreen: React.FC = () => {
   const selectedComplaint = useAppSelector(selectSelectedComplaint);
   const detailLoading = useAppSelector(selectComplaintDetailLoading);
   const detailError = useAppSelector(selectComplaintDetailError);
+  const closing = useAppSelector(selectCloseComplaintLoading);
 
   const complaint =
     (selectedComplaint && (!complaintId || selectedComplaint.id === complaintId)
@@ -128,8 +135,15 @@ const ComplaintDetailScreen: React.FC = () => {
       : routeItem) ?? FALLBACK_COMPLAINT;
 
   const [comments, setComments] = useState<ComplaintCommentItem[]>(
-    complaint.comments
+    complaint.comments,
   );
+  const scrollViewRef = useRef<any>(null);
+
+  const handleComposerFocus = useCallback(() => {
+    setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 150);
+  }, []);
 
   useEffect(() => {
     if (complaintId) {
@@ -158,13 +172,13 @@ const ComplaintDetailScreen: React.FC = () => {
       timestamp: 'Just now',
       message,
     };
-    setComments((prev) => [...prev, newComment]);
+    setComments(prev => [...prev, newComment]);
   };
 
   const handleMediaPress = (index: number) => {
     Alert.alert(
       'Attachment Preview',
-      `Viewing attachment ${index + 1} for ${complaint.ticketId}`
+      `Viewing attachment ${index + 1} for ${complaint.ticketId}`,
     );
   };
 
@@ -179,18 +193,27 @@ const ComplaintDetailScreen: React.FC = () => {
   const handleEscalate = () => {
     Alert.alert(
       'Escalate Complaint',
-      `Escalate ${complaint.ticketId} to Managing Committee?`
+      `Escalate ${complaint.ticketId} to Managing Committee?`,
     );
   };
 
   const handleMergeDuplicate = () => {
     Alert.alert(
       'Merge Duplicate',
-      `Select a duplicate complaint to merge with ${complaint.ticketId}.`
+      `Select a duplicate complaint to merge with ${complaint.ticketId}.`,
     );
   };
 
   const handleCloseComplaint = () => {
+    if (closing) return;
+    if (!complaint.id) {
+      showToast({
+        type: 'error',
+        title: 'Complaint ID is missing',
+      });
+      return;
+    }
+    console.log('======>', complaint);
     Alert.alert(
       'Close Complaint',
       `Are you sure you want to close ${complaint.ticketId}?`,
@@ -199,15 +222,34 @@ const ComplaintDetailScreen: React.FC = () => {
         {
           text: 'Close',
           style: 'destructive',
-          onPress: () => navigation.goBack(),
+          onPress: async () => {
+            try {
+              const result = await dispatch(
+                closeComplaint(complaint.id),
+              ).unwrap();
+              showToast({
+                type: 'success',
+                title: result?.message || 'Complaint closed successfully',
+              });
+              dispatch(fetchComplaintSummary(complaint.id));
+              dispatch(fetchComplaints({ page: 1, limit: 10 }));
+              navigation.goBack();
+            } catch (err: any) {
+              showToast({
+                type: 'error',
+                title:
+                  typeof err === 'string' ? err : 'Failed to close complaint',
+              });
+            }
+          },
         },
-      ]
+      ],
     );
   };
 
   const mediaSlots = Array.from(
     { length: Math.max(complaint.mediaCount, 0) },
-    (_, i) => i
+    (_, i) => i,
   );
 
   return (
@@ -219,113 +261,143 @@ const ComplaintDetailScreen: React.FC = () => {
           : {})}
       />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={detailLoading}
-            onRefresh={handleRefresh}
-            tintColor={COLORS.primary}
-          />
-        }
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? hp(2) : 0}
       >
-        {/* Top Back Header */}
-        <ComplaintDetailHeader
-          title="Complaint details"
-          onBackPress={() => navigation.goBack()}
-        />
+        <ScrollView
+          ref={scrollViewRef}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={detailLoading}
+              onRefresh={handleRefresh}
+              tintColor={COLORS.primary}
+            />
+          }
+        >
+          {/* Top Back Header */}
+          <ComplaintDetailHeader
+            title="Complaint details"
+            onBackPress={() => navigation.goBack()}
+          />
 
-        {detailLoading && !selectedComplaint && (
-          <View style={styles.loadingRow}>
-            <ActivityIndicator size="small" color={COLORS.primary} />
-            <Text style={styles.loadingText}>Loading latest details...</Text>
-          </View>
-        )}
-
-        {detailError && !selectedComplaint ? (
-          <Text style={styles.errorText}>{detailError}</Text>
-        ) : null}
-
-        {/* Ticket Summary */}
-        <View style={styles.summarySection}>
-          <View style={styles.ticketRow}>
-            <Text style={styles.ticketIdText}>{complaint.ticketId}</Text>
-            {complaint.overdueLabel ? (
-              <Text style={styles.overdueText}>{complaint.overdueLabel}</Text>
-            ) : null}
-          </View>
-          <Text style={styles.titleText}>{complaint.title}</Text>
-          <Text style={styles.subtitleText}>
-            {complaint.category} · {complaint.location} · Flat {complaint.flat}
-          </Text>
-        </View>
-
-        {/* Complaint Details & Media */}
-        <View style={styles.detailsSection}>
-          <Text style={styles.sectionLabel}>Complaint Details</Text>
-          <Text style={styles.descriptionText}>{complaint.description}</Text>
-
-          {mediaSlots.length > 0 && (
-            <View style={styles.mediaRow}>
-              {mediaSlots.map((slot) => (
-                <TouchableOpacity
-                  key={slot}
-                  activeOpacity={0.75}
-                  onPress={() => handleMediaPress(slot)}
-                  style={styles.mediaThumb}
-                />
-              ))}
+          {detailLoading && !selectedComplaint && (
+            <View style={styles.loadingRow}>
+              <ActivityIndicator size="small" color={COLORS.primary} />
+              <Text style={styles.loadingText}>Loading latest details...</Text>
             </View>
           )}
-        </View>
 
-        <View style={styles.dashedDivider} />
+          {detailError && !selectedComplaint ? (
+            <Text style={styles.errorText}>{detailError}</Text>
+          ) : null}
 
-        {/* Metadata Key-Value Rows */}
-        <View style={styles.metaSection}>
-          <DetailKeyValueRow label="Category" value={complaint.category} />
-          <DetailKeyValueRow label="Location" value={complaint.location} />
-          <DetailKeyValueRow
-            label="Reported by"
-            value={complaint.reportedBy}
+          {/* Ticket Summary */}
+          <View style={styles.summarySection}>
+            <View style={styles.ticketRow}>
+              <Text style={styles.ticketIdText}>{complaint.ticketId}</Text>
+              {complaint.overdueLabel ? (
+                <Text style={styles.overdueText}>{complaint.overdueLabel}</Text>
+              ) : null}
+            </View>
+            <Text style={styles.titleText}>{complaint.title}</Text>
+            <Text style={styles.subtitleText}>
+              {complaint.category} · {complaint.location} · Flat{' '}
+              {complaint.flat}
+            </Text>
+          </View>
+
+          {/* Complaint Details & Media */}
+          <View style={styles.detailsSection}>
+            <Text style={styles.sectionLabel}>Complaint Details</Text>
+            <Text style={styles.descriptionText}>{complaint.description}</Text>
+
+            {mediaSlots.length > 0 && (
+              <View style={styles.mediaRow}>
+                {mediaSlots.map(slot => {
+                  const attachmentUri = complaint.attachments?.[slot];
+                  return (
+                    <TouchableOpacity
+                      key={slot}
+                      activeOpacity={0.75}
+                      onPress={() => handleMediaPress(slot)}
+                      style={styles.mediaThumb}
+                    >
+                      {attachmentUri ? (
+                        <Image
+                          source={{ uri: attachmentUri }}
+                          style={styles.mediaThumbImage}
+                          resizeMode="cover"
+                        />
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+
+          <View style={styles.dashedDivider} />
+
+          {/* Metadata Key-Value Rows */}
+          <View style={styles.metaSection}>
+            <DetailKeyValueRow label="Category" value={complaint.category} />
+            <DetailKeyValueRow label="Location" value={complaint.location} />
+            <DetailKeyValueRow
+              label="Reported by"
+              value={complaint.reportedBy}
+            />
+            <DetailKeyValueRow
+              label="Assigned to"
+              value={complaint.assignedTo}
+            />
+            <DetailKeyValueRow label="Flat" value={complaint.flat} />
+            <DetailKeyValueRow
+              label="Visibility"
+              value={complaint.visibility}
+            />
+            <DetailKeyValueRow
+              label="Upvotes"
+              value={String(complaint.upvotes)}
+            />
+          </View>
+
+          {/* SLA Progress */}
+          <ComplaintSlaSection
+            metrics={complaint.slaMetrics}
+            containerStyle={styles.sectionSpacing}
           />
-          <DetailKeyValueRow label="Flat" value={complaint.flat} />
-          <DetailKeyValueRow label="Visibility" value={complaint.visibility} />
-          <DetailKeyValueRow
-            label="Upvotes"
-            value={String(complaint.upvotes)}
+
+          {/* Complaint Timeline */}
+          <ComplaintTimelineCard
+            steps={complaint.timeline}
+            containerStyle={styles.sectionSpacing}
           />
-        </View>
 
-        {/* SLA Progress */}
-        <ComplaintSlaSection
-          metrics={complaint.slaMetrics}
-          containerStyle={styles.sectionSpacing}
-        />
+          {/* Comments */}
+          <ComplaintCommentsSection
+            comments={comments}
+            onAddComment={handleAddComment}
+            onComposerFocus={handleComposerFocus}
+            containerStyle={styles.sectionSpacing}
+          />
 
-        {/* Complaint Timeline */}
-        <ComplaintTimelineCard
-          steps={complaint.timeline}
-          containerStyle={styles.sectionSpacing}
-        />
-
-        {/* Comments */}
-        <ComplaintCommentsSection
-          comments={comments}
-          onAddComment={handleAddComment}
-          containerStyle={styles.sectionSpacing}
-        />
-
-        {/* Bottom Action Buttons */}
-        <ComplaintDetailActionButtons
-          onAssign={handleAssign}
-          onUpdateStatus={handleUpdateStatus}
-          onEscalate={handleEscalate}
-          onMergeDuplicate={handleMergeDuplicate}
-          onCloseComplaint={handleCloseComplaint}
-        />
-      </ScrollView>
+          {/* Bottom Action Buttons */}
+          <ComplaintDetailActionButtons
+            onAssign={handleAssign}
+            onUpdateStatus={handleUpdateStatus}
+            onEscalate={handleEscalate}
+            onMergeDuplicate={handleMergeDuplicate}
+            onCloseComplaint={handleCloseComplaint}
+            closing={closing}
+            availableActions={complaint.availableActions}
+          />
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };
@@ -336,6 +408,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.white,
+  },
+  keyboardView: {
+    flex: 1,
   },
   scrollContent: {
     paddingHorizontal: wp(5),
@@ -397,6 +472,11 @@ const styles = StyleSheet.create({
     height: wp(17),
     borderRadius: wp(3),
     backgroundColor: COLORS.avatarBg,
+    overflow: 'hidden',
+  },
+  mediaThumbImage: {
+    width: '100%',
+    height: '100%',
   },
   dashedDivider: {
     borderBottomWidth: 1,

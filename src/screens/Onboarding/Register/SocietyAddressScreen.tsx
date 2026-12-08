@@ -37,6 +37,7 @@ import {
   selectZipcodes,
 } from './Services/SocietyRegister.selector';
 import { showToast } from '../../../services/helper';
+import OnboardingProgressBar from './Components/OnboardingProgressBar';
 
 type SocietyAddressRouteProp = RouteProp<
   SCREENPARAMS,
@@ -203,6 +204,8 @@ const SocietyAddressScreen = () => {
                 />
               </TouchableOpacity>
             </View>
+
+            <OnboardingProgressBar />
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>

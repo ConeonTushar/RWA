@@ -15,6 +15,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import InputBox from '../../components/elements/InputBox';
 import CustomDropdown, { DropdownItem } from '../../components/elements/CustomDropdown';
 import SubmitButton from '../../components/elements/SubmitButton';
+import OnboardingProgressBar from './Register/Components/OnboardingProgressBar';
 import VectorIcon from '../../components/elements/VectorIcon';
 import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -162,6 +163,8 @@ const ProfileScreen = () => {
                 />
               </TouchableOpacity>
             </View>
+
+            <OnboardingProgressBar />
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>

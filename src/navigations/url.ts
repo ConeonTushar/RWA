@@ -9,6 +9,7 @@ export const SOCIETY_ADDRESS_SCREEN = 'SocietyAddressScreen';
 export const SOCIETY_STRUCTURE_SCREEN = 'SocietyStructureScreen';
 export const SOCIETY_CONTACT_SCREEN = 'SocietyContactScreen';
 export const SOCIETY_DOCUMENTS_SCREEN = 'SocietyDocumentsScreen';
+export const REGISTRATION_STEPS_SCREEN = 'RegistrationStepsScreen';
 
 // Bottom Tab Navigation
 export const MAIN_TAB_NAVIGATOR = 'MainTabNavigator';

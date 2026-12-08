@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
+  ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
@@ -22,49 +23,161 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import { SCREENPARAMS } from '../../navigations/types';
 import { ASSIGN_COMPLAINT_SCREEN } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  assignComplaint,
+  fetchComplaintAssignees,
+  fetchComplaints,
+  fetchComplaintSummary,
+} from './Services/ComplaintsSlices';
+import {
+  selectAssignComplaintLoading,
+  selectComplaintAssignees,
+  selectComplaintAssigneesLoading,
+} from './Services/ComplaintsSelectors';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
+import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof ASSIGN_COMPLAINT_SCREEN>;
 
 const PRIORITY_OPTIONS = ['Low', 'Normal', 'High', 'Urgent'] as const;
-const ASSIGNEE_SUGGESTIONS = [
-  'Facility Manager',
-  'Apex Elevator AMC',
-  'Maintenance Team',
-  'Security Desk',
-];
-const DUE_DATE_SUGGESTIONS = [
-  'Today, 6:00 PM',
-  'Tomorrow, 12:00 PM',
-  '28 Nov 2026',
-];
+
+const formatDueDateLabel = (date: Date): string =>
+  date.toLocaleString(undefined, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
 const AssignComplaintScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
+  const dispatch = useAppDispatch();
   const item = route.params?.item;
+
+  const assignees = useAppSelector(selectComplaintAssignees);
+  const assigneesLoading = useAppSelector(selectComplaintAssigneesLoading);
+  const assigning = useAppSelector(selectAssignComplaintLoading);
+
+  useEffect(() => {
+    dispatch(fetchComplaintAssignees());
+  }, [dispatch]);
 
   const ticketId = item?.ticketId ?? '#CMP-1024';
   const title = item?.title ?? 'Lift not working';
   const subtitle = item
     ? `${item.category} · ${item.location} · Flat ${item.flat}`
     : 'Lift · Tower B · Flat B-302';
-  const overdueLabel = item?.overdueLabel ?? 'Overdue 1 d';
+  const overdueLabel = item?.overdueLabel ?? '';
 
   const [assignee, setAssignee] = useState('');
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState<number | null>(
+    null,
+  );
   const [showAssigneeList, setShowAssigneeList] = useState(false);
   const [priority, setPriority] = useState<string>('Normal');
-  const [dueBy, setDueBy] = useState('');
-  const [showDueDateList, setShowDueDateList] = useState(false);
+  const [dueDate, setDueDate] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [pickerMode, setPickerMode] = useState<'date' | 'time'>('date');
   const [note, setNote] = useState('');
   const [notifyResident, setNotifyResident] = useState(true);
 
-  const handleAssign = () => {
-    const target = assignee.trim() || 'Facility Manager';
-    Alert.alert(
-      'Complaint Assigned',
-      `${ticketId} has been assigned to ${target} (${priority} priority).`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }]
+  const filteredAssignees = useMemo(() => {
+    const query = assignee.trim().toLowerCase();
+    if (!query) return assignees;
+    return assignees.filter(
+      person =>
+        person.name.toLowerCase().includes(query) ||
+        (person.department && person.department.toLowerCase().includes(query)),
     );
+  }, [assignee, assignees]);
+
+  const handleOpenDuePicker = () => {
+    setPickerMode('date');
+    setShowDatePicker(true);
+  };
+
+  const handleDateChange = (
+    event: DateTimePickerEvent,
+    selectedDate?: Date,
+  ) => {
+    if (Platform.OS === 'android') {
+      if (event.type === 'dismissed') {
+        setShowDatePicker(false);
+        return;
+      }
+      if (selectedDate) {
+        if (pickerMode === 'date') {
+          const next = new Date(selectedDate);
+          if (dueDate) {
+            next.setHours(dueDate.getHours(), dueDate.getMinutes(), 0, 0);
+          }
+          setDueDate(next);
+          setPickerMode('time');
+        } else {
+          const base = dueDate ? new Date(dueDate) : new Date();
+          base.setHours(selectedDate.getHours(), selectedDate.getMinutes(), 0, 0);
+          setDueDate(base);
+          setShowDatePicker(false);
+        }
+      }
+      return;
+    }
+
+    if (selectedDate) {
+      setDueDate(selectedDate);
+    }
+  };
+
+  const handleAssign = async () => {
+    if (assigning) return;
+
+    const assignedToValue = selectedAssigneeId ?? assignee.trim();
+    if (!assignedToValue) {
+      showToast({
+        type: 'error',
+        title: 'Please select an assignee',
+      });
+      return;
+    }
+
+    if (!item?.id) {
+      showToast({
+        type: 'error',
+        title: 'Complaint ID is missing',
+      });
+      return;
+    }
+
+    try {
+      const result = await dispatch(
+        assignComplaint({
+          complaintId: item.id,
+          assignedTo: assignedToValue,
+          priority: priority.toLowerCase(),
+          dueBy: dueDate ? dueDate.toISOString() : undefined,
+          note: note.trim() || undefined,
+          notifyResident,
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Complaint assigned successfully',
+      });
+      dispatch(fetchComplaintSummary(item.id));
+      dispatch(fetchComplaints({ page: 1, limit: 10 }));
+      navigation.goBack();
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: typeof err === 'string' ? err : 'Failed to assign complaint',
+      });
+    }
   };
 
   return (
@@ -76,11 +189,16 @@ const AssignComplaintScreen: React.FC = () => {
           : {})}
       />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? hp(2) : 0}
       >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
         <ComplaintDetailHeader
           title="Assign complaint"
           onBackPress={() => navigation.goBack()}
@@ -109,7 +227,13 @@ const AssignComplaintScreen: React.FC = () => {
             placeholder="Select person or vendor"
             placeholderTextColor={COLORS.placeholder}
             value={assignee}
-            onChangeText={setAssignee}
+            onChangeText={(text) => {
+              setAssignee(text);
+              setSelectedAssigneeId(null);
+              if (!showAssigneeList) {
+                setShowAssigneeList(true);
+              }
+            }}
             onFocus={() => setShowAssigneeList(true)}
           />
           <TouchableOpacity
@@ -127,19 +251,35 @@ const AssignComplaintScreen: React.FC = () => {
 
         {showAssigneeList && (
           <View style={styles.dropdownBox}>
-            {ASSIGNEE_SUGGESTIONS.map((person) => (
-              <TouchableOpacity
-                key={person}
-                activeOpacity={0.7}
-                onPress={() => {
-                  setAssignee(person);
-                  setShowAssigneeList(false);
-                }}
-                style={styles.dropdownRow}
-              >
-                <Text style={styles.dropdownText}>{person}</Text>
-              </TouchableOpacity>
-            ))}
+            {assigneesLoading && assignees.length === 0 ? (
+              <View style={styles.dropdownRow}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
+            ) : filteredAssignees.length > 0 ? (
+              filteredAssignees.map((person) => (
+                <TouchableOpacity
+                  key={person.id}
+                  activeOpacity={0.7}
+                  onPress={() => {
+                    setAssignee(person.name);
+                    setSelectedAssigneeId(person.id);
+                    setShowAssigneeList(false);
+                  }}
+                  style={styles.dropdownRow}
+                >
+                  <Text style={styles.dropdownText}>{person.name}</Text>
+                  {person.department ? (
+                    <Text style={styles.dropdownSubText}>
+                      {person.department}
+                    </Text>
+                  ) : null}
+                </TouchableOpacity>
+              ))
+            ) : (
+              <View style={styles.dropdownRow}>
+                <Text style={styles.dropdownSubText}>No assignees found</Text>
+              </View>
+            )}
           </View>
         )}
 
@@ -177,16 +317,16 @@ const AssignComplaintScreen: React.FC = () => {
         <Text style={styles.fieldLabel}>Due By*</Text>
         <TouchableOpacity
           activeOpacity={0.8}
-          onPress={() => setShowDueDateList((prev) => !prev)}
+          onPress={handleOpenDuePicker}
           style={styles.pillInput}
         >
           <Text
             style={[
               styles.pillPlaceholderText,
-              dueBy ? styles.pillValueText : undefined,
+              dueDate ? styles.pillValueText : undefined,
             ]}
           >
-            {dueBy || 'Select due date'}
+            {dueDate ? formatDueDateLabel(dueDate) : 'Select due date'}
           </Text>
           <VectorIcon
             type="Feather"
@@ -196,22 +336,37 @@ const AssignComplaintScreen: React.FC = () => {
           />
         </TouchableOpacity>
 
-        {showDueDateList && (
-          <View style={styles.dropdownBox}>
-            {DUE_DATE_SUGGESTIONS.map((dateOpt) => (
+        {showDatePicker && Platform.OS === 'ios' && (
+          <View style={styles.iosPickerCard}>
+            <View style={styles.iosPickerHeader}>
+              <Text style={styles.iosPickerTitle}>Select due date & time</Text>
               <TouchableOpacity
-                key={dateOpt}
                 activeOpacity={0.7}
                 onPress={() => {
-                  setDueBy(dateOpt);
-                  setShowDueDateList(false);
+                  if (!dueDate) setDueDate(new Date());
+                  setShowDatePicker(false);
                 }}
-                style={styles.dropdownRow}
               >
-                <Text style={styles.dropdownText}>{dateOpt}</Text>
+                <Text style={styles.iosPickerDone}>Done</Text>
               </TouchableOpacity>
-            ))}
+            </View>
+            <DateTimePicker
+              value={dueDate ?? new Date()}
+              mode="datetime"
+              display="spinner"
+              minimumDate={new Date()}
+              onChange={handleDateChange}
+            />
           </View>
+        )}
+
+        {showDatePicker && Platform.OS === 'android' && (
+          <DateTimePicker
+            value={dueDate ?? new Date()}
+            mode={pickerMode}
+            minimumDate={pickerMode === 'date' ? new Date() : undefined}
+            onChange={handleDateChange}
+          />
         )}
 
         {/* Note to assignee */}
@@ -236,12 +391,18 @@ const AssignComplaintScreen: React.FC = () => {
           accessibilityRole="button"
           accessibilityLabel="Assign"
           activeOpacity={0.8}
+          disabled={assigning}
           onPress={handleAssign}
-          style={styles.primaryBtn}
+          style={[styles.primaryBtn, assigning && styles.primaryBtnDisabled]}
         >
-          <Text style={styles.primaryBtnText}>Assign</Text>
+          {assigning ? (
+            <ActivityIndicator size="small" color={COLORS.white} />
+          ) : (
+            <Text style={styles.primaryBtnText}>Assign</Text>
+          )}
         </TouchableOpacity>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };
@@ -253,9 +414,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.white,
   },
+  keyboardView: {
+    flex: 1,
+  },
   scrollContent: {
     paddingHorizontal: wp(5),
-    paddingTop: Platform.OS === 'ios' ? hp(6) : hp(2),
     paddingBottom: hp(5),
   },
   summarySpacing: {
@@ -306,6 +469,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   dropdownRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: wp(4),
     paddingVertical: hp(1.3),
     borderBottomWidth: 1,
@@ -315,6 +481,39 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.REGULAR_OUTFIT,
     fontSize: FONTSIZE.tiny,
     color: COLORS.darkText,
+  },
+  dropdownSubText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.textSecondary,
+    textTransform: 'capitalize',
+  },
+  iosPickerCard: {
+    marginTop: hp(0.8),
+    borderRadius: wp(3.5),
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+    backgroundColor: COLORS.white,
+    overflow: 'hidden',
+  },
+  iosPickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1.1),
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.lightGrey,
+  },
+  iosPickerTitle: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.darkText,
+  },
+  iosPickerDone: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.primary,
   },
   priorityRow: {
     flexDirection: 'row',
@@ -362,6 +561,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: hp(3.5),
+  },
+  primaryBtnDisabled: {
+    opacity: 0.65,
   },
   primaryBtnText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,

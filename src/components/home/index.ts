@@ -21,3 +21,6 @@ export type { RecentActivityItemProps, ActivityItem } from './RecentActivityItem
 
 export { default as RecentActivitySection, DEFAULT_ACTIVITIES } from './RecentActivitySection';
 export type { RecentActivitySectionProps } from './RecentActivitySection';
+
+export { default as OnboardingIncompleteCard } from './OnboardingIncompleteCard';
+export type { OnboardingIncompleteCardProps } from './OnboardingIncompleteCard';

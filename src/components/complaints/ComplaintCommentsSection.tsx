@@ -15,12 +15,14 @@ import { ComplaintCommentItem } from './types';
 export interface ComplaintCommentsSectionProps {
   comments: ComplaintCommentItem[];
   onAddComment?: (type: 'internal' | 'resident', message: string) => void;
+  onComposerFocus?: () => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
 const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
   comments,
   onAddComment,
+  onComposerFocus,
   containerStyle,
 }) => {
   const [activeTab, setActiveTab] = useState<'internal' | 'resident'>('internal');
@@ -129,6 +131,7 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
               placeholderTextColor={COLORS.placeholder}
               value={draftText}
               onChangeText={setDraftText}
+              onFocus={() => onComposerFocus?.()}
               multiline
               autoFocus
             />

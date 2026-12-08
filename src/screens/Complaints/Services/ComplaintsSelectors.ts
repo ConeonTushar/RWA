@@ -29,3 +29,24 @@ export const selectComplaintDetailError = (state: RootState) =>
 
 export const selectSelectedComplaint = (state: RootState) =>
   state.complaints.selectedComplaint;
+
+export const selectComplaintAssignees = (state: RootState) =>
+  state.complaints.assignees;
+
+export const selectComplaintAssigneesLoading = (state: RootState) =>
+  state.complaints.assigneesLoading;
+
+export const selectAssignComplaintLoading = (state: RootState) =>
+  state.complaints.assignLoading;
+
+export const selectUpdateComplaintLoading = (state: RootState) =>
+  state.complaints.updateLoading;
+
+export const selectUpdateComplaintError = (state: RootState) =>
+  state.complaints.updateError;
+
+export const selectCloseComplaintLoading = (state: RootState) =>
+  state.complaints.closeLoading;
+
+export const selectCloseComplaintError = (state: RootState) =>
+  state.complaints.closeError;

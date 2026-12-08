@@ -5,6 +5,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RWA_USER_TOKEN_KEY } from '../utils/constants';
 import { COLORS } from '../utils/font';
+import { useAppDispatch } from '../stores/hooks';
+import { fetchOnboardingProgress } from '../screens/Onboarding/Services/Auth.slices';
+import { resolveOnboardingDestination } from '../screens/Onboarding/Services/onboardingProgressHelper';
 import {
   SPLASH_SCREEN,
   LOGIN_SCREEN,
@@ -16,6 +19,7 @@ import {
   SOCIETY_STRUCTURE_SCREEN,
   SOCIETY_CONTACT_SCREEN,
   SOCIETY_DOCUMENTS_SCREEN,
+  REGISTRATION_STEPS_SCREEN,
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
@@ -70,6 +74,7 @@ import SocietyAddressScreen from '../screens/Onboarding/Register/SocietyAddressS
 import SocietyStructureScreen from '../screens/Onboarding/Register/SocietyStructureScreen';
 import SocietyContactScreen from '../screens/Onboarding/Register/SocietyContactScreen';
 import SocietyDocumentsScreen from '../screens/Onboarding/Register/SocietyDocumentsScreen';
+import RegistrationStepsScreen from '../screens/Onboarding/Register/RegistrationStepsScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
 import { SosMonitorScreen } from '../screens/SosMonitor';
@@ -128,6 +133,7 @@ import {
 
 const Stack = createNativeStackNavigator<SCREENPARAMS>();
 const Routes = () => {
+  const dispatch = useAppDispatch();
   const [initialRoute, setInitialRoute] = useState<keyof SCREENPARAMS | null>(
     null,
   );
@@ -137,8 +143,28 @@ const Routes = () => {
     const checkAuthToken = async () => {
       try {
         const token = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
-        if (isMounted) {
-          setInitialRoute(token ? MAIN_TAB_NAVIGATOR : LOGIN_SCREEN);
+        if (!token) {
+          if (isMounted) {
+            setInitialRoute(LOGIN_SCREEN);
+          }
+          return;
+        }
+
+        try {
+          const progress = await dispatch(fetchOnboardingProgress()).unwrap();
+          const { isCompleted, isVerified } =
+            resolveOnboardingDestination(progress);
+          if (isMounted) {
+            setInitialRoute(
+              isCompleted && isVerified
+                ? MAIN_TAB_NAVIGATOR
+                : REGISTRATION_STEPS_SCREEN,
+            );
+          }
+        } catch {
+          if (isMounted) {
+            setInitialRoute(REGISTRATION_STEPS_SCREEN);
+          }
         }
       } catch {
         if (isMounted) {
@@ -150,7 +176,7 @@ const Routes = () => {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [dispatch]);
 
   if (!initialRoute) {
     return (
@@ -219,6 +245,11 @@ const Routes = () => {
         <Stack.Screen
           name={SOCIETY_DOCUMENTS_SCREEN}
           component={SocietyDocumentsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={REGISTRATION_STEPS_SCREEN}
+          component={RegistrationStepsScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

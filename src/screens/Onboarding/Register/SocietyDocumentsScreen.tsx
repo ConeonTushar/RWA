@@ -14,12 +14,14 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import SubmitButton from '../../../components/elements/SubmitButton';
+import OnboardingProgressBar from './Components/OnboardingProgressBar';
 import ImagePickerModal, { PickedImage } from '../../../utils/ImagePickerModal';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
   MAIN_TAB_NAVIGATOR,
+  REGISTRATION_STEPS_SCREEN,
   SOCIETY_DOCUMENTS_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
@@ -29,6 +31,8 @@ import {
   selectCreatedSocietyId,
   selectUploadDocumentsLoading,
 } from './Services/SocietyRegister.selector';
+import { fetchOnboardingProgress } from '../Services/Auth.slices';
+import { resolveOnboardingDestination } from '../Services/onboardingProgressHelper';
 import { showToast } from '../../../services/helper';
 
 type SocietyDocumentsRouteProp = RouteProp<
@@ -145,9 +149,23 @@ const SocietyDocumentsScreen = () => {
         type: 'success',
         title: result?.message || 'Documents uploaded successfully',
       });
+      try {
+        const progress = await dispatch(fetchOnboardingProgress()).unwrap();
+        const { isCompleted, isVerified } =
+          resolveOnboardingDestination(progress);
+        if (isCompleted && isVerified) {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: MAIN_TAB_NAVIGATOR }],
+          });
+          return;
+        }
+      } catch {
+        // Fall through to RegistrationStepsScreen
+      }
       navigation.reset({
         index: 0,
-        routes: [{ name: MAIN_TAB_NAVIGATOR }],
+        routes: [{ name: REGISTRATION_STEPS_SCREEN, params: { societyId } }],
       });
     } catch (err: any) {
       const errorMessage =
@@ -272,6 +290,8 @@ const SocietyDocumentsScreen = () => {
                 />
               </TouchableOpacity>
             </View>
+
+            <OnboardingProgressBar />
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>

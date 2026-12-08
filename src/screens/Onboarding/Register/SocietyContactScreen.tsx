@@ -17,6 +17,7 @@ import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import InputBox from '../../../components/elements/InputBox';
 import SubmitButton from '../../../components/elements/SubmitButton';
+import OnboardingProgressBar from './Components/OnboardingProgressBar';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
@@ -267,6 +268,8 @@ const SocietyContactScreen = () => {
                 />
               </TouchableOpacity>
             </View>
+
+            <OnboardingProgressBar />
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>

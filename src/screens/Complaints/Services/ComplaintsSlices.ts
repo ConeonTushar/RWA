@@ -1,10 +1,13 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getData } from '../../../services/httpServices';
+import { getData, patchData, postData } from '../../../services/httpServices';
 import { COMPLAINTS_API_URLS } from './ComplaintsConstants';
 import {
+  AssignComplaintPayload,
+  AssigneeOption,
   ComplaintsListPayload,
   ComplaintsState,
   FetchComplaintsParams,
+  UpdateComplaintPayload,
   mapApiComplaintToItem,
 } from './ComplaintsTypes';
 
@@ -25,6 +28,14 @@ const initialState: ComplaintsState = {
   detailLoading: false,
   detailError: null,
   selectedComplaint: null,
+  assignees: [],
+  assigneesLoading: false,
+  assignLoading: false,
+  assignError: null,
+  updateLoading: false,
+  updateError: null,
+  closeLoading: false,
+  closeError: null,
 };
 
 const extractComplaintsArray = (payload: any): any[] => {
@@ -66,8 +77,11 @@ export const fetchComplaints = createAsyncThunk<
     const rawItems = extractComplaintsArray(dataRoot);
     const items = rawItems.map(mapApiComplaintToItem);
 
-    const meta = dataRoot?.pagination ?? result?.pagination ?? dataRoot?.meta ?? {};
-    const total = Number(meta?.total ?? dataRoot?.total ?? items.length);
+    const meta =
+      dataRoot?.pagination ?? result?.pagination ?? dataRoot?.meta ?? {};
+    const total = Number(
+      meta?.total ?? meta?.totalRecords ?? dataRoot?.total ?? items.length,
+    );
     const totalPages = Number(
       meta?.totalPages ??
         meta?.total_pages ??
@@ -79,14 +93,20 @@ export const fetchComplaints = createAsyncThunk<
         ? meta.hasNextPage
         : currentPage < totalPages || rawItems.length >= limit;
 
-    const rawStats = dataRoot?.stats ?? dataRoot?.summary ?? result?.stats ?? null;
+    const rawStats =
+      dataRoot?.stats ?? dataRoot?.summary ?? result?.stats ?? null;
     const stats = rawStats
       ? {
           openCount: Number(rawStats?.openCount ?? rawStats?.open ?? 0),
           inProgressCount: Number(
-            rawStats?.inProgressCount ?? rawStats?.in_progress ?? rawStats?.inProgress ?? 0,
+            rawStats?.inProgressCount ??
+              rawStats?.in_progress ??
+              rawStats?.inProgress ??
+              0,
           ),
-          overdueCount: Number(rawStats?.overdueCount ?? rawStats?.overdue ?? 0),
+          overdueCount: Number(
+            rawStats?.overdueCount ?? rawStats?.overdue ?? 0,
+          ),
         }
       : null;
 
@@ -111,10 +131,48 @@ export const fetchComplaintSummary = createAsyncThunk<
   ReturnType<typeof mapApiComplaintToItem>,
   string | number,
   { rejectValue: string }
->('complaints/fetchComplaintSummary', async (complaintId, { rejectWithValue }) => {
+>(
+  'complaints/fetchComplaintSummary',
+  async (complaintId, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: COMPLAINTS_API_URLS.SUMMARY(complaintId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch complaint summary',
+        );
+      }
+
+      const rawDetail =
+        result?.data?.complaint ??
+        result?.data?.summary ??
+        result?.data ??
+        result?.complaint ??
+        result;
+
+      return mapApiComplaintToItem(rawDetail);
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch complaint summary',
+      );
+    }
+  },
+);
+
+export const fetchComplaintAssignees = createAsyncThunk<
+  AssigneeOption[],
+  void,
+  { rejectValue: string }
+>('complaints/fetchComplaintAssignees', async (_, { rejectWithValue }) => {
   try {
     const result: any = await getData({
-      url: COMPLAINTS_API_URLS.SUMMARY(complaintId),
+      url: COMPLAINTS_API_URLS.ASSIGNEE_OPTIONS,
       allowCallWithoutToken: false,
     });
 
@@ -123,22 +181,124 @@ export const fetchComplaintSummary = createAsyncThunk<
     }
     if (result?.status === false || result?.success === false) {
       return rejectWithValue(
-        result?.message || 'Failed to fetch complaint summary',
+        result?.message || 'Failed to fetch assignee options',
       );
     }
 
-    const rawDetail =
-      result?.data?.complaint ??
-      result?.data?.summary ??
-      result?.data ??
-      result?.complaint ??
-      result;
+    const rawList = Array.isArray(result?.data)
+      ? result.data
+      : Array.isArray(result)
+      ? result
+      : [];
 
-    return mapApiComplaintToItem(rawDetail);
+    return rawList.map((item: any) => ({
+      id: Number(item?.id),
+      name: String(item?.name ?? ''),
+      department: item?.department ? String(item.department) : undefined,
+    }));
   } catch (error: any) {
     return rejectWithValue(
-      error?.message || 'Failed to fetch complaint summary',
+      error?.message || 'Failed to fetch assignee options',
     );
+  }
+});
+
+export const assignComplaint = createAsyncThunk<
+  any,
+  AssignComplaintPayload,
+  { rejectValue: string }
+>('complaints/assignComplaint', async (payload, { rejectWithValue }) => {
+  try {
+    const { complaintId, assignedTo, priority, dueBy, note, notifyResident } =
+      payload;
+    const result: any = await patchData({
+      url: COMPLAINTS_API_URLS.ASSIGN(complaintId),
+      body: {
+        assignedTo,
+        priority,
+        ...(dueBy ? { dueBy } : {}),
+        ...(note ? { note } : {}),
+        notifyResident,
+      },
+      allowCallWithoutToken: false,
+    });
+
+    if (typeof result === 'string') {
+      return rejectWithValue(result);
+    }
+    if (result?.status === false || result?.success === false) {
+      return rejectWithValue(result?.message || 'Failed to assign complaint');
+    }
+
+    return result;
+  } catch (error: any) {
+    return rejectWithValue(error?.message || 'Failed to assign complaint');
+  }
+});
+
+export const updateComplaint = createAsyncThunk<
+  any,
+  UpdateComplaintPayload,
+  { rejectValue: string }
+>('complaints/updateComplaint', async (payload, { rejectWithValue }) => {
+  try {
+    const {
+      complaintId,
+      status,
+      note,
+      proofPhotosVideos,
+      cost,
+      notifyResident,
+    } = payload;
+    const result: any = await patchData({
+      url: COMPLAINTS_API_URLS.UPDATE(complaintId),
+      body: {
+        status,
+        ...(note ? { note } : {}),
+        ...(proofPhotosVideos && proofPhotosVideos.length > 0
+          ? { proofPhotosVideos }
+          : {}),
+        ...(cost !== undefined ? { cost } : {}),
+        notifyResident,
+      },
+      allowCallWithoutToken: false,
+    });
+
+    if (typeof result === 'string') {
+      return rejectWithValue(result);
+    }
+    if (result?.status === false || result?.success === false) {
+      return rejectWithValue(result?.message || 'Failed to update complaint');
+    }
+
+    return result;
+  } catch (error: any) {
+    return rejectWithValue(error?.message || 'Failed to update complaint');
+  }
+});
+
+export const closeComplaint = createAsyncThunk<
+  any,
+  string | number,
+  { rejectValue: string }
+>('complaints/closeComplaint', async (complaintId, { rejectWithValue }) => {
+  try {
+    const result: any = await patchData({
+      url: COMPLAINTS_API_URLS.CLOSE(complaintId),
+      body: {},
+      allowCallWithoutToken: false,
+    });
+
+    if (typeof result === 'string') {
+      return rejectWithValue(result);
+    }
+    if (result?.status === false || result?.success === false) {
+      return rejectWithValue(result?.message || 'Failed to close complaint');
+    }
+
+    return result;
+  } catch (error: any) {
+    return rejectWithValue(error?.message || 'Failed to close complaint');
   }
 });
 
@@ -203,7 +363,51 @@ const complaintsSlice = createSlice({
       })
       .addCase(fetchComplaintSummary.rejected, (state, action) => {
         state.detailLoading = false;
-        state.detailError = action.payload || 'Failed to fetch complaint summary';
+        state.detailError =
+          action.payload || 'Failed to fetch complaint summary';
+      })
+      .addCase(fetchComplaintAssignees.pending, state => {
+        state.assigneesLoading = true;
+      })
+      .addCase(fetchComplaintAssignees.fulfilled, (state, action) => {
+        state.assigneesLoading = false;
+        state.assignees = action.payload;
+      })
+      .addCase(fetchComplaintAssignees.rejected, state => {
+        state.assigneesLoading = false;
+      })
+      .addCase(assignComplaint.pending, state => {
+        state.assignLoading = true;
+        state.assignError = null;
+      })
+      .addCase(assignComplaint.fulfilled, state => {
+        state.assignLoading = false;
+      })
+      .addCase(assignComplaint.rejected, (state, action) => {
+        state.assignLoading = false;
+        state.assignError = action.payload || 'Failed to assign complaint';
+      })
+      .addCase(updateComplaint.pending, state => {
+        state.updateLoading = true;
+        state.updateError = null;
+      })
+      .addCase(updateComplaint.fulfilled, state => {
+        state.updateLoading = false;
+      })
+      .addCase(updateComplaint.rejected, (state, action) => {
+        state.updateLoading = false;
+        state.updateError = action.payload || 'Failed to update complaint';
+      })
+      .addCase(closeComplaint.pending, state => {
+        state.closeLoading = true;
+        state.closeError = null;
+      })
+      .addCase(closeComplaint.fulfilled, state => {
+        state.closeLoading = false;
+      })
+      .addCase(closeComplaint.rejected, (state, action) => {
+        state.closeLoading = false;
+        state.closeError = action.payload || 'Failed to close complaint';
       });
   },
 });
