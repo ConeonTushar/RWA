@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
+  RefreshControl,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -13,6 +15,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   FlatDueCard,
   FlatDueItem,
+  FlatPaymentStatus,
   MoneyDetailHeader,
   MoneyFilterChips,
   MoneySearchBar,
@@ -22,73 +25,156 @@ import {
   FLAT_LEDGER_SCREEN,
   SEND_REMINDERS_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import {
+  selectDuesError,
+  selectDuesFlats,
+  selectDuesLoading,
+  selectDuesLoadingMore,
+  selectDuesPagination,
+  selectFinancialOverview,
+} from './Services/MoneySelectors';
+import { fetchDuesByFlat } from './Services/MoneySlices';
 
 const FILTER_OPTIONS = ['All', 'Paid', 'Part paid', 'Due', 'Overdue'];
+const PAGE_LIMIT = 10;
 
-const MOCK_FLAT_DUES: FlatDueItem[] = [
-  {
-    id: '1',
-    flatNumber: 'A-101',
-    residentName: 'Amit Sharma',
-    status: 'Paid',
-    amountDue: '₹2,500',
-    outstandingLabel: '1 Month Outstanding',
-    isOverdue: false,
-    vehicleNumber: 'MH12AB1234',
+const STATUS_PARAM_MAP: Record<string, string> = {
+  All: 'all',
+  Paid: 'paid',
+  'Part paid': 'part_paid',
+  Due: 'due',
+  Overdue: 'overdue',
+};
+
+const deriveFlatStatus = (
+  item: {
+    status?: string;
+    overdueAmount: number;
+    pendingAmount: number;
+    collectedAmount: number;
   },
-  {
-    id: '2',
-    flatNumber: 'B-101',
-    residentName: 'Amit Sharma',
-    status: 'Part paid',
-    amountDue: '₹2,500',
-    outstandingLabel: '1 Month Outstanding',
-    isOverdue: false,
-    vehicleNumber: 'MH12CD5678',
-  },
-  {
-    id: '3',
-    flatNumber: 'C-101',
-    residentName: 'Amit Sharma',
-    status: 'Overdue',
-    amountDue: '₹7,500',
-    outstandingLabel: '3 Month Outstanding',
-    isOverdue: true,
-    vehicleNumber: 'MH12EF9012',
-  },
-  {
-    id: '4',
-    flatNumber: 'D-204',
-    residentName: 'Priya Nair',
-    status: 'Due',
-    amountDue: '₹3,000',
-    outstandingLabel: '1 Month Outstanding',
-    isOverdue: false,
-    vehicleNumber: 'MH12GH3456',
-  },
-];
+): FlatPaymentStatus => {
+  if (item.status) {
+    const normalized = item.status.toLowerCase().trim();
+    if (normalized === 'paid') return 'Paid';
+    if (
+      normalized === 'part_paid' ||
+      normalized === 'part paid' ||
+      normalized === 'part-paid'
+    ) {
+      return 'Part paid';
+    }
+    if (normalized === 'overdue') return 'Overdue';
+    if (normalized === 'due') return 'Due';
+  }
+  if (item.overdueAmount > 0) return 'Overdue';
+  if (item.pendingAmount <= 0) return 'Paid';
+  if (item.collectedAmount > 0) return 'Part paid';
+  return 'Due';
+};
+
+const formatDueDateLabel = (isoDate?: string): string => {
+  if (!isoDate) return '';
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+};
+
+const getDefaultReportingPeriod = (): string => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+};
 
 const DuesByFlatScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
+  const overview = useAppSelector(selectFinancialOverview);
+  const duesFlats = useAppSelector(selectDuesFlats);
+  const duesPagination = useAppSelector(selectDuesPagination);
+  const duesLoading = useAppSelector(selectDuesLoading);
+  const duesLoadingMore = useAppSelector(selectDuesLoadingMore);
+  const duesError = useAppSelector(selectDuesError);
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState('All');
 
-  const filteredFlats = useMemo(() => {
-    return MOCK_FLAT_DUES.filter((item) => {
-      const matchesFilter =
-        activeFilter === 'All' || item.status === activeFilter;
-      const query = searchQuery.trim().toLowerCase();
-      const matchesSearch =
-        !query ||
-        item.flatNumber.toLowerCase().includes(query) ||
-        item.residentName.toLowerCase().includes(query) ||
-        (item.vehicleNumber && item.vehicleNumber.toLowerCase().includes(query));
+  const reportingPeriod =
+    overview?.reportingPeriod || getDefaultReportingPeriod();
 
-      return matchesFilter && matchesSearch;
-    });
-  }, [activeFilter, searchQuery]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const loadDues = useCallback(
+    (page = 1) => {
+      dispatch(
+        fetchDuesByFlat({
+          search: debouncedSearch || undefined,
+          status: STATUS_PARAM_MAP[activeFilter],
+          reportingPeriod,
+          page,
+          limit: PAGE_LIMIT,
+        }),
+      );
+    },
+    [dispatch, debouncedSearch, activeFilter, reportingPeriod],
+  );
+
+  useEffect(() => {
+    loadDues(1);
+  }, [loadDues]);
+
+  const mappedFlats: FlatDueItem[] = useMemo(
+    () =>
+      duesFlats.map(flat => {
+        const mappedStatus = deriveFlatStatus(flat);
+        const dueDateText = formatDueDateLabel(flat.latestDueDate);
+        const billsLabel = `${flat.totalBills} ${
+          flat.totalBills === 1 ? 'bill' : 'bills'
+        }`;
+        const paidLabel = `Paid ₹${(flat.collectedAmount ?? 0).toLocaleString('en-IN')} / ₹${(flat.totalAmount ?? 0).toLocaleString('en-IN')}`;
+        return {
+          id: String(flat.flatId),
+          flatNumber: flat.flatNumber || `Flat #${flat.flatId}`,
+          residentName: flat.memberName || `${billsLabel} • ${paidLabel}`,
+          status: mappedStatus,
+          amountDue: `₹${(flat.pendingAmount ?? 0).toLocaleString('en-IN')}`,
+          outstandingLabel: dueDateText
+            ? `Due date: ${dueDateText}`
+            : billsLabel,
+          isOverdue: mappedStatus === 'Overdue',
+        };
+      }),
+    [duesFlats],
+  );
+
+  const totalRecords = duesPagination?.totalRecords ?? mappedFlats.length;
+  const overdueCount = useMemo(
+    () => mappedFlats.filter(item => item.isOverdue).length,
+    [mappedFlats],
+  );
+
+  const handleLoadMore = useCallback(() => {
+    if (
+      duesPagination &&
+      duesPagination.page < duesPagination.totalPages &&
+      !duesLoading &&
+      !duesLoadingMore
+    ) {
+      loadDues(duesPagination.page + 1);
+    }
+  }, [duesPagination, duesLoading, duesLoadingMore, loadDues]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -116,33 +202,54 @@ const DuesByFlatScreen = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>FLAT RECORDS</Text>
-          <Text style={styles.sectionCount}>
-            {filteredFlats.length === MOCK_FLAT_DUES.length
-              ? '24 Flats'
-              : `${filteredFlats.length} Flats`}
-          </Text>
+          <Text style={styles.sectionCount}>{`${totalRecords} Flats`}</Text>
         </View>
 
-        <FlatList
-          data={filteredFlats}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item, index }) => (
-            <FlatDueCard
-              item={item}
-              showDivider={index < filteredFlats.length - 1}
-              onPress={() =>
-                navigation.navigate(FLAT_LEDGER_SCREEN, { flat: item })
-              }
-            />
-          )}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Text style={styles.emptyText}>No matching flat records.</Text>
-            </View>
-          }
-        />
+        {Boolean(duesError) && (
+          <Text style={styles.errorText}>{duesError}</Text>
+        )}
+
+        {duesLoading && mappedFlats.length === 0 ? (
+          <View style={styles.loaderContainer}>
+            <ActivityIndicator size="small" color={COLORS.greenPrimary} />
+          </View>
+        ) : (
+          <FlatList
+            data={mappedFlats}
+            keyExtractor={item => item.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={duesLoading && mappedFlats.length > 0}
+                onRefresh={() => loadDues(1)}
+              />
+            }
+            onEndReached={handleLoadMore}
+            onEndReachedThreshold={0.4}
+            renderItem={({ item, index }) => (
+              <FlatDueCard
+                item={item}
+                showDivider={index < mappedFlats.length - 1}
+                onPress={() =>
+                  navigation.navigate(FLAT_LEDGER_SCREEN, { flat: item })
+                }
+              />
+            )}
+            ListFooterComponent={
+              duesLoadingMore ? (
+                <View style={styles.footerLoader}>
+                  <ActivityIndicator size="small" color={COLORS.greenPrimary} />
+                </View>
+              ) : undefined
+            }
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>No matching flat records.</Text>
+              </View>
+            }
+          />
+        )}
 
         {/* Bottom Outlined Action Button */}
         <View style={styles.footerContainer}>
@@ -150,8 +257,8 @@ const DuesByFlatScreen = () => {
             activeOpacity={0.8}
             onPress={() =>
               navigation.navigate(SEND_REMINDERS_SCREEN, {
-                selectedCount: 2,
-                overdueCount: 18,
+                selectedCount: mappedFlats.length,
+                overdueCount,
               })
             }
             style={styles.reminderBtn}
@@ -202,6 +309,21 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: hp(2),
+  },
+  loaderContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerLoader: {
+    paddingVertical: hp(1.5),
+    alignItems: 'center',
+  },
+  errorText: {
+    marginTop: hp(0.6),
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.red,
   },
   emptyState: {
     paddingVertical: hp(6),

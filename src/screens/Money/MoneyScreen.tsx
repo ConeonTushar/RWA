@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -10,6 +12,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import VectorIcon from '../../components/elements/VectorIcon';
 import {
   MoneyHeader,
   MoneyQuickActions,
@@ -23,43 +26,137 @@ import {
   ADD_CHARGE_OR_WAIVER_SCREEN,
   ADD_EXPENSE_SCREEN,
   DUES_BY_FLAT_SCREEN,
-  EXPENSE_SUMMARY_SCREEN,
   NOTIFICATIONS_SCREEN,
   RECORD_PAYMENT_SCREEN,
   REPORTS_SUMMARY_SCREEN,
 } from '../../navigations/url';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  selectFinancialOverview,
+  selectMoneyError,
+  selectMoneyLoading,
+} from './Services/MoneySelectors';
+import { fetchFinancialOverview } from './Services/MoneySlices';
 
-const REPORTING_PERIODS = [
-  'November 2026',
-  'October 2026',
-  'September 2026',
-  'August 2026',
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
 ];
 
-const STATS_BY_PERIOD: Record<string, MoneyStatItem[]> = {
-  'November 2026': [
-    { id: 'collected', label: 'Collected', value: '₹8.4L' },
-    { id: 'pending', label: 'Pending', value: '₹1.6L' },
-    { id: 'overdue', label: 'Overdue flats', value: '18' },
-    { id: 'expenses', label: 'Expenses this month', value: '₹2.1L' },
-  ],
-  'October 2026': [
-    { id: 'collected', label: 'Collected', value: '₹9.1L' },
-    { id: 'pending', label: 'Pending', value: '₹0.9L' },
-    { id: 'overdue', label: 'Overdue flats', value: '11' },
-    { id: 'expenses', label: 'Expenses this month', value: '₹1.8L' },
-  ],
+const SHORT_MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+const formatMonthYear = (monthIndex: number, year: number): string =>
+  `${MONTH_NAMES[monthIndex]} ${year}`;
+
+const formatReportingPeriodParam = (monthIndex: number, year: number): string =>
+  `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+
+const formatCurrency = (amount: number): string => {
+  if (amount >= 10000000) {
+    const crores = amount / 10000000;
+    return `₹${Number.isInteger(crores) ? crores : crores.toFixed(1)}Cr`;
+  }
+  if (amount >= 100000) {
+    const lakhs = amount / 100000;
+    return `₹${Number.isInteger(lakhs) ? lakhs : lakhs.toFixed(1)}L`;
+  }
+  return `₹${amount.toLocaleString('en-IN')}`;
 };
 
 const MoneyScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
-  const [selectedPeriod, setSelectedPeriod] = useState<string>('November 2026');
+  const dispatch = useAppDispatch();
+  const overview = useAppSelector(selectFinancialOverview);
+  const loading = useAppSelector(selectMoneyLoading);
+  const error = useAppSelector(selectMoneyError);
+
+  const initialDate = useMemo(() => new Date(), []);
+  const [selectedMonth, setSelectedMonth] = useState<number>(
+    initialDate.getMonth(),
+  );
+  const [selectedYear, setSelectedYear] = useState<number>(
+    initialDate.getFullYear(),
+  );
+  const [pickerYear, setPickerYear] = useState<number>(
+    initialDate.getFullYear(),
+  );
   const [periodModalVisible, setPeriodModalVisible] = useState(false);
 
-  const stats =
-    STATS_BY_PERIOD[selectedPeriod] || STATS_BY_PERIOD['November 2026'];
+  const selectedPeriod = formatMonthYear(selectedMonth, selectedYear);
+  const reportingPeriodParam = formatReportingPeriodParam(
+    selectedMonth,
+    selectedYear,
+  );
+
+  useEffect(() => {
+    dispatch(fetchFinancialOverview(reportingPeriodParam));
+  }, [dispatch, reportingPeriodParam]);
+
+  const handleRefresh = useCallback(() => {
+    dispatch(fetchFinancialOverview(reportingPeriodParam));
+  }, [dispatch, reportingPeriodParam]);
+
+  const handleOpenPeriodPicker = () => {
+    setPickerYear(selectedYear);
+    setPeriodModalVisible(true);
+  };
+
+  const handleSelectMonth = (monthIndex: number) => {
+    setSelectedMonth(monthIndex);
+    setSelectedYear(pickerYear);
+    setPeriodModalVisible(false);
+  };
+
+  const stats: MoneyStatItem[] = useMemo(
+    () => [
+      {
+        id: 'collected',
+        label: 'Collected',
+        value: formatCurrency(overview?.collectedAmount ?? 0),
+      },
+      {
+        id: 'pending',
+        label: 'Pending',
+        value: formatCurrency(overview?.pendingAmount ?? 0),
+      },
+      {
+        id: 'overdue',
+        label: 'Overdue bills',
+        value: String(overview?.overdueBills ?? 0),
+      },
+      {
+        id: 'collection',
+        label: 'Collection rate',
+        value: `${overview?.collectionPercentage ?? 0}%`,
+      },
+    ],
+    [overview],
+  );
 
   const quickActions: MoneyQuickActionItem[] = [
     {
@@ -99,6 +196,12 @@ const MoneyScreen = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading && Boolean(overview)}
+            onRefresh={handleRefresh}
+          />
+        }
       >
         <MoneyHeader
           hasUnreadNotification
@@ -110,21 +213,29 @@ const MoneyScreen = () => {
 
         <ReportingPeriodCard
           selectedPeriod={selectedPeriod}
-          onPress={() => setPeriodModalVisible(true)}
+          onPress={handleOpenPeriodPicker}
           containerStyle={styles.periodCardSpacing}
         />
 
-        <MoneyStatsGrid
-          stats={stats}
-          onPressStat={(item) => {
-            if (item.id === 'pending' || item.id === 'overdue') {
-              navigation.navigate(DUES_BY_FLAT_SCREEN);
-            } else if (item.id === 'expenses') {
-              navigation.navigate(EXPENSE_SUMMARY_SCREEN);
-            }
-          }}
-          containerStyle={styles.statsSpacing}
-        />
+        {loading && !overview ? (
+          <View style={styles.loaderContainer}>
+            <ActivityIndicator size="small" color={COLORS.greenPrimary} />
+          </View>
+        ) : (
+          <MoneyStatsGrid
+            stats={stats}
+            onPressStat={(item) => {
+              if (item.id === 'pending' || item.id === 'overdue') {
+                navigation.navigate(DUES_BY_FLAT_SCREEN);
+              }
+            }}
+            containerStyle={styles.statsSpacing}
+          />
+        )}
+
+        {Boolean(error) && (
+          <Text style={styles.errorText}>{error}</Text>
+        )}
 
         <MoneyQuickActions
           actions={quickActions}
@@ -132,7 +243,7 @@ const MoneyScreen = () => {
         />
       </ScrollView>
 
-      {/* Reporting period picker modal */}
+      {/* Reporting period month & year picker modal */}
       <Modal
         visible={periodModalVisible}
         transparent
@@ -144,35 +255,77 @@ const MoneyScreen = () => {
           onPress={() => setPeriodModalVisible(false)}
           style={styles.modalOverlay}
         >
-          <View style={styles.modalSheet}>
-            <Text style={styles.modalTitle}>Select reporting period</Text>
-            {REPORTING_PERIODS.map((period) => {
-              const isSelected = period === selectedPeriod;
-              return (
-                <TouchableOpacity
-                  key={period}
-                  activeOpacity={0.75}
-                  onPress={() => {
-                    setSelectedPeriod(period);
-                    setPeriodModalVisible(false);
-                  }}
-                  style={[
-                    styles.periodOption,
-                    isSelected && styles.periodOptionSelected,
-                  ]}
-                >
-                  <Text
+          <TouchableOpacity activeOpacity={1} style={styles.modalSheet}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Select reporting period</Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setPeriodModalVisible(false)}
+              >
+                <VectorIcon
+                  type="Feather"
+                  name="x"
+                  size={wp(5)}
+                  color={COLORS.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.yearSelectorRow}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setPickerYear((prev) => prev - 1)}
+                style={styles.yearArrowButton}
+              >
+                <VectorIcon
+                  type="Feather"
+                  name="chevron-left"
+                  size={wp(5)}
+                  color={COLORS.darkText}
+                />
+              </TouchableOpacity>
+              <Text style={styles.yearText}>{pickerYear}</Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setPickerYear((prev) => prev + 1)}
+                style={styles.yearArrowButton}
+              >
+                <VectorIcon
+                  type="Feather"
+                  name="chevron-right"
+                  size={wp(5)}
+                  color={COLORS.darkText}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.monthGrid}>
+              {SHORT_MONTH_NAMES.map((month, index) => {
+                const isSelected =
+                  index === selectedMonth && pickerYear === selectedYear;
+                return (
+                  <TouchableOpacity
+                    key={month}
+                    activeOpacity={0.75}
+                    onPress={() => handleSelectMonth(index)}
                     style={[
-                      styles.periodOptionText,
-                      isSelected && styles.periodOptionTextSelected,
+                      styles.monthCell,
+                      isSelected && styles.monthCellSelected,
                     ]}
                   >
-                    {period}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                    <Text
+                      style={[
+                        styles.monthCellText,
+                        isSelected && styles.monthCellTextSelected,
+                      ]}
+                    >
+                      {month}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
     </SafeAreaView>
@@ -197,6 +350,18 @@ const styles = StyleSheet.create({
   statsSpacing: {
     marginTop: hp(2),
   },
+  loaderContainer: {
+    marginTop: hp(2),
+    paddingVertical: hp(5),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorText: {
+    marginTop: hp(1),
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.red,
+  },
   actionsSpacing: {
     marginTop: hp(3),
   },
@@ -211,27 +376,57 @@ const styles = StyleSheet.create({
     borderRadius: wp(4),
     padding: wp(5),
   },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: hp(1.5),
+  },
   modalTitle: {
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.l2,
     color: COLORS.darkText,
-    marginBottom: hp(1.5),
   },
-  periodOption: {
-    paddingVertical: hp(1.4),
-    paddingHorizontal: wp(3.5),
+  yearSelectorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: hp(0.8),
+    paddingHorizontal: wp(2),
+    marginBottom: hp(1.4),
     borderRadius: wp(2.5),
-    marginBottom: hp(0.6),
+    backgroundColor: COLORS.lightGrey,
   },
-  periodOptionSelected: {
+  yearArrowButton: {
+    padding: wp(1.5),
+  },
+  yearText: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  monthGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    rowGap: hp(1),
+  },
+  monthCell: {
+    width: '31%',
+    paddingVertical: hp(1.3),
+    borderRadius: wp(2.5),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monthCellSelected: {
     backgroundColor: COLORS.approvalChipActiveBg,
   },
-  periodOptionText: {
+  monthCellText: {
     fontFamily: FONTS.REGULAR_OUTFIT,
     fontSize: FONTSIZE.small,
     color: COLORS.darkText,
   },
-  periodOptionTextSelected: {
+  monthCellTextSelected: {
     fontFamily: FONTS.SEMI_OUTFIT,
     color: COLORS.approvalChipActiveText,
   },
