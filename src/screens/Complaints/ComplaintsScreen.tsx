@@ -41,9 +41,10 @@ import {
 } from './Services/ComplaintsSelectors';
 
 const FILTER_TABS: ComplaintFilterTabItem[] = [
-  { id: 'inside', label: 'Inside' },
-  { id: 'expected', label: 'Expected' },
-  { id: 'waiting', label: 'Waiting' },
+  { id: 'all', label: 'All' },
+  { id: 'open', label: 'Open' },
+  { id: 'in_progress', label: 'In Progress' },
+  { id: 'resolved', label: 'Closed' },
 ];
 
 const ComplaintsScreen: React.FC = () => {
@@ -58,7 +59,7 @@ const ComplaintsScreen: React.FC = () => {
   const pagination = useAppSelector(selectComplaintsPagination);
   const apiStats = useAppSelector(selectComplaintsStats);
 
-  const [activeTab, setActiveTab] = useState<string>('inside');
+  const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSearchVisible, setIsSearchVisible] = useState<boolean>(false);
 
@@ -101,7 +102,8 @@ const ComplaintsScreen: React.FC = () => {
 
   const filteredComplaints = useMemo(() => {
     return complaints.filter((item) => {
-      const matchesTab = item.filterCategory === activeTab;
+      const matchesTab =
+        activeTab === 'all' || item.statusVariant === activeTab;
       if (!matchesTab) return false;
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();

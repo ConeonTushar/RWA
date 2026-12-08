@@ -21,6 +21,7 @@ import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { hp, textScale, vs, wp } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
+  LOGIN_SCREEN,
   MAIN_TAB_NAVIGATOR,
   REGISTRATION_STEPS_SCREEN,
 } from '../../../navigations/url';
@@ -98,8 +99,20 @@ const RegistrationStepsScreen = () => {
     [navigateToStep],
   );
 
+  const completionPercentage = destination.completionPercentage;
+  const allStepsCompleted =
+    completedCount === totalSteps || completionPercentage >= 100;
+  const canEnterDashboard =
+    destination.isCompleted && destination.isVerified;
+  const isVerificationPending =
+    allStepsCompleted && !destination.isVerified;
+
+  const currentStepItem =
+    steps.find(step => step.status === 'current') ??
+    steps.find(step => step.status !== 'completed');
+
   const handlePrimaryAction = useCallback(() => {
-    if (destination.isCompleted) {
+    if (canEnterDashboard) {
       navigation.reset({
         index: 0,
         routes: [{ name: MAIN_TAB_NAVIGATOR }],
@@ -107,17 +120,24 @@ const RegistrationStepsScreen = () => {
       return;
     }
 
-    const nextStep =
-      steps.find(step => step.status === 'current') ??
-      steps.find(step => step.status === 'pending') ??
-      steps[0];
+    if (isVerificationPending) {
+      handleRefresh();
+      return;
+    }
 
+    const nextStep = currentStepItem ?? steps[0];
     if (nextStep) {
       navigateToStep(nextStep.screen, nextStep.requiresSocietyId);
     }
-  }, [destination.isCompleted, navigateToStep, navigation, steps]);
-
-  const completionPercentage = destination.completionPercentage;
+  }, [
+    canEnterDashboard,
+    currentStepItem,
+    handleRefresh,
+    isVerificationPending,
+    navigateToStep,
+    navigation,
+    steps,
+  ]);
 
   return (
     <View style={styles.container}>
@@ -144,7 +164,7 @@ const RegistrationStepsScreen = () => {
           <View style={styles.headerBar}>
             <TouchableOpacity
               style={styles.backButton}
-              onPress={() => navigation.goBack()}
+              onPress={() => navigation.navigate(LOGIN_SCREEN)}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
               activeOpacity={0.7}
             >
@@ -168,16 +188,20 @@ const RegistrationStepsScreen = () => {
           {/* Overall Progress Summary Card */}
           <View style={styles.summaryCard}>
             <View style={styles.summaryHeaderRow}>
-              <View>
+              <View style={styles.summaryTextWrap}>
                 <Text style={styles.summaryTitle}>
-                  {destination.isCompleted
+                  {allStepsCompleted
                     ? 'All steps completed'
                     : `${completedCount} of ${totalSteps} steps completed`}
                 </Text>
                 <Text style={styles.summarySubtitle}>
-                  {destination.isCompleted
+                  {canEnterDashboard
                     ? 'Your society registration is ready.'
-                    : `Next up: ${destination.nextStepLabel}`}
+                    : isVerificationPending
+                    ? 'Profile verification pending. Dashboard unlocks once verified.'
+                    : `Next up: ${
+                        currentStepItem?.title ?? destination.nextStepLabel
+                      }`}
                 </Text>
               </View>
               <View style={styles.percentagePill}>
@@ -196,6 +220,28 @@ const RegistrationStepsScreen = () => {
               />
             </View>
           </View>
+
+          {isVerificationPending && (
+            <View style={styles.verificationBanner}>
+              <View style={styles.verificationIconWrap}>
+                <VectorIcon
+                  type="Feather"
+                  name="clock"
+                  size={wp(4.6)}
+                  color={COLORS.badgeWarningText}
+                />
+              </View>
+              <View style={styles.verificationTextWrap}>
+                <Text style={styles.verificationTitle}>
+                  Profile is under verification
+                </Text>
+                <Text style={styles.verificationSubtitle}>
+                  Your registration is 100% completed. Our team is verifying
+                  your profile — dashboard access will unlock once verified.
+                </Text>
+              </View>
+            </View>
+          )}
 
           {/* 6 Registration Steps List */}
           <View style={styles.stepsList}>
@@ -296,7 +342,11 @@ const RegistrationStepsScreen = () => {
         <View style={styles.footerButtonWrap}>
           <SubmitButton
             title={
-              destination.isCompleted ? 'Go to Dashboard' : 'Continue Setup'
+              canEnterDashboard
+                ? 'Go to Dashboard'
+                : isVerificationPending
+                ? 'Refresh Status'
+                : 'Continue Setup'
             }
             onPress={handlePrimaryAction}
           />
@@ -363,11 +413,51 @@ const styles = StyleSheet.create({
     paddingVertical: hp(1.8),
     marginBottom: vs(16),
   },
+  verificationBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: COLORS.approvalAmberBg,
+    borderWidth: 1,
+    borderColor: COLORS.approvalAmberText,
+    borderRadius: 14,
+    paddingHorizontal: wp(3.8),
+    paddingVertical: hp(1.4),
+    marginBottom: vs(16),
+    gap: wp(3),
+  },
+  verificationIconWrap: {
+    width: wp(8.5),
+    height: wp(8.5),
+    borderRadius: wp(4.25),
+    backgroundColor: COLORS.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: hp(0.2),
+  },
+  verificationTextWrap: {
+    flex: 1,
+  },
+  verificationTitle: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.minSmall,
+    color: COLORS.badgeWarningText,
+  },
+  verificationSubtitle: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.darkText,
+    marginTop: hp(0.25),
+    lineHeight: textScale(14),
+  },
   summaryHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: hp(1.2),
+  },
+  summaryTextWrap: {
+    flex: 1,
+    paddingRight: wp(3),
   },
   summaryTitle: {
     fontFamily: FONTS.SEMI_OUTFIT,

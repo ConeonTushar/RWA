@@ -27,6 +27,30 @@ export interface ComplaintsListPayload {
   stats: ComplaintsStats | null;
 }
 
+export interface AssigneeOption {
+  id: number;
+  name: string;
+  department?: string;
+}
+
+export interface AssignComplaintPayload {
+  complaintId: string | number;
+  assignedTo: number | string;
+  priority: string;
+  dueBy?: string;
+  note?: string;
+  notifyResident: boolean;
+}
+
+export interface UpdateComplaintPayload {
+  complaintId: string | number;
+  status: string;
+  note?: string;
+  proofPhotosVideos?: string[];
+  cost?: number;
+  notifyResident: boolean;
+}
+
 export interface ComplaintsState {
   loading: boolean;
   refreshing: boolean;
@@ -38,6 +62,14 @@ export interface ComplaintsState {
   detailLoading: boolean;
   detailError: string | null;
   selectedComplaint: ComplaintItemData | null;
+  assignees: AssigneeOption[];
+  assigneesLoading: boolean;
+  assignLoading: boolean;
+  assignError: string | null;
+  updateLoading: boolean;
+  updateError: string | null;
+  closeLoading: boolean;
+  closeError: string | null;
 }
 
 export interface FetchComplaintsParams {
@@ -52,7 +84,7 @@ const normalizeStatusVariant = (rawStatus?: string): ComplaintStatusVariant => {
   if (s.includes('resolve') || s.includes('closed') || s.includes('complete')) {
     return 'resolved';
   }
-  if (s.includes('open') || s.includes('new') || s.includes('pending')) {
+  if (s.includes('open') || s.includes('reopen') || s.includes('new') || s.includes('pending')) {
     return 'open';
   }
   return 'in_progress';
@@ -136,32 +168,53 @@ const mapSlaMetrics = (rawSla: any): ComplaintSlaItem[] => {
 
   if (rawSla && typeof rawSla === 'object') {
     const metrics: ComplaintSlaItem[] = [];
+    const formatSlaStatus = (val?: string, fallback?: string) => {
+      if (!val) return fallback || 'In progress';
+      const normalized = val.toLowerCase().trim();
+      if (normalized === 'within_sla') return 'Within SLA';
+      return val.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    };
+    const toProgress = (item: any, fallback: number) => {
+      if (typeof item?.progress === 'number') {
+        return Math.max(0, Math.min(1, item.progress));
+      }
+      if (typeof item?.percent === 'number') {
+        return Math.max(0, Math.min(1, item.percent / 100));
+      }
+      return fallback;
+    };
+
     if (rawSla.responseTime || rawSla.response) {
       const r = rawSla.responseTime || rawSla.response;
       metrics.push({
-        label: 'Response time',
-        statusLabel: String(r?.statusLabel ?? r?.status ?? 'Responded'),
+        label: String(r?.label ?? 'Response time'),
+        statusLabel: formatSlaStatus(r?.statusLabel ?? r?.status, 'Responded'),
         statusVariant:
           String(r?.status ?? '').toLowerCase().includes('overdue') ||
+          String(r?.status ?? '').toLowerCase().includes('breach') ||
           r?.isOverdue
             ? 'overdue'
             : 'success',
-        progress: typeof r?.progress === 'number' ? r.progress : 1,
-        caption: String(r?.caption ?? 'Response received'),
+        progress: toProgress(r, 1),
+        caption: String(r?.remainingText ?? r?.caption ?? 'Response received'),
       });
     }
     if (rawSla.resolutionTime || rawSla.resolution) {
       const res = rawSla.resolutionTime || rawSla.resolution;
       metrics.push({
-        label: 'Resolution time',
-        statusLabel: String(res?.statusLabel ?? res?.status ?? 'In progress'),
+        label: String(res?.label ?? 'Resolution time'),
+        statusLabel: formatSlaStatus(
+          res?.statusLabel ?? res?.status,
+          'In progress',
+        ),
         statusVariant:
           String(res?.status ?? '').toLowerCase().includes('overdue') ||
+          String(res?.status ?? '').toLowerCase().includes('breach') ||
           res?.isOverdue
             ? 'overdue'
             : 'success',
-        progress: typeof res?.progress === 'number' ? res.progress : 0.6,
-        caption: String(res?.caption ?? ''),
+        progress: toProgress(res, 0.6),
+        caption: String(res?.remainingText ?? res?.caption ?? ''),
       });
     }
     return metrics;
@@ -170,42 +223,104 @@ const mapSlaMetrics = (rawSla: any): ComplaintSlaItem[] => {
   return [];
 };
 
+const formatTimestamp = (value?: string): string => {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString(undefined, {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
 const mapTimeline = (rawTimeline: any): ComplaintTimelineStep[] => {
   if (!Array.isArray(rawTimeline)) return [];
-  return rawTimeline.map((step, index) => ({
-    step: Number(step?.step ?? index + 1),
-    title: String(step?.title ?? step?.status ?? step?.action ?? `Step ${index + 1}`),
-    timestamp: String(
-      step?.timestamp ?? step?.createdAt ?? step?.created_at ?? step?.date ?? '',
-    ),
-    actor: String(
-      step?.actor ?? step?.user?.name ?? step?.updatedBy ?? step?.by ?? 'System',
-    ),
-  }));
+  return rawTimeline.map((step, index) => {
+    const rawActor =
+      step?.actor ??
+      step?.user?.name ??
+      step?.updatedBy ??
+      step?.by;
+    const actor = rawActor
+      ? String(rawActor)
+      : typeof step?.byId === 'number'
+      ? `User #${step.byId}`
+      : 'System';
+
+    const rawTime =
+      step?.timestamp ??
+      step?.at ??
+      step?.createdAt ??
+      step?.created_at ??
+      step?.date;
+
+    return {
+      step: Number(step?.step ?? index + 1),
+      title: String(
+        step?.title ??
+          step?.note ??
+          step?.status ??
+          step?.action ??
+          `Step ${index + 1}`,
+      ),
+      timestamp: formatTimestamp(rawTime),
+      actor,
+    };
+  });
 };
 
 const mapComments = (rawComments: any): ComplaintCommentItem[] => {
   if (!Array.isArray(rawComments)) return [];
-  return rawComments.map((comment, index) => ({
-    id: String(comment?.id ?? `c-${index}`),
-    type:
-      String(comment?.type ?? comment?.visibility ?? '').toLowerCase() ===
-      'resident'
-        ? 'resident'
-        : 'internal',
-    author: String(
-      comment?.author ?? comment?.user?.name ?? comment?.createdBy ?? 'Staff',
-    ),
-    timestamp: String(
-      comment?.timestamp ?? comment?.createdAt ?? comment?.created_at ?? '',
-    ),
-    message: String(comment?.message ?? comment?.comment ?? comment?.text ?? ''),
-  }));
+  return rawComments.map((comment, index) => {
+    const createdByObj =
+      comment?.createdBy && typeof comment.createdBy === 'object'
+        ? comment.createdBy
+        : null;
+    const rawAuthor =
+      comment?.author ??
+      comment?.user?.name ??
+      createdByObj?.name ??
+      (createdByObj?.id ? `Staff #${createdByObj.id}` : undefined) ??
+      (!createdByObj ? comment?.createdBy : undefined) ??
+      comment?.by;
+    const author =
+      typeof rawAuthor === 'number'
+        ? `Staff #${rawAuthor}`
+        : String(rawAuthor ?? 'Staff');
+
+    const rawType = String(
+      comment?.type ?? comment?.visibility ?? '',
+    ).toLowerCase();
+
+    return {
+      id: String(comment?.id ?? `c-${index}`),
+      type:
+        rawType === 'resident' || rawType === 'public'
+          ? 'resident'
+          : 'internal',
+      author,
+      timestamp: formatTimestamp(
+        comment?.timestamp ??
+          comment?.at ??
+          comment?.createdAt ??
+          comment?.created_at,
+      ),
+      message: String(comment?.message ?? comment?.comment ?? comment?.text ?? ''),
+    };
+  });
 };
 
 export const mapApiComplaintToItem = (raw: any): ComplaintItemData => {
+  const info = raw?.info && typeof raw.info === 'object' ? raw.info : {};
   const id = String(raw?.id ?? raw?._id ?? raw?.complaintId ?? '');
-  const rawTicket = raw?.ticketId ?? raw?.ticket_id ?? raw?.ticketNumber ?? raw?.code;
+  const rawTicket =
+    raw?.ticketId ??
+    raw?.ticket_id ??
+    raw?.ticketNumber ??
+    raw?.complaintNo ??
+    raw?.code;
   const ticketId = rawTicket
     ? String(rawTicket).startsWith('#')
       ? String(rawTicket)
@@ -223,16 +338,20 @@ export const mapApiComplaintToItem = (raw: any): ComplaintItemData => {
   );
 
   const flat = String(
-    raw?.flat ??
+    info?.flat ??
+      raw?.flat ??
       raw?.flatNumber ??
       raw?.flat_number ??
+      info?.subLocation ??
+      raw?.subLocation ??
       raw?.unit?.flatNumber ??
       raw?.unitNumber ??
       '-',
   );
 
   const location = String(
-    raw?.location ??
+    info?.location ??
+      raw?.location ??
       raw?.tower ??
       raw?.towerName ??
       raw?.block ??
@@ -240,24 +359,45 @@ export const mapApiComplaintToItem = (raw: any): ComplaintItemData => {
       'Common Area',
   );
 
-  const assignedTo = String(
-    raw?.assignedTo?.name ??
-      raw?.assignedTo ??
-      raw?.assigned_to?.name ??
-      raw?.assigned_to ??
-      raw?.assignee?.name ??
-      'Unassigned',
-  );
+  const assignedObj =
+    raw?.assignedTo && typeof raw.assignedTo === 'object'
+      ? raw.assignedTo
+      : raw?.assigned_to && typeof raw.assigned_to === 'object'
+      ? raw.assigned_to
+      : raw?.assignee && typeof raw.assignee === 'object'
+      ? raw.assignee
+      : null;
+  const rawAssigned =
+    assignedObj?.name ??
+    (assignedObj?.id ? `Staff #${assignedObj.id}` : undefined) ??
+    (!assignedObj ? raw?.assignedTo ?? raw?.assigned_to : undefined);
+  const assignedTo =
+    typeof rawAssigned === 'number'
+      ? `Staff #${rawAssigned}`
+      : String(rawAssigned ?? 'Unassigned');
 
-  const reportedBy = String(
-    raw?.reportedBy?.name ??
-      raw?.reportedBy ??
-      raw?.reported_by?.name ??
-      raw?.reported_by ??
-      raw?.resident?.name ??
-      raw?.user?.name ??
-      'Resident',
-  );
+  const reporterObj =
+    info?.reportedBy && typeof info.reportedBy === 'object'
+      ? info.reportedBy
+      : raw?.reportedBy && typeof raw.reportedBy === 'object'
+      ? raw.reportedBy
+      : raw?.reported_by && typeof raw.reported_by === 'object'
+      ? raw.reported_by
+      : null;
+  const reporterId = reporterObj?.id ?? raw?.createdBy ?? raw?.sourceRecordId;
+  const rawReporter =
+    reporterObj?.name ??
+    reporterObj?.contactNumber ??
+    (!reporterObj ? info?.reportedBy ?? raw?.reportedBy ?? raw?.reported_by : undefined) ??
+    raw?.resident?.name ??
+    raw?.user?.name;
+  const reportedBy = rawReporter
+    ? String(rawReporter)
+    : typeof reporterId === 'number'
+    ? raw?.sourceModule === 'guard_app'
+      ? `Guard #${reporterId}`
+      : `Resident #${reporterId}`
+    : 'Resident';
 
   const mediaList = Array.isArray(raw?.media)
     ? raw.media
@@ -266,13 +406,28 @@ export const mapApiComplaintToItem = (raw: any): ComplaintItemData => {
     : Array.isArray(raw?.images)
     ? raw.images
     : [];
+  const attachments = mediaList
+    .map((m: any) => (typeof m === 'string' ? m : m?.url ?? m?.uri ?? ''))
+    .filter(Boolean);
+
+  const rawVisibility = String(
+    info?.visibility ??
+      raw?.visibility ??
+      (raw?.isPublic === false ? 'Private' : 'Public'),
+  );
+  const visibility =
+    rawVisibility.charAt(0).toUpperCase() + rawVisibility.slice(1);
 
   return {
     id,
     ticketId,
     title: String(raw?.title ?? raw?.subject ?? 'Complaint'),
     category: String(
-      raw?.category?.name ?? raw?.category ?? raw?.categoryName ?? 'General',
+      info?.category ??
+        raw?.category?.name ??
+        raw?.category ??
+        raw?.categoryName ??
+        'General',
     ),
     location,
     flat,
@@ -282,7 +437,11 @@ export const mapApiComplaintToItem = (raw: any): ComplaintItemData => {
     overdueLabel:
       raw?.overdueLabel ??
       raw?.overdue_label ??
-      (raw?.isOverdue || statusVariant === 'overdue' ? 'Overdue' : undefined),
+      (raw?.isEscalated
+        ? 'Escalated'
+        : raw?.isOverdue || statusVariant === 'overdue'
+        ? 'Overdue'
+        : undefined),
     reportedText: String(
       raw?.reportedText ??
         raw?.reported_text ??
@@ -291,12 +450,18 @@ export const mapApiComplaintToItem = (raw: any): ComplaintItemData => {
     filterCategory: normalizeFilterCategory(raw, statusVariant),
     description: String(raw?.description ?? raw?.details ?? ''),
     reportedBy,
-    visibility: String(raw?.visibility ?? (raw?.isPublic === false ? 'Private' : 'Public')),
-    upvotes: Number(raw?.upvotes ?? raw?.upvoteCount ?? raw?.votes ?? 0),
+    visibility,
+    upvotes: Number(
+      info?.upvotes ?? raw?.upvotes ?? raw?.upvoteCount ?? raw?.votes ?? 0,
+    ),
     mediaCount:
       typeof raw?.mediaCount === 'number' ? raw.mediaCount : mediaList.length,
+    attachments,
+    availableActions: raw?.availableActions ?? undefined,
     slaMetrics: mapSlaMetrics(raw?.slaMetrics ?? raw?.sla),
-    timeline: mapTimeline(raw?.timeline ?? raw?.history ?? raw?.logs),
+    timeline: mapTimeline(
+      raw?.timeline ?? raw?.history ?? raw?.logs ?? raw?.progress,
+    ),
     comments: mapComments(raw?.comments ?? raw?.notes),
   };
 };

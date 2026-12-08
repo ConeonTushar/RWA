@@ -12,48 +12,51 @@ import {
 export const STEP_TO_SCREEN_MAP: Record<string, string> = {
   profile: PROFILE_SCREEN,
   user_profile: PROFILE_SCREEN,
+  member_details: PROFILE_SCREEN,
+  memberdetails: PROFILE_SCREEN,
   select_society: SELECT_SOCIETY_SCREEN,
   society_select: SELECT_SOCIETY_SCREEN,
   selectsociety: SELECT_SOCIETY_SCREEN,
-  basics: SOCIETY_BASICS_SCREEN,
   society: SOCIETY_BASICS_SCREEN,
-  society_basics: SOCIETY_BASICS_SCREEN,
-  societybasics: SOCIETY_BASICS_SCREEN,
   society_details: SOCIETY_BASICS_SCREEN,
   societydetails: SOCIETY_BASICS_SCREEN,
-  address: SOCIETY_ADDRESS_SCREEN,
-  society_address: SOCIETY_ADDRESS_SCREEN,
-  societyaddress: SOCIETY_ADDRESS_SCREEN,
+  basics: SOCIETY_STRUCTURE_SCREEN,
+  society_basics: SOCIETY_STRUCTURE_SCREEN,
+  societybasics: SOCIETY_STRUCTURE_SCREEN,
   details: SOCIETY_STRUCTURE_SCREEN,
   structure: SOCIETY_STRUCTURE_SCREEN,
   society_structure: SOCIETY_STRUCTURE_SCREEN,
   societystructure: SOCIETY_STRUCTURE_SCREEN,
   amenities: SOCIETY_STRUCTURE_SCREEN,
   gates: SOCIETY_STRUCTURE_SCREEN,
+  address: SOCIETY_ADDRESS_SCREEN,
+  society_address: SOCIETY_ADDRESS_SCREEN,
+  societyaddress: SOCIETY_ADDRESS_SCREEN,
+  documents: SOCIETY_DOCUMENTS_SCREEN,
+  society_documents: SOCIETY_DOCUMENTS_SCREEN,
+  societydocuments: SOCIETY_DOCUMENTS_SCREEN,
   info: SOCIETY_CONTACT_SCREEN,
   contact: SOCIETY_CONTACT_SCREEN,
   society_info: SOCIETY_CONTACT_SCREEN,
   societyinfo: SOCIETY_CONTACT_SCREEN,
   society_contact: SOCIETY_CONTACT_SCREEN,
   societycontact: SOCIETY_CONTACT_SCREEN,
-  documents: SOCIETY_DOCUMENTS_SCREEN,
-  society_documents: SOCIETY_DOCUMENTS_SCREEN,
-  societydocuments: SOCIETY_DOCUMENTS_SCREEN,
 };
 
 const STEP_LABELS: Record<string, string> = {
   [SELECT_SOCIETY_SCREEN]: 'Select Society',
-  [PROFILE_SCREEN]: 'Profile',
+  [PROFILE_SCREEN]: 'Your Profile',
   [SOCIETY_BASICS_SCREEN]: 'Society Details',
+  [SOCIETY_STRUCTURE_SCREEN]: 'Structure & Amenities',
   [SOCIETY_ADDRESS_SCREEN]: 'Society Address',
-  [SOCIETY_STRUCTURE_SCREEN]: 'Amenities & Gates',
-  [SOCIETY_CONTACT_SCREEN]: 'Society Info',
-  [SOCIETY_DOCUMENTS_SCREEN]: 'Documents',
+  [SOCIETY_DOCUMENTS_SCREEN]: 'Society Documents',
+  [SOCIETY_CONTACT_SCREEN]: 'Society Contact & Info',
 };
 
 export interface ResolvedOnboardingDestination {
   screen: string;
   isCompleted: boolean;
+  isVerified: boolean;
   societyId?: number | string;
   completionPercentage: number;
   nextStepLabel: string;
@@ -74,57 +77,57 @@ export interface RegistrationStepItem {
 
 const REGISTRATION_STEPS_CONFIG: Array<Omit<RegistrationStepItem, 'status'>> = [
   {
-    key: 'profile',
+    key: 'memberDetails',
     stepNumber: 1,
     screen: PROFILE_SCREEN,
     title: 'Your Profile',
-    description: 'Personal details & your role in the society',
+    description: 'Full name, mobile, email & role',
     iconName: 'user',
     requiresSocietyId: false,
   },
   {
-    key: 'basics',
+    key: 'societyDetails',
     stepNumber: 2,
     screen: SOCIETY_BASICS_SCREEN,
-    title: 'Society Basics',
-    description: 'Society name, type & registration details',
+    title: 'Society Details',
+    description: 'Society name, type & registration type',
     iconName: 'home',
     requiresSocietyId: false,
   },
   {
-    key: 'address',
+    key: 'societyBasics',
     stepNumber: 3,
-    screen: SOCIETY_ADDRESS_SCREEN,
-    title: 'Society Address',
-    description: 'Location, city, state & pincode',
-    iconName: 'map-pin',
-    requiresSocietyId: true,
-  },
-  {
-    key: 'structure',
-    stepNumber: 4,
     screen: SOCIETY_STRUCTURE_SCREEN,
     title: 'Structure & Amenities',
-    description: 'Blocks, flats, gates & common amenities',
+    description: 'Independent houses, towers, flats, gates & amenities',
     iconName: 'layers',
     requiresSocietyId: true,
   },
   {
-    key: 'contact',
-    stepNumber: 5,
-    screen: SOCIETY_CONTACT_SCREEN,
-    title: 'Society Contact & Info',
-    description: 'Office hours, phone & email details',
-    iconName: 'phone',
+    key: 'societyAddress',
+    stepNumber: 4,
+    screen: SOCIETY_ADDRESS_SCREEN,
+    title: 'Society Address',
+    description: 'Society address details',
+    iconName: 'map-pin',
     requiresSocietyId: true,
   },
   {
     key: 'documents',
-    stepNumber: 6,
+    stepNumber: 5,
     screen: SOCIETY_DOCUMENTS_SCREEN,
     title: 'Society Documents',
-    description: 'Registration certificate, bylaws & ID proof',
+    description: 'Registration certificate, bylaws & ID proof front/back',
     iconName: 'file-text',
+    requiresSocietyId: true,
+  },
+  {
+    key: 'societyInfo',
+    stepNumber: 6,
+    screen: SOCIETY_CONTACT_SCREEN,
+    title: 'Society Contact & Info',
+    description: 'Office phone & contact details',
+    iconName: 'phone',
     requiresSocietyId: true,
   },
 ];
@@ -189,25 +192,31 @@ export const getRegistrationStepsStatus = (
 
   const flagChecks: Array<[boolean | undefined, string]> = [
     [
-      data?.profileCompleted ?? data?.isProfileCompleted ?? data?.hasProfile,
+      data?.profileCompleted ??
+        data?.isProfileCompleted ??
+        data?.hasProfile ??
+        data?.memberDetailsCompleted,
       PROFILE_SCREEN,
+    ],
+    [
+      data?.societyDetailsCompleted ?? data?.societyCreated,
+      SOCIETY_BASICS_SCREEN,
     ],
     [
       data?.basicsCompleted ??
         data?.societyBasicsCompleted ??
-        data?.societyCreated,
-      SOCIETY_BASICS_SCREEN,
+        data?.detailsCompleted ??
+        data?.structureCompleted ??
+        data?.societyStructureCompleted,
+      SOCIETY_STRUCTURE_SCREEN,
     ],
     [
       data?.addressCompleted ?? data?.societyAddressCompleted,
       SOCIETY_ADDRESS_SCREEN,
     ],
     [
-      data?.detailsCompleted ??
-        data?.structureCompleted ??
-        data?.societyDetailsCompleted ??
-        data?.societyStructureCompleted,
-      SOCIETY_STRUCTURE_SCREEN,
+      data?.documentsCompleted ?? data?.societyDocumentsCompleted,
+      SOCIETY_DOCUMENTS_SCREEN,
     ],
     [
       data?.infoCompleted ??
@@ -215,10 +224,6 @@ export const getRegistrationStepsStatus = (
         data?.societyInfoCompleted ??
         data?.societyContactCompleted,
       SOCIETY_CONTACT_SCREEN,
-    ],
-    [
-      data?.documentsCompleted ?? data?.societyDocumentsCompleted,
-      SOCIETY_DOCUMENTS_SCREEN,
     ],
   ];
 
@@ -261,6 +266,17 @@ export const getRegistrationStepsStatus = (
     },
   );
 
+  const firstIncompleteIndex = steps.findIndex(
+    step => step.status !== 'completed',
+  );
+  if (firstIncompleteIndex !== -1) {
+    steps.forEach((step, idx) => {
+      if (step.status !== 'completed') {
+        step.status = idx === firstIncompleteIndex ? 'current' : 'pending';
+      }
+    });
+  }
+
   const completedCount = steps.filter(s => s.status === 'completed').length;
 
   return {
@@ -281,17 +297,20 @@ export const resolveOnboardingDestination = (
     0,
     Math.min(100, Math.round(Number(data?.completionPercentage ?? 0) || 0)),
   );
+  const isVerified = data?.isVerified !== false;
 
-  const isCompleted = Boolean(
+  const isRegCompleted = Boolean(
     data?.isCompleted ??
       data?.isOnboardingCompleted ??
       data?.onboardingCompleted ??
       data?.completed,
   );
+  const isCompleted = isRegCompleted && isVerified;
   if (isCompleted) {
     return {
       screen: MAIN_TAB_NAVIGATOR,
       isCompleted: true,
+      isVerified: true,
       societyId,
       completionPercentage: 100,
       nextStepLabel: 'Completed',
@@ -306,6 +325,7 @@ export const resolveOnboardingDestination = (
     return {
       screen: SELECT_SOCIETY_SCREEN,
       isCompleted: false,
+      isVerified,
       societyId,
       completionPercentage: 0,
       nextStepLabel: STEP_LABELS[SELECT_SOCIETY_SCREEN],
@@ -329,11 +349,12 @@ export const resolveOnboardingDestination = (
       normalized === 'home'
     ) {
       return {
-        screen: MAIN_TAB_NAVIGATOR,
-        isCompleted: true,
+        screen: isVerified ? MAIN_TAB_NAVIGATOR : PROFILE_SCREEN,
+        isCompleted: isVerified,
+        isVerified,
         societyId,
-        completionPercentage: 100,
-        nextStepLabel: 'Completed',
+        completionPercentage: isVerified ? 100 : completionPercentage,
+        nextStepLabel: isVerified ? 'Completed' : 'Verification Pending',
       };
     }
     if (STEP_TO_SCREEN_MAP[normalized]) {
@@ -341,6 +362,7 @@ export const resolveOnboardingDestination = (
       return {
         screen,
         isCompleted: false,
+        isVerified,
         societyId,
         completionPercentage,
         nextStepLabel: STEP_LABELS[screen] || 'Continue Setup',
@@ -352,16 +374,18 @@ export const resolveOnboardingDestination = (
     const orderedSteps = [
       PROFILE_SCREEN,
       SOCIETY_BASICS_SCREEN,
-      SOCIETY_ADDRESS_SCREEN,
       SOCIETY_STRUCTURE_SCREEN,
-      SOCIETY_CONTACT_SCREEN,
+      SOCIETY_ADDRESS_SCREEN,
       SOCIETY_DOCUMENTS_SCREEN,
+      SOCIETY_CONTACT_SCREEN,
     ];
-    if (rawStep >= 0 && rawStep < orderedSteps.length) {
-      const screen = orderedSteps[rawStep];
+    const zeroBasedIndex = rawStep - 1;
+    if (zeroBasedIndex >= 0 && zeroBasedIndex < orderedSteps.length) {
+      const screen = orderedSteps[zeroBasedIndex];
       return {
         screen,
         isCompleted: false,
+        isVerified,
         societyId,
         completionPercentage,
         nextStepLabel: STEP_LABELS[screen] || 'Continue Setup',
@@ -371,25 +395,31 @@ export const resolveOnboardingDestination = (
 
   const stepChecks: Array<[boolean | undefined, string]> = [
     [
-      data?.profileCompleted ?? data?.isProfileCompleted ?? data?.hasProfile,
+      data?.profileCompleted ??
+        data?.isProfileCompleted ??
+        data?.hasProfile ??
+        data?.memberDetailsCompleted,
       PROFILE_SCREEN,
+    ],
+    [
+      data?.societyDetailsCompleted ?? data?.societyCreated,
+      SOCIETY_BASICS_SCREEN,
     ],
     [
       data?.basicsCompleted ??
         data?.societyBasicsCompleted ??
-        data?.societyCreated,
-      SOCIETY_BASICS_SCREEN,
+        data?.detailsCompleted ??
+        data?.structureCompleted ??
+        data?.societyStructureCompleted,
+      SOCIETY_STRUCTURE_SCREEN,
     ],
     [
       data?.addressCompleted ?? data?.societyAddressCompleted,
       SOCIETY_ADDRESS_SCREEN,
     ],
     [
-      data?.detailsCompleted ??
-        data?.structureCompleted ??
-        data?.societyDetailsCompleted ??
-        data?.societyStructureCompleted,
-      SOCIETY_STRUCTURE_SCREEN,
+      data?.documentsCompleted ?? data?.societyDocumentsCompleted,
+      SOCIETY_DOCUMENTS_SCREEN,
     ],
     [
       data?.infoCompleted ??
@@ -398,10 +428,6 @@ export const resolveOnboardingDestination = (
         data?.societyContactCompleted,
       SOCIETY_CONTACT_SCREEN,
     ],
-    [
-      data?.documentsCompleted ?? data?.societyDocumentsCompleted,
-      SOCIETY_DOCUMENTS_SCREEN,
-    ],
   ];
 
   for (const [done, screen] of stepChecks) {
@@ -409,6 +435,7 @@ export const resolveOnboardingDestination = (
       return {
         screen,
         isCompleted: false,
+        isVerified,
         societyId,
         completionPercentage,
         nextStepLabel: STEP_LABELS[screen] || 'Continue Setup',
@@ -419,6 +446,7 @@ export const resolveOnboardingDestination = (
   return {
     screen: SELECT_SOCIETY_SCREEN,
     isCompleted: false,
+    isVerified,
     societyId,
     completionPercentage,
     nextStepLabel: STEP_LABELS[SELECT_SOCIETY_SCREEN],

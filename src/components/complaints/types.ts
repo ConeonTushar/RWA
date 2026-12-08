@@ -25,6 +25,15 @@ export interface ComplaintSlaItem {
   caption: string;
 }
 
+export interface ComplaintAvailableActions {
+  assign?: boolean;
+  updateStatus?: boolean;
+  escalate?: boolean;
+  mergeDuplicates?: boolean;
+  close?: boolean;
+  addNote?: boolean;
+}
+
 export interface ComplaintItemData {
   id: string;
   ticketId: string;
@@ -43,6 +52,8 @@ export interface ComplaintItemData {
   visibility: string;
   upvotes: number;
   mediaCount: number;
+  attachments?: string[];
+  availableActions?: ComplaintAvailableActions;
   slaMetrics: ComplaintSlaItem[];
   timeline: ComplaintTimelineStep[];
   comments: ComplaintCommentItem[];

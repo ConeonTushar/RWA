@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
-  Alert,
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
@@ -22,6 +24,15 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import { SCREENPARAMS } from '../../navigations/types';
 import { UPDATE_COMPLAINT_SCREEN } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  fetchComplaints,
+  fetchComplaintSummary,
+  updateComplaint,
+} from './Services/ComplaintsSlices';
+import { selectUpdateComplaintLoading } from './Services/ComplaintsSelectors';
+import { showToast } from '../../services/helper';
+import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof UPDATE_COMPLAINT_SCREEN>;
 
@@ -37,7 +48,7 @@ const STATUS_OPTIONS = [
     description: 'The complaint has been completed.',
   },
   {
-    id: 'needs_more_time',
+    id: 'on_hold',
     title: 'Needs more time',
     description: 'More time is required to complete the work.',
   },
@@ -46,7 +57,9 @@ const STATUS_OPTIONS = [
 const UpdateComplaintScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
+  const dispatch = useAppDispatch();
   const item = route.params?.item;
+  const updating = useAppSelector(selectUpdateComplaintLoading);
 
   const ticketId = item?.ticketId ?? '#CMP-1024';
   const title = item?.title ?? 'Lift not working';
@@ -54,41 +67,100 @@ const UpdateComplaintScreen: React.FC = () => {
     ? `${item.category} · ${item.location} · Flat ${item.flat}`
     : 'Lift · Tower B · Flat B-302';
 
-  const [selectedStatus, setSelectedStatus] = useState<string>('in_progress');
+  const [selectedStatus, setSelectedStatus] = useState<string>(
+    item?.statusVariant === 'resolved' ? 'resolved' : 'in_progress',
+  );
   const [note, setNote] = useState('');
   const [cost, setCost] = useState('');
   const [notifyResident, setNotifyResident] = useState(true);
+  const [proofMedia, setProofMedia] = useState<PickedImage[]>([]);
+  const [isPickerVisible, setIsPickerVisible] = useState(false);
   const [isExpenseModalVisible, setIsExpenseModalVisible] = useState(false);
 
   const handleUploadPress = () => {
-    Alert.alert(
-      'Upload Proof',
-      'Select photos or videos under 10 MB to attach.'
-    );
+    setIsPickerVisible(true);
   };
 
-  const handleSaveUpdate = () => {
-    if (cost.trim().length > 0) {
+  const handleImagePicked = (image: PickedImage) => {
+    setProofMedia((prev) => [...prev, image]);
+  };
+
+  const handleRemoveMedia = (index: number) => {
+    setProofMedia((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const submitComplaintUpdate = async (costValue?: number) => {
+    if (updating || !item?.id) return;
+
+    try {
+      const result = await dispatch(
+        updateComplaint({
+          complaintId: item.id,
+          status: selectedStatus,
+          note: note.trim() || undefined,
+          proofPhotosVideos:
+            proofMedia.length > 0
+              ? proofMedia.map((media) => media.uri)
+              : undefined,
+          cost: costValue,
+          notifyResident,
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || `${ticketId} status has been updated`,
+      });
+      dispatch(fetchComplaintSummary(item.id));
+      dispatch(fetchComplaints({ page: 1, limit: 10 }));
+      navigation.goBack();
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: typeof err === 'string' ? err : 'Failed to update complaint',
+      });
+    }
+  };
+
+  const handleSaveUpdate = async () => {
+    if (updating) return;
+
+    if (!item?.id) {
+      showToast({
+        type: 'error',
+        title: 'Complaint ID is missing',
+      });
+      return;
+    }
+
+    const trimmedCost = cost.trim();
+    if (trimmedCost.length > 0) {
+      const parsedCost = Number(trimmedCost);
+      if (Number.isNaN(parsedCost) || parsedCost < 0) {
+        showToast({
+          type: 'error',
+          title: 'Please enter a valid cost',
+        });
+        return;
+      }
       setIsExpenseModalVisible(true);
       return;
     }
-    Alert.alert('Update Saved', `${ticketId} status has been updated.`, [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
+
+    await submitComplaintUpdate();
   };
 
-  const handleCreateExpense = () => {
+  const handleCreateExpense = async () => {
     setIsExpenseModalVisible(false);
-    Alert.alert(
-      'Expense Created',
-      `Expense entry of ₹${cost || '2,500'} created for ${ticketId}.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }]
+    const parsedCost = Number(cost.trim());
+    await submitComplaintUpdate(
+      Number.isNaN(parsedCost) ? undefined : parsedCost,
     );
   };
 
-  const handleSkipExpense = () => {
+  const handleSkipExpense = async () => {
     setIsExpenseModalVisible(false);
-    navigation.goBack();
+    await submitComplaintUpdate();
   };
 
   return (
@@ -100,11 +172,16 @@ const UpdateComplaintScreen: React.FC = () => {
           : {})}
       />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? hp(2) : 0}
       >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
         <ComplaintDetailHeader
           title="Update complaint"
           onBackPress={() => navigation.goBack()}
@@ -114,8 +191,14 @@ const UpdateComplaintScreen: React.FC = () => {
           ticketId={ticketId}
           title={title}
           subtitle={subtitle}
-          statusText="In progress"
-          statusColor={COLORS.ownerWaitingText}
+          statusText={item?.statusLabel ?? 'In progress'}
+          statusColor={
+            item?.statusVariant === 'resolved'
+              ? COLORS.badgeGreenText
+              : item?.statusVariant === 'overdue'
+              ? COLORS.badgeUrgentText
+              : COLORS.ownerWaitingText
+          }
           containerStyle={styles.summarySpacing}
         />
 
@@ -169,6 +252,30 @@ const UpdateComplaintScreen: React.FC = () => {
           <Text style={styles.uploadTitle}>Upload Photos / Videos</Text>
           <Text style={styles.uploadSubtitle}>Recommended under 10 mb</Text>
         </TouchableOpacity>
+        {proofMedia.length > 0 && (
+          <View style={styles.mediaPreviewRow}>
+            {proofMedia.map((media, index) => (
+              <View key={`${media.uri}-${index}`} style={styles.mediaPreviewItem}>
+                <Image
+                  source={{ uri: media.uri }}
+                  style={styles.mediaThumbnail}
+                />
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => handleRemoveMedia(index)}
+                  style={styles.removeMediaBtn}
+                >
+                  <VectorIcon
+                    type="Feather"
+                    name="x"
+                    size={wp(3.2)}
+                    color={COLORS.white}
+                  />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
 
         {/* Cost (optional) */}
         <FloatingLabelInput
@@ -193,12 +300,27 @@ const UpdateComplaintScreen: React.FC = () => {
           accessibilityRole="button"
           accessibilityLabel="Save update"
           activeOpacity={0.8}
+          disabled={updating}
           onPress={handleSaveUpdate}
-          style={styles.primaryBtn}
+          style={[styles.primaryBtn, updating && styles.primaryBtnDisabled]}
         >
-          <Text style={styles.primaryBtnText}>Save update</Text>
+          {updating ? (
+            <ActivityIndicator size="small" color={COLORS.white} />
+          ) : (
+            <Text style={styles.primaryBtnText}>Save update</Text>
+          )}
         </TouchableOpacity>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <ImagePickerModal
+        visible={isPickerVisible}
+        onClose={() => setIsPickerVisible(false)}
+        onImagePicked={handleImagePicked}
+        title="Upload Proof"
+        cameraOptions={{ mediaType: 'mixed', cameraType: 'back' }}
+        galleryOptions={{ mediaType: 'mixed' }}
+      />
 
       <CreateExpenseModal
         visible={isExpenseModalVisible}
@@ -216,6 +338,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.white,
+  },
+  keyboardView: {
+    flex: 1,
   },
   scrollContent: {
     paddingHorizontal: wp(5),
@@ -285,6 +410,36 @@ const styles = StyleSheet.create({
     color: COLORS.placeholder,
     marginTop: hp(0.3),
   },
+  mediaPreviewRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: wp(2.5),
+    marginTop: hp(1.4),
+  },
+  mediaPreviewItem: {
+    position: 'relative',
+    width: wp(18),
+    height: wp(18),
+    borderRadius: wp(2.5),
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+  },
+  mediaThumbnail: {
+    width: '100%',
+    height: '100%',
+  },
+  removeMediaBtn: {
+    position: 'absolute',
+    top: wp(1),
+    right: wp(1),
+    width: wp(5),
+    height: wp(5),
+    borderRadius: wp(2.5),
+    backgroundColor: COLORS.darkBtn,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   primaryBtn: {
     width: '100%',
     height: hp(5.8),
@@ -293,6 +448,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: hp(3),
+  },
+  primaryBtnDisabled: {
+    opacity: 0.7,
   },
   primaryBtnText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,

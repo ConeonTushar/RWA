@@ -19,6 +19,7 @@ import CustomDropdown, {
   DropdownItem,
 } from '../../../components/elements/CustomDropdown';
 import SubmitButton from '../../../components/elements/SubmitButton';
+import VectorIcon from '../../../components/elements/VectorIcon';
 import OnboardingProgressBar from './Components/OnboardingProgressBar';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
@@ -311,14 +312,24 @@ const SocietyStructureScreen = () => {
                 <Text style={styles.sectionHeader}>Gate Names</Text>
                 <View style={styles.chipsRow}>
                   {gateNames.map((gate, index) => (
-                    <TouchableOpacity
-                      key={index}
-                      style={styles.greenChip}
-                      activeOpacity={0.8}
-                      onPress={() => handleRemoveGate(index)}
-                    >
+                    <View key={index} style={styles.greenChip}>
                       <Text style={styles.greenChipText}>{gate}</Text>
-                    </TouchableOpacity>
+                      {gateNames.length > 1 && (
+                        <TouchableOpacity
+                          style={styles.chipRemoveBtn}
+                          activeOpacity={0.7}
+                          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                          onPress={() => handleRemoveGate(index)}
+                        >
+                          <VectorIcon
+                            type="Feather"
+                            name="x"
+                            size={wp(3.4)}
+                            color={COLORS.badgeGreenText}
+                          />
+                        </TouchableOpacity>
+                      )}
+                    </View>
                   ))}
 
                   <TouchableOpacity
@@ -345,14 +356,22 @@ const SocietyStructureScreen = () => {
               {selectedAmenities.length > 0 && (
                 <View style={styles.amenitiesChipsContainer}>
                   {selectedAmenities.map(amenity => (
-                    <TouchableOpacity
-                      key={String(amenity.id)}
-                      style={styles.greenChip}
-                      activeOpacity={0.8}
-                      onPress={() => handleRemoveAmenity(amenity.id)}
-                    >
+                    <View key={String(amenity.id)} style={styles.greenChip}>
                       <Text style={styles.greenChipText}>{amenity.name}</Text>
-                    </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.chipRemoveBtn}
+                        activeOpacity={0.7}
+                        hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                        onPress={() => handleRemoveAmenity(amenity.id)}
+                      >
+                        <VectorIcon
+                          type="Feather"
+                          name="x"
+                          size={wp(3.4)}
+                          color={COLORS.badgeGreenText}
+                        />
+                      </TouchableOpacity>
+                    </View>
                   ))}
                 </View>
               )}
@@ -527,12 +546,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   greenChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(1.5),
     backgroundColor: COLORS.badgeGreenBg,
-    paddingHorizontal: wp(4.5),
+    paddingHorizontal: wp(3.8),
     paddingVertical: vs(4),
     borderRadius: 20,
     marginRight: wp(2.5),
     marginBottom: vs(6),
+  },
+  chipRemoveBtn: {
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   greenChipText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,

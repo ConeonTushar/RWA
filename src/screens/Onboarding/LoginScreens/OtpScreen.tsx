@@ -20,7 +20,7 @@ import { IMAGES } from '../../../assets/Images';
 import {
   MAIN_TAB_NAVIGATOR,
   OTP_SCREEN,
-  SELECT_SOCIETY_SCREEN,
+  REGISTRATION_STEPS_SCREEN,
 } from '../../../navigations/url';
 import { resolveOnboardingDestination } from '../Services/onboardingProgressHelper';
 import { SCREENPARAMS } from '../../../navigations/types';
@@ -100,21 +100,29 @@ const OtpScreen = () => {
 
         try {
           const progress = await dispatch(fetchOnboardingProgress()).unwrap();
-          const { screen, isCompleted, societyId } =
+          const { isCompleted, isVerified, societyId } =
             resolveOnboardingDestination(progress);
-          if (isCompleted) {
+          if (isCompleted && isVerified) {
             navigation.reset({
               index: 0,
               routes: [{ name: MAIN_TAB_NAVIGATOR }],
             });
           } else {
-            navigation.navigate(
-              screen as any,
-              societyId ? { societyId } : undefined,
-            );
+            navigation.reset({
+              index: 0,
+              routes: [
+                {
+                  name: REGISTRATION_STEPS_SCREEN,
+                  params: societyId ? { societyId } : undefined,
+                },
+              ],
+            });
           }
         } catch {
-          navigation.navigate(SELECT_SOCIETY_SCREEN as any);
+          navigation.reset({
+            index: 0,
+            routes: [{ name: REGISTRATION_STEPS_SCREEN }],
+          });
         }
       } catch (err: any) {
         const errorMessage =
