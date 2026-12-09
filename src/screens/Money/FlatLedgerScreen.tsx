@@ -30,7 +30,7 @@ import {
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { hp, wp } from '../../utils/helper';
+import { formatCurrency, hp, wp } from '../../utils/helper';
 import {
   selectFlatLedger,
   selectFlatLedgerError,
@@ -40,52 +40,6 @@ import {
 import { clearFlatLedger, fetchFlatLedger } from './Services/MoneySlices';
 
 const PAGE_LIMIT = 10;
-
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-const formatBillingMonth = (
-  billingMonth?: string,
-  fallback?: string,
-): string => {
-  if (!billingMonth) return fallback || '';
-  const parts = billingMonth.split('-');
-  if (parts.length >= 2) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    if (monthIndex >= 0 && monthIndex < 12) {
-      return `${MONTH_NAMES[monthIndex]} ${year}`;
-    }
-  }
-  return fallback || billingMonth;
-};
-
-const normalizeLedgerStatus = (status?: string): FlatPaymentStatus => {
-  const normalized = (status || '').toLowerCase().trim();
-  if (normalized === 'paid') return 'Paid';
-  if (
-    normalized === 'part_paid' ||
-    normalized === 'part paid' ||
-    normalized === 'part-paid' ||
-    normalized === 'partial'
-  ) {
-    return 'Part paid';
-  }
-  if (normalized === 'overdue') return 'Overdue';
-  return 'Due';
-};
 
 const FlatLedgerScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
@@ -99,9 +53,6 @@ const FlatLedgerScreen = () => {
   const error = useAppSelector(selectFlatLedgerError);
 
   const flatId = flat?.id;
-  const currentYear = new Date().getFullYear();
-  const fromMonth = `${currentYear}-01`;
-  const toMonth = `${currentYear}-12`;
 
   const loadLedger = useCallback(
     (page = 1) => {
@@ -109,14 +60,12 @@ const FlatLedgerScreen = () => {
       dispatch(
         fetchFlatLedger({
           flatId,
-          fromMonth,
-          toMonth,
           page,
           limit: PAGE_LIMIT,
         }),
       );
     },
-    [dispatch, flatId, fromMonth, toMonth],
+    [dispatch, flatId],
   );
 
   useEffect(() => {
@@ -126,36 +75,39 @@ const FlatLedgerScreen = () => {
     };
   }, [dispatch, loadLedger]);
 
-  const flatNumber = flatLedger?.flatNumber || flat?.flatNumber || '—';
-  const residentName = flat?.residentName || 'Resident';
-  const status: FlatPaymentStatus = useMemo(() => {
-    if (flatLedger?.summary) {
-      if (flatLedger.summary.totalDue <= 0) return 'Paid';
-      if (flatLedger.summary.totalPaid > 0) return 'Part paid';
-    }
-    return flat?.status || 'Due';
-  }, [flatLedger, flat?.status]);
+  const flatNumber = flatLedger?.flat?.flatNumber || flat?.flatNumber || '—';
+  const residentName =
+    flatLedger?.flat?.residentName || flat?.residentName || 'Resident';
+  const statusId = flatLedger?.flat?.paymentStatus;
+  const status: FlatPaymentStatus = flat?.status || 'Due';
 
-  const outstandingBalance = flatLedger?.summary
-    ? `₹${(flatLedger.summary.totalDue ?? 0).toLocaleString('en-IN')}`
-    : flat?.amountDue || '₹0';
+  const outstandingBalance =
+    flatLedger?.outstandingBalance !== undefined
+      ? formatCurrency(flatLedger.outstandingBalance)
+      : flat?.amountDue || '₹0';
+
+  const runningBalance =
+    flatLedger?.runningBalance !== undefined
+      ? formatCurrency(flatLedger.runningBalance)
+      : outstandingBalance;
 
   const ledgerEntries: MonthlyLedgerEntry[] = useMemo(() => {
-    if (!flatLedger?.transactions) return [];
-    return flatLedger.transactions.map(tx => ({
-      id: String(tx.billId),
-      month: formatBillingMonth(tx.billingMonth, tx.billTitle),
-      status: normalizeLedgerStatus(tx.status),
-      maintenanceCharge: `₹${(tx.totalAmount ?? 0).toLocaleString('en-IN')}`,
-      paymentReceived: `- ₹${(tx.paidAmount ?? 0).toLocaleString('en-IN')}`,
-      balanceLabel: tx.billTitle ? `${tx.billTitle} (${tx.billNo})` : tx.billNo,
-      balanceAmount: `₹${(tx.dueAmount ?? 0).toLocaleString('en-IN')}`,
+    if (!flatLedger?.monthlyLedger) return [];
+    return flatLedger.monthlyLedger.map((item, index) => ({
+      id: `${item.month}-${index}`,
+      month: item.month,
+      statusId: item.status,
+      maintenanceCharge: formatCurrency(item.maintenanceCharge),
+      paymentReceived: `- ${formatCurrency(item.paymentReceived)}`,
+      balanceLabel: 'Balance',
+      balanceAmount: formatCurrency(item.balance),
     }));
-  }, [flatLedger?.transactions]);
+  }, [flatLedger?.monthlyLedger]);
 
   const hasMorePages = Boolean(
-    flatLedger?.pagination &&
-      flatLedger.pagination.page < flatLedger.pagination.totalPages,
+    flatLedger?.pagination?.hasNextPage ??
+      (flatLedger?.pagination &&
+        flatLedger.pagination.currentPage < flatLedger.pagination.totalPages),
   );
 
   const ledgerActions: LedgerActionRow[] = [
@@ -205,6 +157,7 @@ const FlatLedgerScreen = () => {
           flatNumber={flatNumber}
           residentName={residentName}
           status={status}
+          statusId={statusId}
           outstandingBalance={outstandingBalance}
         />
 
@@ -215,7 +168,9 @@ const FlatLedgerScreen = () => {
             <TouchableOpacity
               activeOpacity={0.7}
               disabled={loadingMore}
-              onPress={() => loadLedger((flatLedger?.pagination.page ?? 1) + 1)}
+              onPress={() =>
+                loadLedger((flatLedger?.pagination?.currentPage ?? 1) + 1)
+              }
             >
               <Text style={styles.viewAllText}>
                 {loadingMore ? 'loading...' : 'load more'}
@@ -250,7 +205,7 @@ const FlatLedgerScreen = () => {
         {/* Running Balance Row */}
         <View style={styles.runningBalanceRow}>
           <Text style={styles.runningBalanceLabel}>Running balance</Text>
-          <Text style={styles.runningBalanceValue}>{outstandingBalance}</Text>
+          <Text style={styles.runningBalanceValue}>{runningBalance}</Text>
         </View>
 
         <DashedDivider />

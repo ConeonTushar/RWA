@@ -56,3 +56,52 @@ export const isIphoneXorAbove = () => {
 export const hs = (size: number) => (width / guidelineBaseWidth) * size;
 export const vs = (size: number) => (height / guidelineBaseHeight) * size;
 export const isAndroid = Platform.OS === 'android';
+
+export const formatCurrency = (amount?: number): string =>
+  `₹${(amount ?? 0).toLocaleString('en-IN')}`;
+
+export interface LedgerStatusStyle {
+  label: string;
+  backgroundColor: string;
+  textColor: string;
+}
+
+const LEDGER_STATUS_STYLES: Record<number, LedgerStatusStyle> = {
+  1: {
+    label: 'Due',
+    backgroundColor: '#FEF3C7',
+    textColor: '#D97706',
+  },
+  2: {
+    label: 'Part Paid',
+    backgroundColor: '#FFEDD5',
+    textColor: '#C2410C',
+  },
+  3: {
+    label: 'Overdue',
+    backgroundColor: '#FEE2E2',
+    textColor: '#EF4444',
+  },
+  4: {
+    label: 'Paid',
+    backgroundColor: '#E8F8EE',
+    textColor: '#16A34A',
+  },
+  5: {
+    label: 'Cancelled',
+    backgroundColor: '#E5E7EB',
+    textColor: '#6B7280',
+  },
+  6: {
+    label: 'Pending',
+    backgroundColor: '#FEF3C7',
+    textColor: '#D97706',
+  },
+};
+
+export const getLedgerStatusStyle = (
+  statusId?: number | string,
+): LedgerStatusStyle => {
+  const id = Number(statusId);
+  return LEDGER_STATUS_STYLES[id] ?? LEDGER_STATUS_STYLES[1];
+};

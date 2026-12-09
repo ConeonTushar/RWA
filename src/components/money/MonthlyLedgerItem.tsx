@@ -22,7 +22,7 @@ const MonthlyLedgerItem: React.FC<MonthlyLedgerItemProps> = ({
         {/* Month Header + Status Pill */}
         <View style={styles.headerRow}>
           <Text style={styles.monthTitle}>{entry.month}</Text>
-          <FlatStatusBadge status={entry.status} />
+          <FlatStatusBadge status={entry.status} statusId={entry.statusId} />
         </View>
 
         {/* Maintenance Charge */}

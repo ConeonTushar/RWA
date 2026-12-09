@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { hp, wp } from '../../utils/helper';
+import { getLedgerStatusStyle, hp, wp } from '../../utils/helper';
 import VectorIcon from '../elements/VectorIcon';
 import { FlatPaymentStatus } from './types';
 
@@ -46,7 +46,8 @@ export const MoneyDetailHeader: React.FC<MoneyDetailHeaderProps> = ({
 };
 
 export interface FlatStatusBadgeProps {
-  status: FlatPaymentStatus;
+  status?: FlatPaymentStatus;
+  statusId?: number | string;
   backgroundColor?: string;
   textColor?: string;
   containerStyle?: StyleProp<ViewStyle>;
@@ -54,46 +55,16 @@ export interface FlatStatusBadgeProps {
 
 export const FlatStatusBadge: React.FC<FlatStatusBadgeProps> = ({
   status,
+  statusId,
   backgroundColor,
   textColor,
   containerStyle,
 }) => {
-  const getStatusStyle = () => {
-    switch (status) {
-      case 'Paid':
-        return {
-          bg: COLORS.badgeGreenBg,
-          text: COLORS.badgeGreenText,
-          label: 'Paid',
-        };
-      case 'Due':
-        return {
-          bg: COLORS.approvalAmberBg,
-          text: COLORS.approvalAmberText,
-          label: 'Due',
-        };
-      case 'Part paid':
-        return {
-          bg: COLORS.badgeUrgentBg,
-          text: COLORS.badgeUrgentText,
-          label: 'Part Paid',
-        };
-      case 'Overdue':
-        return {
-          bg: COLORS.badgeUrgentBg,
-          text: COLORS.badgeUrgentText,
-          label: 'Overdue',
-        };
-      default:
-        return {
-          bg: COLORS.lightGrey,
-          text: COLORS.textSecondary,
-          label: status,
-        };
-    }
-  };
-
-  const { bg, text, label } = getStatusStyle();
+  const {
+    backgroundColor: bg,
+    textColor: text,
+    label,
+  } = getLedgerStatusStyle(statusId ?? status);
 
   return (
     <View

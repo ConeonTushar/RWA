@@ -8,7 +8,8 @@ import { FlatPaymentStatus } from './types';
 export interface FlatLedgerSummaryCardProps {
   flatNumber: string;
   residentName: string;
-  status: FlatPaymentStatus;
+  status?: FlatPaymentStatus;
+  statusId?: number | string;
   outstandingBalance: string;
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -17,6 +18,7 @@ const FlatLedgerSummaryCard: React.FC<FlatLedgerSummaryCardProps> = ({
   flatNumber,
   residentName,
   status,
+  statusId,
   outstandingBalance,
   containerStyle,
 }) => {
@@ -32,7 +34,7 @@ const FlatLedgerSummaryCard: React.FC<FlatLedgerSummaryCardProps> = ({
           </Text>
         </View>
 
-        <FlatStatusBadge status={status} />
+        <FlatStatusBadge status={status} statusId={statusId} />
       </View>
 
       <Text style={styles.balanceLabel}>Outstanding balance</Text>

@@ -1,4 +1,10 @@
-export type FlatPaymentStatus = 'Paid' | 'Part paid' | 'Due' | 'Overdue';
+export type FlatPaymentStatus =
+  | 'Paid'
+  | 'Part paid'
+  | 'Due'
+  | 'Overdue'
+  | 'Cancelled'
+  | 'Pending';
 
 export interface MoneyStatItem {
   id: string;
@@ -31,7 +37,8 @@ export interface FlatDueItem {
 export interface MonthlyLedgerEntry {
   id: string;
   month: string;
-  status: FlatPaymentStatus;
+  status?: FlatPaymentStatus;
+  statusId?: number | string;
   maintenanceCharge: string;
   paymentReceived: string;
   balanceLabel: string;

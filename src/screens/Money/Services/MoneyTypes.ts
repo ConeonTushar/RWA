@@ -76,37 +76,41 @@ export interface FetchDuesByFlatParams {
   limit?: number;
 }
 
-export interface FlatLedgerSummary {
-  totalBilled: number;
-  totalPaid: number;
-  totalDue: number;
+export interface FlatLedgerFlatInfo {
+  flatId: number;
+  flatNumber: string;
+  residentName: string;
+  paymentStatus: string;
 }
 
-export interface FlatLedgerTransaction {
-  billId: number;
-  billNo: string;
-  billTitle: string;
-  billingMonth: string;
-  issueDate: string;
-  dueDate: string;
-  totalAmount: number;
-  paidAmount: number;
-  dueAmount: number;
+export interface FlatLedgerMonthlyItem {
+  month: string;
   status: string;
+  maintenanceCharge: number;
+  paymentReceived: number;
+  balance: number;
+  runningBalance: number;
+}
+
+export interface FlatLedgerPagination {
+  currentPage: number;
+  limit: number;
+  totalRecords: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
 }
 
 export interface FlatLedgerResponseData {
-  flatId: number;
-  flatNumber: string;
-  summary: FlatLedgerSummary;
-  transactions: FlatLedgerTransaction[];
-  pagination: DuesByFlatPagination;
+  flat: FlatLedgerFlatInfo;
+  outstandingBalance: number;
+  monthlyLedger: FlatLedgerMonthlyItem[];
+  runningBalance: number;
+  pagination: FlatLedgerPagination;
 }
 
 export interface FetchFlatLedgerParams {
   flatId: number | string;
-  fromMonth: string;
-  toMonth: string;
   page?: number;
   limit?: number;
 }

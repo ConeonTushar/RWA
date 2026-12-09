@@ -98,8 +98,6 @@ export const fetchFlatLedger = createAsyncThunk(
       const result: any = await getData({
         url: `${MONEY_API_URLS.FLAT_LEDGER}/${params.flatId}`,
         params: {
-          fromMonth: params.fromMonth,
-          toMonth: params.toMonth,
           page: params.page ?? 1,
           limit: params.limit ?? 10,
         },
@@ -187,11 +185,14 @@ const moneySlice = createSlice({
         const page = action.meta.arg.page ?? 1;
         state.ledgerLoading = false;
         state.ledgerLoadingMore = false;
-        const incomingTx = action.payload.transactions ?? [];
+        const incomingLedger = action.payload.monthlyLedger ?? [];
         if (page > 1 && state.flatLedger) {
           state.flatLedger = {
             ...action.payload,
-            transactions: [...state.flatLedger.transactions, ...incomingTx],
+            monthlyLedger: [
+              ...(state.flatLedger.monthlyLedger ?? []),
+              ...incomingLedger,
+            ],
           };
         } else {
           state.flatLedger = action.payload;
