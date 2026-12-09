@@ -5,4 +5,5 @@ export const COMPLAINTS_API_URLS = {
   ASSIGN: (id: string | number) => `complaints/${id}/assign`,
   UPDATE: (id: string | number) => `complaints/${id}/update`,
   CLOSE: (id: string | number) => `complaints/${id}/close`,
+  ADD_NOTES: 'complaint/add-notes',
 };

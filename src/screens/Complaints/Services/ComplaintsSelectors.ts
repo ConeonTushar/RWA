@@ -50,3 +50,9 @@ export const selectCloseComplaintLoading = (state: RootState) =>
 
 export const selectCloseComplaintError = (state: RootState) =>
   state.complaints.closeError;
+
+export const selectAddNoteLoading = (state: RootState) =>
+  state.complaints.addNoteLoading;
+
+export const selectAddNoteError = (state: RootState) =>
+  state.complaints.addNoteError;

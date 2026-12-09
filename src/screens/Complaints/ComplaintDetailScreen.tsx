@@ -34,12 +34,14 @@ import {
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import {
+  addComplaintNote,
   clearSelectedComplaint,
   closeComplaint,
   fetchComplaints,
   fetchComplaintSummary,
 } from './Services/ComplaintsSlices';
 import {
+  selectAddNoteLoading,
   selectCloseComplaintLoading,
   selectComplaintDetailError,
   selectComplaintDetailLoading,
@@ -128,6 +130,7 @@ const ComplaintDetailScreen: React.FC = () => {
   const detailLoading = useAppSelector(selectComplaintDetailLoading);
   const detailError = useAppSelector(selectComplaintDetailError);
   const closing = useAppSelector(selectCloseComplaintLoading);
+  const addingNote = useAppSelector(selectAddNoteLoading);
 
   const complaint =
     (selectedComplaint && (!complaintId || selectedComplaint.id === complaintId)
@@ -164,7 +167,50 @@ const ComplaintDetailScreen: React.FC = () => {
     }
   }, [complaintId, dispatch]);
 
-  const handleAddComment = (type: 'internal' | 'resident', message: string) => {
+  const handleAddComment = async (
+    type: 'internal' | 'resident',
+    message: string,
+  ): Promise<boolean> => {
+    if (type === 'internal') {
+      if (!complaint.id) {
+        showToast({
+          type: 'error',
+          title: 'Complaint ID is missing',
+        });
+        return false;
+      }
+
+      try {
+        await dispatch(
+          addComplaintNote({
+            complaintId: complaint.id,
+            note: message,
+          }),
+        ).unwrap();
+
+        const newComment: ComplaintCommentItem = {
+          id: `c-${Date.now()}`,
+          type,
+          author: 'You (President)',
+          timestamp: 'Just now',
+          message,
+        };
+        setComments(prev => [...prev, newComment]);
+        showToast({
+          type: 'success',
+          title: 'Note added successfully',
+        });
+        dispatch(fetchComplaintSummary(complaint.id));
+        return true;
+      } catch (err: any) {
+        showToast({
+          type: 'error',
+          title: typeof err === 'string' ? err : 'Failed to add note',
+        });
+        return false;
+      }
+    }
+
     const newComment: ComplaintCommentItem = {
       id: `c-${Date.now()}`,
       type,
@@ -173,6 +219,7 @@ const ComplaintDetailScreen: React.FC = () => {
       message,
     };
     setComments(prev => [...prev, newComment]);
+    return true;
   };
 
   const handleMediaPress = (index: number) => {
@@ -383,6 +430,7 @@ const ComplaintDetailScreen: React.FC = () => {
             comments={comments}
             onAddComment={handleAddComment}
             onComposerFocus={handleComposerFocus}
+            submitting={addingNote}
             containerStyle={styles.sectionSpacing}
           />
 

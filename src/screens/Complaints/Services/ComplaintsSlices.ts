@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getData, patchData, postData } from '../../../services/httpServices';
 import { COMPLAINTS_API_URLS } from './ComplaintsConstants';
 import {
+  AddComplaintNotePayload,
   AssignComplaintPayload,
   AssigneeOption,
   ComplaintsListPayload,
@@ -36,6 +37,8 @@ const initialState: ComplaintsState = {
   updateError: null,
   closeLoading: false,
   closeError: null,
+  addNoteLoading: false,
+  addNoteError: null,
 };
 
 const extractComplaintsArray = (payload: any): any[] => {
@@ -302,6 +305,35 @@ export const closeComplaint = createAsyncThunk<
   }
 });
 
+export const addComplaintNote = createAsyncThunk<
+  any,
+  AddComplaintNotePayload,
+  { rejectValue: string }
+>('complaints/addComplaintNote', async (payload, { rejectWithValue }) => {
+  try {
+    const numericId = Number(payload.complaintId);
+    const result: any = await postData({
+      url: COMPLAINTS_API_URLS.ADD_NOTES,
+      body: {
+        complaintId: Number.isNaN(numericId) ? payload.complaintId : numericId,
+        note: payload.note,
+      },
+      allowCallWithoutToken: false,
+    });
+
+    if (typeof result === 'string') {
+      return rejectWithValue(result);
+    }
+    if (result?.status === false || result?.success === false) {
+      return rejectWithValue(result?.message || 'Failed to add note');
+    }
+
+    return result;
+  } catch (error: any) {
+    return rejectWithValue(error?.message || 'Failed to add note');
+  }
+});
+
 const complaintsSlice = createSlice({
   name: 'complaints',
   initialState,
@@ -408,6 +440,17 @@ const complaintsSlice = createSlice({
       .addCase(closeComplaint.rejected, (state, action) => {
         state.closeLoading = false;
         state.closeError = action.payload || 'Failed to close complaint';
+      })
+      .addCase(addComplaintNote.pending, state => {
+        state.addNoteLoading = true;
+        state.addNoteError = null;
+      })
+      .addCase(addComplaintNote.fulfilled, state => {
+        state.addNoteLoading = false;
+      })
+      .addCase(addComplaintNote.rejected, (state, action) => {
+        state.addNoteLoading = false;
+        state.addNoteError = action.payload || 'Failed to add note';
       });
   },
 });

@@ -51,6 +51,11 @@ export interface UpdateComplaintPayload {
   notifyResident: boolean;
 }
 
+export interface AddComplaintNotePayload {
+  complaintId: string | number;
+  note: string;
+}
+
 export interface ComplaintsState {
   loading: boolean;
   refreshing: boolean;
@@ -70,6 +75,8 @@ export interface ComplaintsState {
   updateError: string | null;
   closeLoading: boolean;
   closeError: string | null;
+  addNoteLoading: boolean;
+  addNoteError: string | null;
 }
 
 export interface FetchComplaintsParams {
@@ -271,7 +278,11 @@ const mapTimeline = (rawTimeline: any): ComplaintTimelineStep[] => {
   });
 };
 
-const mapComments = (rawComments: any): ComplaintCommentItem[] => {
+const mapComments = (
+  rawComments: any,
+  defaultType: 'internal' | 'resident' = 'internal',
+  idPrefix = 'c',
+): ComplaintCommentItem[] => {
   if (!Array.isArray(rawComments)) return [];
   return rawComments.map((comment, index) => {
     const createdByObj =
@@ -280,6 +291,7 @@ const mapComments = (rawComments: any): ComplaintCommentItem[] => {
         : null;
     const rawAuthor =
       comment?.author ??
+      comment?.name ??
       comment?.user?.name ??
       createdByObj?.name ??
       (createdByObj?.id ? `Staff #${createdByObj.id}` : undefined) ??
@@ -295,11 +307,13 @@ const mapComments = (rawComments: any): ComplaintCommentItem[] => {
     ).toLowerCase();
 
     return {
-      id: String(comment?.id ?? `c-${index}`),
+      id: `${idPrefix}-${String(comment?.id ?? index)}`,
       type:
         rawType === 'resident' || rawType === 'public'
           ? 'resident'
-          : 'internal',
+          : rawType === 'internal'
+          ? 'internal'
+          : defaultType,
       author,
       timestamp: formatTimestamp(
         comment?.timestamp ??
@@ -307,7 +321,13 @@ const mapComments = (rawComments: any): ComplaintCommentItem[] => {
           comment?.createdAt ??
           comment?.created_at,
       ),
-      message: String(comment?.message ?? comment?.comment ?? comment?.text ?? ''),
+      message: String(
+        comment?.message ??
+          comment?.note ??
+          comment?.comment ??
+          comment?.text ??
+          '',
+      ),
     };
   });
 };
@@ -462,6 +482,9 @@ export const mapApiComplaintToItem = (raw: any): ComplaintItemData => {
     timeline: mapTimeline(
       raw?.timeline ?? raw?.history ?? raw?.logs ?? raw?.progress,
     ),
-    comments: mapComments(raw?.comments ?? raw?.notes),
+    comments: [
+      ...mapComments(raw?.notes, 'internal', 'note'),
+      ...mapComments(raw?.comments, 'internal', 'c'),
+    ],
   };
 };

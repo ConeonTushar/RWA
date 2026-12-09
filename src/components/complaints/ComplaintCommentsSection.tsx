@@ -14,8 +14,12 @@ import { ComplaintCommentItem } from './types';
 
 export interface ComplaintCommentsSectionProps {
   comments: ComplaintCommentItem[];
-  onAddComment?: (type: 'internal' | 'resident', message: string) => void;
+  onAddComment?: (
+    type: 'internal' | 'resident',
+    message: string,
+  ) => void | boolean | Promise<boolean | void>;
   onComposerFocus?: () => void;
+  submitting?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -23,6 +27,7 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
   comments,
   onAddComment,
   onComposerFocus,
+  submitting = false,
   containerStyle,
 }) => {
   const [activeTab, setActiveTab] = useState<'internal' | 'resident'>('internal');
@@ -31,12 +36,15 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
 
   const filteredComments = comments.filter((c) => c.type === activeTab);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) return;
     const trimmed = draftText.trim();
     if (!trimmed) return;
-    onAddComment?.(activeTab, trimmed);
-    setDraftText('');
-    setIsComposerVisible(false);
+    const result = await onAddComment?.(activeTab, trimmed);
+    if (result !== false) {
+      setDraftText('');
+      setIsComposerVisible(false);
+    }
   };
 
   const buttonLabel =
@@ -148,10 +156,13 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
               </TouchableOpacity>
               <TouchableOpacity
                 activeOpacity={0.8}
+                disabled={submitting}
                 onPress={handleSubmit}
                 style={styles.submitDraftBtn}
               >
-                <Text style={styles.submitDraftText}>Save</Text>
+                <Text style={styles.submitDraftText}>
+                  {submitting ? 'Saving...' : 'Save'}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
