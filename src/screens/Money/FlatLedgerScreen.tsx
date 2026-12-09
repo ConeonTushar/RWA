@@ -191,6 +191,7 @@ const FlatLedgerScreen = () => {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -253,13 +254,12 @@ const FlatLedgerScreen = () => {
         </View>
 
         <DashedDivider />
-
-        {/* Bottom Actions Card */}
-        <LedgerActionsCard
-          actions={ledgerActions}
-          containerStyle={styles.actionsCardSpacing}
-        />
       </ScrollView>
+
+      {/* Bottom Actions Card */}
+      <View style={styles.footerContainer}>
+        <LedgerActionsCard actions={ledgerActions} />
+      </View>
     </SafeAreaView>
   );
 };
@@ -274,9 +274,12 @@ const styles = StyleSheet.create({
   headerWrapper: {
     paddingHorizontal: wp(5),
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
     paddingHorizontal: wp(5),
-    paddingBottom: hp(4),
+    paddingBottom: hp(2),
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -313,8 +316,11 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.small,
     color: COLORS.badgeUrgentText,
   },
-  actionsCardSpacing: {
-    marginTop: hp(2.5),
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1),
+    paddingBottom: hp(2),
+    backgroundColor: COLORS.white,
   },
   loaderContainer: {
     paddingVertical: hp(4),
