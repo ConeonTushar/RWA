@@ -137,22 +137,35 @@ const DuesByFlatScreen = () => {
 
   const mappedFlats: FlatDueItem[] = useMemo(
     () =>
-      duesFlats.map(flat => {
+      duesFlats.map((flat, index) => {
         const mappedStatus = deriveFlatStatus(flat);
         const dueDateText = formatDueDateLabel(flat.latestDueDate);
         const billsLabel = `${flat.totalBills} ${
           flat.totalBills === 1 ? 'bill' : 'bills'
         }`;
         const paidLabel = `Paid ₹${(flat.collectedAmount ?? 0).toLocaleString('en-IN')} / ₹${(flat.totalAmount ?? 0).toLocaleString('en-IN')}`;
+        const displayAmount = flat.outstandingAmount ?? flat.pendingAmount ?? 0;
         return {
-          id: String(flat.flatId),
-          flatNumber: flat.flatNumber || `Flat #${flat.flatId}`,
-          residentName: flat.memberName || `${billsLabel} • ${paidLabel}`,
+          id:
+            flat.flatId != null
+              ? String(flat.flatId)
+              : `${flat.flatName || flat.flatNumber || 'flat'}-${index}`,
+          flatNumber:
+            flat.flatName ||
+            flat.flatNumber ||
+            (flat.flatId != null ? `Flat #${flat.flatId}` : ''),
+          residentName:
+            flat.residentName ||
+            flat.memberName ||
+            `${billsLabel} • ${paidLabel}`,
           status: mappedStatus,
-          amountDue: `₹${(flat.pendingAmount ?? 0).toLocaleString('en-IN')}`,
-          outstandingLabel: dueDateText
-            ? `Due date: ${dueDateText}`
-            : billsLabel,
+          statusBackgroundColor: flat.statusBackgroundColor,
+          statusTextColor: flat.statusTextColor,
+          amountDue: `₹${displayAmount.toLocaleString('en-IN')}`,
+          outstandingLabel:
+            flat.outstandingLabel ||
+            (dueDateText ? `Due date: ${dueDateText}` : billsLabel),
+          outstandingLabelTextColor: flat.outstandingLabelTextColor,
           isOverdue: mappedStatus === 'Overdue',
         };
       }),

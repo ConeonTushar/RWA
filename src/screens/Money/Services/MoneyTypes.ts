@@ -1,3 +1,17 @@
+export interface FinancialOverviewQuickAction {
+  id: number;
+  name: string;
+  desc: string;
+  image?: string;
+}
+
+export interface FinancialOverviewBillSummary {
+  paid: number;
+  pending: number;
+  overdue: number;
+  cancelled: number;
+}
+
 export interface FinancialOverviewData {
   reportingPeriod: string;
   totalBills: number;
@@ -5,10 +19,14 @@ export interface FinancialOverviewData {
   collectedAmount: number;
   pendingAmount: number;
   overdueAmount: number;
-  paidBills: number;
-  pendingBills: number;
-  overdueBills: number;
+  paidBills?: number;
+  pendingBills?: number;
+  overdueBills?: number;
+  overdueFlats?: number;
+  expenseThisMonth?: number;
   collectionPercentage: number;
+  billSummary?: FinancialOverviewBillSummary;
+  quickActions?: FinancialOverviewQuickAction[];
 }
 
 export interface DuesByFlatFilters {
@@ -18,16 +36,23 @@ export interface DuesByFlatFilters {
 }
 
 export interface DuesByFlatApiItem {
-  flatId: number;
+  flatId?: number;
   flatNumber?: string;
+  flatName?: string;
   memberName?: string;
+  residentName?: string;
   totalBills: number;
   totalAmount: number;
   collectedAmount: number;
   pendingAmount: number;
   overdueAmount: number;
+  outstandingAmount?: number;
+  outstandingLabel?: string;
+  outstandingLabelTextColor?: string;
   latestDueDate?: string;
   status?: string;
+  statusBackgroundColor?: string;
+  statusTextColor?: string;
 }
 
 export interface DuesByFlatPagination {

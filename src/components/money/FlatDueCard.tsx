@@ -43,7 +43,11 @@ const FlatDueCard: React.FC<FlatDueCardProps> = ({
             </Text>
           </View>
 
-          <FlatStatusBadge status={item.status} />
+          <FlatStatusBadge
+            status={item.status}
+            backgroundColor={item.statusBackgroundColor}
+            textColor={item.statusTextColor}
+          />
         </View>
 
         {/* Middle Row: Amount due */}
@@ -56,7 +60,9 @@ const FlatDueCard: React.FC<FlatDueCardProps> = ({
         <Text
           style={[
             styles.outstandingText,
-            item.isOverdue && styles.outstandingTextOverdue,
+            item.outstandingLabelTextColor
+              ? { color: item.outstandingLabelTextColor }
+              : item.isOverdue && styles.outstandingTextOverdue,
           ]}
         >
           {item.outstandingLabel}

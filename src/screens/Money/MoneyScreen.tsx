@@ -26,6 +26,7 @@ import {
   ADD_CHARGE_OR_WAIVER_SCREEN,
   ADD_EXPENSE_SCREEN,
   DUES_BY_FLAT_SCREEN,
+  EXPENSE_SUMMARY_SCREEN,
   NOTIFICATIONS_SCREEN,
   RECORD_PAYMENT_SCREEN,
   REPORTS_SUMMARY_SCREEN,
@@ -146,50 +147,51 @@ const MoneyScreen = () => {
       },
       {
         id: 'overdue',
-        label: 'Overdue bills',
-        value: String(overview?.overdueBills ?? 0),
+        label: 'Overdue flats',
+        value: String(overview?.overdueFlats ?? overview?.overdueBills ?? 0),
       },
       {
-        id: 'collection',
-        label: 'Collection rate',
-        value: `${overview?.collectionPercentage ?? 0}%`,
+        id: 'expenses',
+        label: 'Expenses this month',
+        value: formatCurrency(overview?.expenseThisMonth ?? 0),
       },
     ],
     [overview],
   );
 
-  const quickActions: MoneyQuickActionItem[] = [
-    {
-      id: 'dues_by_flat',
-      title: 'Dues by flat',
-      subtitle: 'View flat-wise outstanding amounts',
-      onPress: () => navigation.navigate(DUES_BY_FLAT_SCREEN),
+  const handleQuickActionPress = useCallback(
+    (actionId: number, actionName: string) => {
+      const normalized = actionName.toLowerCase().trim();
+      if (actionId === 1 || normalized.includes('dues')) {
+        navigation.navigate(DUES_BY_FLAT_SCREEN);
+      } else if (actionId === 2 || normalized.includes('payment')) {
+        navigation.navigate(RECORD_PAYMENT_SCREEN);
+      } else if (actionId === 3 || normalized.includes('expense')) {
+        navigation.navigate(ADD_EXPENSE_SCREEN);
+      } else if (
+        actionId === 4 ||
+        normalized.includes('bill') ||
+        normalized.includes('charge') ||
+        normalized.includes('waiver')
+      ) {
+        navigation.navigate(ADD_CHARGE_OR_WAIVER_SCREEN);
+      } else if (actionId === 5 || normalized.includes('report')) {
+        navigation.navigate(REPORTS_SUMMARY_SCREEN);
+      }
     },
-    {
-      id: 'record_payment',
-      title: 'Record payment',
-      subtitle: 'Record a received payment',
-      onPress: () => navigation.navigate(RECORD_PAYMENT_SCREEN),
-    },
-    {
-      id: 'add_expense',
-      title: 'Add expense',
-      subtitle: 'Submit an expense entry',
-      onPress: () => navigation.navigate(ADD_EXPENSE_SCREEN),
-    },
-    {
-      id: 'add_charge',
-      title: 'Add charge or waiver',
-      subtitle: 'Add extra dues or waiver',
-      onPress: () => navigation.navigate(ADD_CHARGE_OR_WAIVER_SCREEN),
-    },
-    {
-      id: 'reports',
-      title: 'Reports',
-      subtitle: 'View financial reports',
-      onPress: () => navigation.navigate(REPORTS_SUMMARY_SCREEN),
-    },
-  ];
+    [navigation],
+  );
+
+  const quickActions: MoneyQuickActionItem[] = useMemo(
+    () =>
+      (overview?.quickActions ?? []).map(action => ({
+        id: String(action.id),
+        title: action.name,
+        subtitle: action.desc,
+        onPress: () => handleQuickActionPress(action.id, action.name),
+      })),
+    [overview?.quickActions, handleQuickActionPress],
+  );
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -227,6 +229,8 @@ const MoneyScreen = () => {
             onPressStat={(item) => {
               if (item.id === 'pending' || item.id === 'overdue') {
                 navigation.navigate(DUES_BY_FLAT_SCREEN);
+              } else if (item.id === 'expenses') {
+                navigation.navigate(EXPENSE_SUMMARY_SCREEN);
               }
             }}
             containerStyle={styles.statsSpacing}

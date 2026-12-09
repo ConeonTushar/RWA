@@ -47,11 +47,15 @@ export const MoneyDetailHeader: React.FC<MoneyDetailHeaderProps> = ({
 
 export interface FlatStatusBadgeProps {
   status: FlatPaymentStatus;
+  backgroundColor?: string;
+  textColor?: string;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
 export const FlatStatusBadge: React.FC<FlatStatusBadgeProps> = ({
   status,
+  backgroundColor,
+  textColor,
   containerStyle,
 }) => {
   const getStatusStyle = () => {
@@ -92,8 +96,16 @@ export const FlatStatusBadge: React.FC<FlatStatusBadgeProps> = ({
   const { bg, text, label } = getStatusStyle();
 
   return (
-    <View style={[styles.badge, { backgroundColor: bg }, containerStyle]}>
-      <Text style={[styles.badgeText, { color: text }]}>{label}</Text>
+    <View
+      style={[
+        styles.badge,
+        { backgroundColor: backgroundColor || bg },
+        containerStyle,
+      ]}
+    >
+      <Text style={[styles.badgeText, { color: textColor || text }]}>
+        {label}
+      </Text>
     </View>
   );
 };

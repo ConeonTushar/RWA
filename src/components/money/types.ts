@@ -19,8 +19,11 @@ export interface FlatDueItem {
   flatNumber: string;
   residentName: string;
   status: FlatPaymentStatus;
+  statusBackgroundColor?: string;
+  statusTextColor?: string;
   amountDue: string;
   outstandingLabel: string;
+  outstandingLabelTextColor?: string;
   isOverdue?: boolean;
   vehicleNumber?: string;
 }
