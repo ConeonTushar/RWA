@@ -115,6 +115,14 @@ export interface FetchFlatLedgerParams {
   limit?: number;
 }
 
+export interface RecordPaymentPayload {
+  flatId: number;
+  amount: number;
+  paymentMode: string;
+  referenceNo: string | null;
+  paymentDate: string;
+}
+
 export interface MoneyState {
   loading: boolean;
   error: string | null;
@@ -128,4 +136,6 @@ export interface MoneyState {
   ledgerLoadingMore: boolean;
   ledgerError: string | null;
   flatLedger: FlatLedgerResponseData | null;
+  recordingPayment: boolean;
+  recordPaymentError: string | null;
 }

@@ -2,12 +2,20 @@ import React, { useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
+import moment from 'moment';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { FloatingLabelInput } from '../../components/complaints';
@@ -20,8 +28,11 @@ import {
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
 import { RECORD_PAYMENT_SCREEN } from '../../navigations/url';
-import { COLORS } from '../../utils/font';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import { selectRecordingPayment } from './Services/MoneySelectors';
+import { recordPayment } from './Services/MoneySlices';
 
 const PAYMENT_MODES: SelectableGridOption[] = [
   { id: 'cash', label: 'Cash' },
@@ -35,28 +46,88 @@ const RecordPaymentScreen = () => {
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof RECORD_PAYMENT_SCREEN>>();
   const flat = route.params?.flat;
-
   const rawFlat = flat?.flatNumber || 'B-204';
   const flatNumber = rawFlat.startsWith('Flat ') ? rawFlat : `Flat ${rawFlat}`;
   const residentName = flat?.residentName || 'Rahul Sharma';
   const outstandingAmount = flat?.amountDue || '₹2,500';
   const numericDefault = outstandingAmount.replace(/[^0-9.,]/g, '') || '2,500';
 
+  const dispatch = useAppDispatch();
+  const recordingPayment = useAppSelector(selectRecordingPayment);
+
   const [amountReceived, setAmountReceived] = useState(numericDefault);
   const [paymentMode, setPaymentMode] = useState<string>('cash');
   const [referenceNumber, setReferenceNumber] = useState('');
-  const [dateReceived, setDateReceived] = useState('');
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const handleSave = () => {
-    if (!amountReceived.trim()) {
-      Alert.alert('Missing amount', 'Please enter the amount received.');
+  const dateReceived = selectedDate
+    ? moment(selectedDate).format('DD-MM-YYYY')
+    : '';
+
+  const handleDateChange = (event: DateTimePickerEvent, pickedDate?: Date) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+      if (event.type !== 'dismissed' && pickedDate) {
+        setSelectedDate(pickedDate);
+      }
       return;
     }
-    Alert.alert(
-      'Payment recorded',
-      `Receipt of ₹${amountReceived} sent for ${flatNumber}.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }],
-    );
+
+    if (pickedDate) {
+      setSelectedDate(pickedDate);
+    }
+  };
+
+  const handleSave = async () => {
+    if (recordingPayment) return;
+
+    const numericAmount = Number(amountReceived.replace(/,/g, '').trim());
+    if (
+      !amountReceived.trim() ||
+      Number.isNaN(numericAmount) ||
+      numericAmount <= 0
+    ) {
+      Alert.alert('Invalid amount', 'Please enter a valid amount received.');
+      return;
+    }
+
+    if (!selectedDate) {
+      Alert.alert('Missing date', 'Please select the payment date.');
+      return;
+    }
+
+    const flatId = Number(flat?.id);
+    if (!flat?.id || Number.isNaN(flatId)) {
+      Alert.alert('Missing flat', 'Unable to identify the selected flat.');
+      return;
+    }
+
+    const referenceNo =
+      paymentMode === 'cash' ? null : referenceNumber.trim() || null;
+
+    try {
+      await dispatch(
+        recordPayment({
+          flatId,
+          amount: numericAmount,
+          paymentMode,
+          referenceNo,
+          paymentDate: moment(selectedDate).format('YYYY-MM-DD'),
+        }),
+      ).unwrap();
+
+      Alert.alert(
+        'Payment recorded',
+        `Receipt of ₹${amountReceived} sent for ${flatNumber}.`,
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error: any) {
+      Alert.alert(
+        'Failed to record payment',
+        typeof error === 'string' ? error : 'Please try again.',
+      );
+    }
   };
 
   return (
@@ -109,25 +180,75 @@ const RecordPaymentScreen = () => {
             containerStyle={styles.fieldSpacing}
           />
 
-          <FloatingLabelInput
-            label="Date received*"
-            value={dateReceived}
-            onChangeText={setDateReceived}
-            placeholder="DD / MM / YYYY"
-            rightIcon={
-              <VectorIcon
-                type="Feather"
-                name="calendar"
-                size={wp(4.8)}
-                color={COLORS.darkText}
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <View pointerEvents="none">
+              <FloatingLabelInput
+                label="Date received*"
+                value={dateReceived}
+                onChangeText={() => {}}
+                placeholder="DD / MM / YYYY"
+                editable={false}
+                rightIcon={
+                  <VectorIcon
+                    type="Feather"
+                    name="calendar"
+                    size={wp(4.8)}
+                    color={COLORS.darkText}
+                  />
+                }
+                containerStyle={styles.fieldSpacing}
               />
-            }
-            containerStyle={styles.fieldSpacing}
-          />
+            </View>
+          </TouchableOpacity>
+
+          <Modal
+            visible={showDatePicker && Platform.OS === 'ios'}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setShowDatePicker(false)}
+          >
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setShowDatePicker(false)}
+            >
+              <Pressable style={styles.iosPickerCard} onPress={() => {}}>
+                <View style={styles.iosPickerHeader}>
+                  <Text style={styles.iosPickerTitle}>Select payment date</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => {
+                      if (!selectedDate) setSelectedDate(new Date());
+                      setShowDatePicker(false);
+                    }}
+                  >
+                    <Text style={styles.iosPickerDone}>Done</Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={selectedDate ?? new Date()}
+                  mode="date"
+                  display="spinner"
+                  onChange={handleDateChange}
+                />
+              </Pressable>
+            </Pressable>
+          </Modal>
+
+          {showDatePicker && Platform.OS === 'android' && (
+            <DateTimePicker
+              value={selectedDate ?? new Date()}
+              mode="date"
+              onChange={handleDateChange}
+            />
+          )}
 
           <SubmitButton
             title="Save and send receipt"
             onPress={handleSave}
+            loading={recordingPayment}
             containerStyle={styles.submitSpacing}
           />
         </ScrollView>
@@ -162,5 +283,37 @@ const styles = StyleSheet.create({
   },
   submitSpacing: {
     marginTop: hp(2.2),
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    paddingHorizontal: wp(5),
+  },
+  iosPickerCard: {
+    borderRadius: wp(4),
+    backgroundColor: COLORS.white,
+    paddingBottom: hp(1.5),
+    overflow: 'hidden',
+  },
+  iosPickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1.2),
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.cardBorder,
+    backgroundColor: COLORS.white,
+  },
+  iosPickerTitle: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  iosPickerDone: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.greenPrimary,
   },
 });

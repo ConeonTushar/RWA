@@ -29,3 +29,9 @@ export const selectFlatLedgerLoadingMore = (state: RootState) =>
 
 export const selectFlatLedgerError = (state: RootState) =>
   state.money.ledgerError;
+
+export const selectRecordingPayment = (state: RootState) =>
+  state.money.recordingPayment;
+
+export const selectRecordPaymentError = (state: RootState) =>
+  state.money.recordPaymentError;

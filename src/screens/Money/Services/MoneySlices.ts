@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getData } from '../../../services/httpServices';
+import { getData, postData } from '../../../services/httpServices';
 import { MONEY_API_URLS } from './MoneyConstants';
 import {
   DuesByFlatResponseData,
@@ -8,6 +8,7 @@ import {
   FinancialOverviewData,
   FlatLedgerResponseData,
   MoneyState,
+  RecordPaymentPayload,
 } from './MoneyTypes';
 
 const initialState: MoneyState = {
@@ -23,6 +24,8 @@ const initialState: MoneyState = {
   ledgerLoadingMore: false,
   ledgerError: null,
   flatLedger: null,
+  recordingPayment: false,
+  recordPaymentError: null,
 };
 
 export const fetchFinancialOverview = createAsyncThunk(
@@ -121,6 +124,31 @@ export const fetchFlatLedger = createAsyncThunk(
   },
 );
 
+export const recordPayment = createAsyncThunk(
+  'money/recordPayment',
+  async (payload: RecordPaymentPayload, { rejectWithValue }) => {
+    try {
+      const result: any = await postData({
+        url: MONEY_API_URLS.RECORD_PAYMENT,
+        body: payload,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to record payment',
+        );
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to record payment');
+    }
+  },
+);
+
 const moneySlice = createSlice({
   name: 'money',
   initialState,
@@ -203,6 +231,18 @@ const moneySlice = createSlice({
         state.ledgerLoadingMore = false;
         state.ledgerError =
           (action.payload as string) || 'Failed to fetch flat ledger';
+      })
+      .addCase(recordPayment.pending, state => {
+        state.recordingPayment = true;
+        state.recordPaymentError = null;
+      })
+      .addCase(recordPayment.fulfilled, state => {
+        state.recordingPayment = false;
+      })
+      .addCase(recordPayment.rejected, (state, action) => {
+        state.recordingPayment = false;
+        state.recordPaymentError =
+          (action.payload as string) || 'Failed to record payment';
       });
   },
 });
