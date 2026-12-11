@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FloatingLabelInput } from '../../components/complaints';
 import {
   CustomDropdown,
@@ -26,6 +27,7 @@ import {
 import { SCREENPARAMS } from '../../navigations/types';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
 
 const EXPENSE_CATEGORIES: DropdownItem[] = [
   { id: 'lift_amc', name: 'Lift and AMC' },
@@ -45,18 +47,23 @@ const PAYMENT_MODES: SelectableGridOption[] = [
 
 const AddExpenseScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const insets = useSafeAreaInsets();
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<string | number | null>(null);
   const [amount, setAmount] = useState('');
   const [paidTo, setPaidTo] = useState('');
   const [billDate, setBillDate] = useState('');
-  const [invoiceFileName, setInvoiceFileName] = useState<string | undefined>();
+  const [invoiceImage, setInvoiceImage] = useState<PickedImage | null>(null);
+  const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [paymentMode, setPaymentMode] = useState<string>('cash');
   const [note, setNote] = useState('');
 
+  const invoiceFileName =
+    invoiceImage?.name || (invoiceImage?.uri ? 'Invoice attached' : undefined);
+
   const handleAttachInvoice = () => {
-    setInvoiceFileName('Lift_repair_invoice.pdf');
+    setImagePickerVisible(true);
   };
 
   const handleSubmit = () => {
@@ -80,6 +87,7 @@ const AddExpenseScreen = () => {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
         <View style={styles.headerWrapper}>
           <MoneyDetailHeader
@@ -89,6 +97,7 @@ const AddExpenseScreen = () => {
         </View>
 
         <ScrollView
+          style={styles.flex}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
@@ -183,14 +192,22 @@ const AddExpenseScreen = () => {
             multiline
             containerStyle={styles.sectionSpacing}
           />
-
-          <SubmitButton
-            title="Submit for approval"
-            onPress={handleSubmit}
-            containerStyle={styles.submitSpacing}
-          />
         </ScrollView>
+
+        <View style={[styles.footerContainer]}>
+          <SubmitButton title="Submit for approval" onPress={handleSubmit} />
+        </View>
       </KeyboardAvoidingView>
+
+      <ImagePickerModal
+        visible={imagePickerVisible}
+        onClose={() => setImagePickerVisible(false)}
+        onImagePicked={setInvoiceImage}
+        onRemoveImage={() => setInvoiceImage(null)}
+        hasImage={Boolean(invoiceImage?.uri)}
+        title="Upload Invoice"
+        cameraOptions={{ cameraType: 'back' }}
+      />
     </SafeAreaView>
   );
 };
@@ -223,7 +240,9 @@ const styles = StyleSheet.create({
   sectionSpacing: {
     marginTop: hp(2.4),
   },
-  submitSpacing: {
-    marginTop: hp(2.2),
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(0.5),
+    backgroundColor: COLORS.white,
   },
 });
