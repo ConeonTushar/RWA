@@ -103,7 +103,9 @@ const FlatLedgerScreen = () => {
       balanceLabel: 'Balance',
       balanceAmount: formatCurrency(item.balance),
       outstandingDetails: (item.outstandingDetails ?? []).map(detail => ({
-        title: detail.title,
+        title: detail.reason || detail.title,
+        type: detail.title,
+        status: detail.status,
         amount: formatCurrency(detail.amount),
         date: moment(detail.date).format('DD MMM YYYY'),
       })),

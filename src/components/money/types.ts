@@ -36,6 +36,8 @@ export interface FlatDueItem {
 
 export interface MonthlyLedgerOutstandingDetail {
   title: string;
+  type?: string;
+  status?: string;
   amount: string;
   date: string;
 }

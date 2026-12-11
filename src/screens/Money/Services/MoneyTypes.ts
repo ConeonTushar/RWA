@@ -86,8 +86,10 @@ export interface FlatLedgerFlatInfo {
 
 export interface FlatLedgerOutstandingDetail {
   title: string;
+  reason?: string;
   amount: number;
   date: string;
+  status?: string;
 }
 
 export interface FlatLedgerMonthlyItem {
@@ -98,7 +100,7 @@ export interface FlatLedgerMonthlyItem {
   paymentReceived: number;
   balance: number;
   outstandingDetails?: FlatLedgerOutstandingDetail[];
-  runningBalance: number;
+  runningBalance?: number;
 }
 
 export interface FlatLedgerPagination {

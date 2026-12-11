@@ -3,7 +3,24 @@ import { StyleSheet, Text, View, StyleProp, ViewStyle } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp } from '../../utils/helper';
 import { DashedDivider, FlatStatusBadge } from './MoneyCommon';
-import { MonthlyLedgerEntry } from './types';
+import { MonthlyLedgerEntry, MonthlyLedgerOutstandingDetail } from './types';
+
+const getDetailAmountColor = (
+  detail: MonthlyLedgerOutstandingDetail,
+): string => {
+  const isWaiver = detail.type?.toLowerCase() === 'waiver';
+  const status = detail.status?.toLowerCase();
+  if (isWaiver && status === 'approved') {
+    return COLORS.badgeGreenText;
+  }
+  if (isWaiver && status === 'pending') {
+    return COLORS.approvalAmberText;
+  }
+  if (isWaiver && status === 'rejected') {
+    return COLORS.black;
+  }
+  return COLORS.badgeUrgentText;
+};
 
 export interface MonthlyLedgerItemProps {
   entry: MonthlyLedgerEntry;
@@ -47,7 +64,14 @@ const MonthlyLedgerItem: React.FC<MonthlyLedgerItemProps> = ({
                   <Text style={styles.detailTitle}>{detail.title}</Text>
                   <Text style={styles.detailDate}>{detail.date}</Text>
                 </View>
-                <Text style={styles.detailAmount}>{detail.amount}</Text>
+                <Text
+                  style={[
+                    styles.detailAmount,
+                    { color: getDetailAmountColor(detail) },
+                  ]}
+                >
+                  {detail.amount}
+                </Text>
               </View>
             ))}
           </View>
