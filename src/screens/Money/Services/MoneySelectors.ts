@@ -35,3 +35,18 @@ export const selectRecordingPayment = (state: RootState) =>
 
 export const selectRecordPaymentError = (state: RootState) =>
   state.money.recordPaymentError;
+
+export const selectChargeWaiverReasons = (state: RootState) =>
+  state.money.chargeWaiverReasons;
+
+export const selectChargeWaiverReasonsLoading = (state: RootState) =>
+  state.money.chargeWaiverReasonsLoading;
+
+export const selectChargeWaiverReasonsError = (state: RootState) =>
+  state.money.chargeWaiverReasonsError;
+
+export const selectCreatingAdjustment = (state: RootState) =>
+  state.money.creatingAdjustment;
+
+export const selectCreateAdjustmentError = (state: RootState) =>
+  state.money.createAdjustmentError;

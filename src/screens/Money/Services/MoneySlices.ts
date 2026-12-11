@@ -2,9 +2,11 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getData, postData } from '../../../services/httpServices';
 import { MONEY_API_URLS } from './MoneyConstants';
 import {
+  ChargeWaiverReasonsData,
   DuesByFlatResponseData,
   FetchDuesByFlatParams,
   FetchFlatLedgerParams,
+  FinancialAdjustmentPayload,
   FinancialOverviewData,
   FlatLedgerResponseData,
   MoneyState,
@@ -26,6 +28,11 @@ const initialState: MoneyState = {
   flatLedger: null,
   recordingPayment: false,
   recordPaymentError: null,
+  chargeWaiverReasons: null,
+  chargeWaiverReasonsLoading: false,
+  chargeWaiverReasonsError: null,
+  creatingAdjustment: false,
+  createAdjustmentError: null,
 };
 
 export const fetchFinancialOverview = createAsyncThunk(
@@ -149,6 +156,60 @@ export const recordPayment = createAsyncThunk(
   },
 );
 
+export const fetchChargeWaiverReasons = createAsyncThunk(
+  'money/fetchChargeWaiverReasons',
+  async (_, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: MONEY_API_URLS.CHARGE_WAIVER_REASONS,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch charge/waiver reasons',
+        );
+      }
+      return (result?.data ?? null) as ChargeWaiverReasonsData | null;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch charge/waiver reasons',
+      );
+    }
+  },
+);
+
+export const createFinancialAdjustment = createAsyncThunk(
+  'money/createFinancialAdjustment',
+  async (payload: FinancialAdjustmentPayload, { rejectWithValue }) => {
+    try {
+      const { flatId, ...body } = payload;
+      const result: any = await postData({
+        url: `${MONEY_API_URLS.FLAT_CHARGE_WAIVER}/${flatId}/charge-waiver`,
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to create financial adjustment',
+        );
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to create financial adjustment',
+      );
+    }
+  },
+);
+
 const moneySlice = createSlice({
   name: 'money',
   initialState,
@@ -243,6 +304,32 @@ const moneySlice = createSlice({
         state.recordingPayment = false;
         state.recordPaymentError =
           (action.payload as string) || 'Failed to record payment';
+      })
+      .addCase(fetchChargeWaiverReasons.pending, state => {
+        state.chargeWaiverReasonsLoading = true;
+        state.chargeWaiverReasonsError = null;
+      })
+      .addCase(fetchChargeWaiverReasons.fulfilled, (state, action) => {
+        state.chargeWaiverReasonsLoading = false;
+        state.chargeWaiverReasons = action.payload;
+      })
+      .addCase(fetchChargeWaiverReasons.rejected, (state, action) => {
+        state.chargeWaiverReasonsLoading = false;
+        state.chargeWaiverReasonsError =
+          (action.payload as string) || 'Failed to fetch charge/waiver reasons';
+      })
+      .addCase(createFinancialAdjustment.pending, state => {
+        state.creatingAdjustment = true;
+        state.createAdjustmentError = null;
+      })
+      .addCase(createFinancialAdjustment.fulfilled, state => {
+        state.creatingAdjustment = false;
+      })
+      .addCase(createFinancialAdjustment.rejected, (state, action) => {
+        state.creatingAdjustment = false;
+        state.createAdjustmentError =
+          (action.payload as string) ||
+          'Failed to create financial adjustment';
       });
   },
 });

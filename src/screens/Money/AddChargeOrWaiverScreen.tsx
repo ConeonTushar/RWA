@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -13,7 +13,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { FloatingLabelInput } from '../../components/complaints';
 import {
   CustomDropdown,
-  DropdownItem,
   SubmitButton,
   VectorIcon,
 } from '../../components/elements';
@@ -25,21 +24,19 @@ import {
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
 import { ADD_CHARGE_OR_WAIVER_SCREEN } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
-
-const ENTRY_TYPES: SelectableGridOption[] = [
-  { id: 'charge', label: 'Charge' },
-  { id: 'waiver', label: 'Waiver' },
-];
-
-const REASON_OPTIONS: DropdownItem[] = [
-  { id: 'late_fee', name: 'Late Fee' },
-  { id: 'maintenance_adj', name: 'Maintenance Adjustment' },
-  { id: 'repair_charge', name: 'Common Area Repair' },
-  { id: 'penalty_waiver', name: 'Penalty Waiver' },
-  { id: 'goodwill_waiver', name: 'Goodwill Waiver' },
-];
+import {
+  selectChargeWaiverReasons,
+  selectChargeWaiverReasonsError,
+  selectChargeWaiverReasonsLoading,
+  selectCreatingAdjustment,
+} from './Services/MoneySelectors';
+import {
+  createFinancialAdjustment,
+  fetchChargeWaiverReasons,
+} from './Services/MoneySlices';
 
 const AddChargeOrWaiverScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
@@ -47,28 +44,113 @@ const AddChargeOrWaiverScreen = () => {
     useRoute<RouteProp<SCREENPARAMS, typeof ADD_CHARGE_OR_WAIVER_SCREEN>>();
   const flat = route.params?.flat;
 
-  const rawFlat = flat?.flatNumber || 'B-204';
+  const rawFlat = flat?.flatNumber || '';
   const flatNumber = rawFlat.startsWith('Flat ') ? rawFlat : `Flat ${rawFlat}`;
-  const residentName = flat?.residentName || 'Rahul Sharma';
-  const outstandingAmount = flat?.amountDue || '₹2,500';
-  const numericDefault = outstandingAmount.replace(/[^0-9.,]/g, '') || '2,500';
+  const residentName = flat?.residentName || '';
+  const outstandingAmount = flat?.amountDue || '';
+
+  const dispatch = useAppDispatch();
+  const chargeWaiverReasons = useAppSelector(selectChargeWaiverReasons);
+  const reasonsLoading = useAppSelector(selectChargeWaiverReasonsLoading);
+  const reasonsError = useAppSelector(selectChargeWaiverReasonsError);
+  const creatingAdjustment = useAppSelector(selectCreatingAdjustment);
 
   const [entryType, setEntryType] = useState<string>('charge');
-  const [reason, setReason] = useState<string | number | null>('late_fee');
-  const [amount, setAmount] = useState(numericDefault);
+  const [reason, setReason] = useState<string | number | null>(null);
+  const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
 
-  const handleSubmit = () => {
-    if (!amount.trim()) {
-      Alert.alert('Missing amount', 'Please enter an amount.');
+  const handleAmountChange = (text: string) => {
+    const cleaned = text.replace(/[^0-9.]/g, '');
+    if (cleaned.length > 1 && cleaned.startsWith('0') && cleaned[1] !== '.') {
+      setAmount(cleaned.replace(/^0+/, '') || '0');
       return;
     }
-    const actionLabel = entryType === 'charge' ? 'Charge added' : 'Waiver applied';
-    Alert.alert(
-      actionLabel,
-      `${actionLabel} of ₹${amount} for ${flatNumber}.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }],
-    );
+    setAmount(cleaned);
+  };
+
+  useEffect(() => {
+    dispatch(fetchChargeWaiverReasons());
+  }, [dispatch]);
+
+  const entryTypes: SelectableGridOption[] = useMemo(
+    () =>
+      (chargeWaiverReasons?.availableTypes ?? []).map(item => ({
+        id: String(item.id),
+        label: item.name,
+      })),
+    [chargeWaiverReasons?.availableTypes],
+  );
+
+  useEffect(() => {
+    if (
+      entryTypes.length > 0 &&
+      !entryTypes.some(item => item.id === entryType)
+    ) {
+      setEntryType(entryTypes[0].id);
+    }
+  }, [entryTypes, entryType]);
+
+  const reasonOptions = useMemo(() => {
+    if (entryType === 'waiver') {
+      return chargeWaiverReasons?.waiverReasons ?? [];
+    }
+    return chargeWaiverReasons?.chargeReasons ?? [];
+  }, [
+    chargeWaiverReasons?.chargeReasons,
+    chargeWaiverReasons?.waiverReasons,
+    entryType,
+  ]);
+
+  const handleEntryTypeChange = (type: string) => {
+    setEntryType(type);
+    setReason(null);
+  };
+
+  const handleSubmit = async () => {
+    if (creatingAdjustment) return;
+
+    if (!reason) {
+      Alert.alert('Missing reason', 'Please select a reason.');
+      return;
+    }
+
+    const numericAmount = Number(amount.replace(/,/g, '').trim());
+    if (!amount.trim() || Number.isNaN(numericAmount) || numericAmount <= 0) {
+      Alert.alert('Invalid amount', 'Please enter a valid amount.');
+      return;
+    }
+
+    const flatId = Number(flat?.id);
+    if (!flat?.id || Number.isNaN(flatId)) {
+      Alert.alert('Missing flat', 'Unable to identify the selected flat.');
+      return;
+    }
+
+    try {
+      await dispatch(
+        createFinancialAdjustment({
+          flatId,
+          type: entryType,
+          reason: String(reason),
+          amount: numericAmount,
+          note: note.trim(),
+        }),
+      ).unwrap();
+
+      const actionLabel =
+        entryType === 'charge' ? 'Charge added' : 'Waiver applied';
+      Alert.alert(
+        actionLabel,
+        `${actionLabel} of ₹${amount} for ${flatNumber}.`,
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error: any) {
+      Alert.alert(
+        'Failed to save',
+        typeof error === 'string' ? error : 'Please try again.',
+      );
+    }
   };
 
   return (
@@ -98,19 +180,22 @@ const AddChargeOrWaiverScreen = () => {
           <SelectableOptionGrid
             title="Type"
             required
-            options={ENTRY_TYPES}
+            options={entryTypes}
             selectedId={entryType}
-            onSelect={setEntryType}
+            onSelect={handleEntryTypeChange}
             containerStyle={styles.typeSpacing}
           />
 
           <CustomDropdown
             label="Reason"
             required
-            data={REASON_OPTIONS}
+            data={reasonOptions}
             value={reason}
             onChange={setReason}
-            placeholder="Select reason"
+            placeholder={
+              reasonsLoading ? 'Loading reasons...' : 'Select reason'
+            }
+            error={reasonsError ?? undefined}
             containerStyle={styles.dropdownSpacing}
             rightIcon={
               <VectorIcon
@@ -125,7 +210,8 @@ const AddChargeOrWaiverScreen = () => {
           <FloatingLabelInput
             label="Amount *"
             value={amount}
-            onChangeText={setAmount}
+            onChangeText={handleAmountChange}
+            placeholder="0"
             prefix="₹"
             keyboardType="numeric"
             containerStyle={styles.fieldSpacing}
@@ -143,6 +229,7 @@ const AddChargeOrWaiverScreen = () => {
           <SubmitButton
             title="Submit"
             onPress={handleSubmit}
+            loading={creatingAdjustment}
             containerStyle={styles.submitSpacing}
           />
         </ScrollView>

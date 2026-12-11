@@ -34,6 +34,12 @@ export interface FlatDueItem {
   vehicleNumber?: string;
 }
 
+export interface MonthlyLedgerOutstandingDetail {
+  title: string;
+  amount: string;
+  date: string;
+}
+
 export interface MonthlyLedgerEntry {
   id: string;
   month: string;
@@ -43,6 +49,7 @@ export interface MonthlyLedgerEntry {
   paymentReceived: string;
   balanceLabel: string;
   balanceAmount: string;
+  outstandingDetails?: MonthlyLedgerOutstandingDetail[];
 }
 
 export type ExpenseStatus = 'Pending' | 'Approved' | 'Rejected';

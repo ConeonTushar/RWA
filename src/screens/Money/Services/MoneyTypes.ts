@@ -81,14 +81,23 @@ export interface FlatLedgerFlatInfo {
   flatNumber: string;
   residentName: string;
   paymentStatus: string;
+  paymentStatusId: number;
+}
+
+export interface FlatLedgerOutstandingDetail {
+  title: string;
+  amount: number;
+  date: string;
 }
 
 export interface FlatLedgerMonthlyItem {
   month: string;
   status: string;
+  statusId: number;
   maintenanceCharge: number;
   paymentReceived: number;
   balance: number;
+  outstandingDetails?: FlatLedgerOutstandingDetail[];
   runningBalance: number;
 }
 
@@ -123,6 +132,25 @@ export interface RecordPaymentPayload {
   paymentDate: string;
 }
 
+export interface ChargeWaiverReasonItem {
+  id: string | number;
+  name: string;
+}
+
+export interface ChargeWaiverReasonsData {
+  availableTypes: ChargeWaiverReasonItem[];
+  chargeReasons: ChargeWaiverReasonItem[];
+  waiverReasons: ChargeWaiverReasonItem[];
+}
+
+export interface FinancialAdjustmentPayload {
+  flatId: number;
+  type: string;
+  reason: string;
+  amount: number;
+  note: string;
+}
+
 export interface MoneyState {
   loading: boolean;
   error: string | null;
@@ -138,4 +166,9 @@ export interface MoneyState {
   flatLedger: FlatLedgerResponseData | null;
   recordingPayment: boolean;
   recordPaymentError: string | null;
+  chargeWaiverReasons: ChargeWaiverReasonsData | null;
+  chargeWaiverReasonsLoading: boolean;
+  chargeWaiverReasonsError: string | null;
+  creatingAdjustment: boolean;
+  createAdjustmentError: string | null;
 }

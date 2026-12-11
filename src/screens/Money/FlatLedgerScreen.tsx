@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import moment from 'moment';
 import {
   DashedDivider,
   FlatLedgerSummaryCard,
@@ -78,7 +79,7 @@ const FlatLedgerScreen = () => {
   const flatNumber = flatLedger?.flat?.flatNumber || flat?.flatNumber || '—';
   const residentName =
     flatLedger?.flat?.residentName || flat?.residentName || 'Resident';
-  const statusId = flatLedger?.flat?.paymentStatus;
+  const statusId = flatLedger?.flat?.paymentStatusId;
   const status: FlatPaymentStatus = flat?.status || 'Due';
 
   const outstandingBalance =
@@ -96,11 +97,16 @@ const FlatLedgerScreen = () => {
     return flatLedger.monthlyLedger.map((item, index) => ({
       id: `${item.month}-${index}`,
       month: item.month,
-      statusId: item.status,
+      statusId: item.statusId,
       maintenanceCharge: formatCurrency(item.maintenanceCharge),
       paymentReceived: `- ${formatCurrency(item.paymentReceived)}`,
       balanceLabel: 'Balance',
       balanceAmount: formatCurrency(item.balance),
+      outstandingDetails: (item.outstandingDetails ?? []).map(detail => ({
+        title: detail.title,
+        amount: formatCurrency(detail.amount),
+        date: moment(detail.date).format('DD MMM YYYY'),
+      })),
     }));
   }, [flatLedger?.monthlyLedger]);
 
@@ -194,7 +200,7 @@ const FlatLedgerScreen = () => {
           </View>
         ) : ledgerEntries.length > 0 ? (
           ledgerEntries.map(entry => (
-            <MonthlyLedgerItem key={entry.id} entry={entry} showDivider />
+            <MonthlyLedgerItem key={entry.id} entry={entry} />
           ))
         ) : (
           <View style={styles.emptyState}>
