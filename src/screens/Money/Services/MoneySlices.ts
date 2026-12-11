@@ -2,9 +2,14 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getData, postData } from '../../../services/httpServices';
 import { MONEY_API_URLS } from './MoneyConstants';
 import {
+  AddExpensePayload,
+  AddExpenseResponseData,
   ChargeWaiverReasonsData,
   DuesByFlatResponseData,
+  ExpenseCategoryItem,
+  ExpenseSummaryResponseData,
   FetchDuesByFlatParams,
+  FetchExpenseSummaryParams,
   FetchFlatLedgerParams,
   FinancialAdjustmentPayload,
   FinancialOverviewData,
@@ -33,6 +38,14 @@ const initialState: MoneyState = {
   chargeWaiverReasonsError: null,
   creatingAdjustment: false,
   createAdjustmentError: null,
+  addingExpense: false,
+  addExpenseError: null,
+  expenseCategories: [],
+  expenseCategoriesLoading: false,
+  expenseCategoriesError: null,
+  expenseSummary: null,
+  expenseSummaryLoading: false,
+  expenseSummaryError: null,
 };
 
 export const fetchFinancialOverview = createAsyncThunk(
@@ -94,9 +107,7 @@ export const fetchDuesByFlat = createAsyncThunk(
       }
       return (result?.data ?? result) as DuesByFlatResponseData;
     } catch (error: any) {
-      return rejectWithValue(
-        error?.message || 'Failed to fetch dues by flat',
-      );
+      return rejectWithValue(error?.message || 'Failed to fetch dues by flat');
     }
   },
 );
@@ -124,9 +135,7 @@ export const fetchFlatLedger = createAsyncThunk(
       }
       return (result?.data ?? result) as FlatLedgerResponseData;
     } catch (error: any) {
-      return rejectWithValue(
-        error?.message || 'Failed to fetch flat ledger',
-      );
+      return rejectWithValue(error?.message || 'Failed to fetch flat ledger');
     }
   },
 );
@@ -145,9 +154,7 @@ export const recordPayment = createAsyncThunk(
         return rejectWithValue(result);
       }
       if (result?.status === false || result?.success === false) {
-        return rejectWithValue(
-          result?.message || 'Failed to record payment',
-        );
+        return rejectWithValue(result?.message || 'Failed to record payment');
       }
       return result?.data ?? result;
     } catch (error: any) {
@@ -205,6 +212,106 @@ export const createFinancialAdjustment = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(
         error?.message || 'Failed to create financial adjustment',
+      );
+    }
+  },
+);
+
+export const addExpense = createAsyncThunk(
+  'money/addExpense',
+  async (payload: AddExpensePayload, { rejectWithValue }) => {
+    try {
+      const body = new FormData();
+      body.append('categoryId', String(payload.categoryId));
+      body.append('title', payload.title);
+      body.append('paymentMode', payload.paymentMode);
+      body.append('vendorName', payload.vendorName);
+      body.append('amount', String(payload.amount));
+      body.append('expenseDate', payload.expenseDate);
+      body.append('description', payload.description);
+      body.append('status', payload.status ?? 'pending');
+
+      if (payload.invoice?.uri) {
+        body.append('invoice', {
+          uri: payload.invoice.uri,
+          type: payload.invoice.type || 'image/jpeg',
+          name: payload.invoice.name || 'invoice.jpg',
+        } as any);
+      }
+
+      const result: any = await postData({
+        url: MONEY_API_URLS.ADD_EXPENSE,
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(result?.message || 'Failed to add expense');
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to add expense');
+    }
+  },
+);
+
+export const fetchExpenseCategories = createAsyncThunk(
+  'money/fetchExpenseCategories',
+  async (_, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: MONEY_API_URLS.EXPENSE_CATEGORIES,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch expense categories',
+        );
+      }
+      const data = result?.data ?? result;
+      return (
+        Array.isArray(data) ? data : data?.categories ?? []
+      ) as ExpenseCategoryItem[];
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch expense categories',
+      );
+    }
+  },
+);
+
+export const fetchExpenseSummary = createAsyncThunk(
+  'money/fetchExpenseSummary',
+  async (params: FetchExpenseSummaryParams, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: MONEY_API_URLS.EXPENSE_SUMMARY,
+        params: {
+          month: params.month,
+          year: params.year,
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch expense summary',
+        );
+      }
+      return (result?.data ?? result) as ExpenseSummaryResponseData;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch expense summary',
       );
     }
   },
@@ -328,8 +435,45 @@ const moneySlice = createSlice({
       .addCase(createFinancialAdjustment.rejected, (state, action) => {
         state.creatingAdjustment = false;
         state.createAdjustmentError =
-          (action.payload as string) ||
-          'Failed to create financial adjustment';
+          (action.payload as string) || 'Failed to create financial adjustment';
+      })
+      .addCase(addExpense.pending, state => {
+        state.addingExpense = true;
+        state.addExpenseError = null;
+      })
+      .addCase(addExpense.fulfilled, state => {
+        state.addingExpense = false;
+      })
+      .addCase(addExpense.rejected, (state, action) => {
+        state.addingExpense = false;
+        state.addExpenseError =
+          (action.payload as string) || 'Failed to add expense';
+      })
+      .addCase(fetchExpenseCategories.pending, state => {
+        state.expenseCategoriesLoading = true;
+        state.expenseCategoriesError = null;
+      })
+      .addCase(fetchExpenseCategories.fulfilled, (state, action) => {
+        state.expenseCategoriesLoading = false;
+        state.expenseCategories = action.payload;
+      })
+      .addCase(fetchExpenseCategories.rejected, (state, action) => {
+        state.expenseCategoriesLoading = false;
+        state.expenseCategoriesError =
+          (action.payload as string) || 'Failed to fetch expense categories';
+      })
+      .addCase(fetchExpenseSummary.pending, state => {
+        state.expenseSummaryLoading = true;
+        state.expenseSummaryError = null;
+      })
+      .addCase(fetchExpenseSummary.fulfilled, (state, action) => {
+        state.expenseSummaryLoading = false;
+        state.expenseSummary = action.payload;
+      })
+      .addCase(fetchExpenseSummary.rejected, (state, action) => {
+        state.expenseSummaryLoading = false;
+        state.expenseSummaryError =
+          (action.payload as string) || 'Failed to fetch expense summary';
       });
   },
 });

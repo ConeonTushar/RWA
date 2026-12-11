@@ -144,6 +144,29 @@ export interface ChargeWaiverReasonsData {
   chargeReasons: ChargeWaiverReasonItem[];
   waiverReasons: ChargeWaiverReasonItem[];
 }
+export interface ExpenseAttachment {
+  id: number;
+  expenseId: number;
+  fileUrl: string;
+  fileName: string;
+  fileType: string;
+}
+
+export interface AddExpenseResponseData {
+  id: number;
+  societyId: number;
+  categoryId: number;
+  categoryName: string;
+  expenseNo: string;
+  title: string;
+  vendorName: string;
+  amount: number;
+  expenseDate: string;
+  description: string;
+  status: string;
+  createdBy: number;
+  attachments: ExpenseAttachment[];
+}
 
 export interface FinancialAdjustmentPayload {
   flatId: number;
@@ -151,6 +174,61 @@ export interface FinancialAdjustmentPayload {
   reason: string;
   amount: number;
   note: string;
+}
+
+export interface ExpenseInvoiceFile {
+  uri: string;
+  type?: string;
+  name?: string;
+}
+
+export interface ExpenseCategoryItem {
+  id: number | string;
+  name: string;
+}
+
+export interface ExpenseSummaryReportingPeriod {
+  month: number;
+  year: number;
+  label: string;
+}
+
+export interface ExpenseSummaryTotals {
+  thisMonth: number;
+  pending: number;
+}
+
+export interface ExpenseSummaryItem {
+  id: number;
+  title: string;
+  categoryName: string;
+  expenseDate: string;
+  expenseDateLabel: string;
+  status: string;
+  amount: number;
+}
+
+export interface ExpenseSummaryResponseData {
+  reportingPeriod: ExpenseSummaryReportingPeriod;
+  summary: ExpenseSummaryTotals;
+  expenses: ExpenseSummaryItem[];
+}
+
+export interface FetchExpenseSummaryParams {
+  month: number;
+  year: number;
+}
+
+export interface AddExpensePayload {
+  categoryId: string | number;
+  title: string;
+  paymentMode: string;
+  vendorName: string;
+  amount: number | string;
+  expenseDate: string;
+  description: string;
+  status?: string;
+  invoice?: ExpenseInvoiceFile | null;
 }
 
 export interface MoneyState {
@@ -173,4 +251,12 @@ export interface MoneyState {
   chargeWaiverReasonsError: string | null;
   creatingAdjustment: boolean;
   createAdjustmentError: string | null;
+  addingExpense: boolean;
+  addExpenseError: string | null;
+  expenseCategories: ExpenseCategoryItem[];
+  expenseCategoriesLoading: boolean;
+  expenseCategoriesError: string | null;
+  expenseSummary: ExpenseSummaryResponseData | null;
+  expenseSummaryLoading: boolean;
+  expenseSummaryError: string | null;
 }

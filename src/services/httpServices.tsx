@@ -111,8 +111,42 @@ export const postData = async ({
     const finalUrl = buildUrl(URL, url);
     console.log('POST URL -->', finalUrl, body);
 
+    const headers = await buildHeaders(customHeaders, allowCallWithoutToken);
+
+    if (body instanceof FormData) {
+      const formHeaders: Record<string, string> = {};
+      Object.entries(headers).forEach(([key, value]) => {
+        if (
+          key.toLowerCase() !== 'content-type' &&
+          value !== undefined &&
+          value !== null
+        ) {
+          formHeaders[key] = String(value);
+        }
+      });
+
+      const response = await fetch(finalUrl, {
+        method: 'POST',
+        headers: formHeaders,
+        body,
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (response.status === 403 || data?.statusCode === 403) {
+          await AsyncStorage.clear();
+          showToast({
+            type: 'info',
+            title: 'Session expired. Please login again.',
+          });
+        }
+        return data?.message || `Request failed with status ${response.status}`;
+      }
+      return data;
+    }
+
     const response = await axios.post(finalUrl, body, {
-      headers: await buildHeaders(customHeaders, allowCallWithoutToken),
+      headers,
     });
 
     return response.data;

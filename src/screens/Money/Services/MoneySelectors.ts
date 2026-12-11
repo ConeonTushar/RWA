@@ -50,3 +50,27 @@ export const selectCreatingAdjustment = (state: RootState) =>
 
 export const selectCreateAdjustmentError = (state: RootState) =>
   state.money.createAdjustmentError;
+
+export const selectAddingExpense = (state: RootState) =>
+  state.money.addingExpense;
+
+export const selectAddExpenseError = (state: RootState) =>
+  state.money.addExpenseError;
+
+export const selectExpenseCategories = (state: RootState) =>
+  state.money.expenseCategories;
+
+export const selectExpenseCategoriesLoading = (state: RootState) =>
+  state.money.expenseCategoriesLoading;
+
+export const selectExpenseCategoriesError = (state: RootState) =>
+  state.money.expenseCategoriesError;
+
+export const selectExpenseSummary = (state: RootState) =>
+  state.money.expenseSummary;
+
+export const selectExpenseSummaryLoading = (state: RootState) =>
+  state.money.expenseSummaryLoading;
+
+export const selectExpenseSummaryError = (state: RootState) =>
+  state.money.expenseSummaryError;

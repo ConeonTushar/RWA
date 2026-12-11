@@ -176,7 +176,8 @@ const MoneyScreen = () => {
       ) {
         navigation.navigate(ADD_CHARGE_OR_WAIVER_SCREEN);
       } else if (actionId === 5 || normalized.includes('report')) {
-        navigation.navigate(REPORTS_SUMMARY_SCREEN);
+        navigation.navigate(EXPENSE_SUMMARY_SCREEN);
+        // navigation.navigate(REPORTS_SUMMARY_SCREEN);
       }
     },
     [navigation],
@@ -208,9 +209,7 @@ const MoneyScreen = () => {
         <MoneyHeader
           hasUnreadNotification
           onSearchPress={() => navigation.navigate(DUES_BY_FLAT_SCREEN)}
-          onNotificationPress={() =>
-            navigation.navigate(NOTIFICATIONS_SCREEN)
-          }
+          onNotificationPress={() => navigation.navigate(NOTIFICATIONS_SCREEN)}
         />
 
         <ReportingPeriodCard
@@ -226,7 +225,7 @@ const MoneyScreen = () => {
         ) : (
           <MoneyStatsGrid
             stats={stats}
-            onPressStat={(item) => {
+            onPressStat={item => {
               if (item.id === 'pending' || item.id === 'overdue') {
                 navigation.navigate(DUES_BY_FLAT_SCREEN);
               } else if (item.id === 'expenses') {
@@ -237,9 +236,7 @@ const MoneyScreen = () => {
           />
         )}
 
-        {Boolean(error) && (
-          <Text style={styles.errorText}>{error}</Text>
-        )}
+        {Boolean(error) && <Text style={styles.errorText}>{error}</Text>}
 
         <MoneyQuickActions
           actions={quickActions}
@@ -278,7 +275,7 @@ const MoneyScreen = () => {
             <View style={styles.yearSelectorRow}>
               <TouchableOpacity
                 activeOpacity={0.7}
-                onPress={() => setPickerYear((prev) => prev - 1)}
+                onPress={() => setPickerYear(prev => prev - 1)}
                 style={styles.yearArrowButton}
               >
                 <VectorIcon
@@ -291,7 +288,7 @@ const MoneyScreen = () => {
               <Text style={styles.yearText}>{pickerYear}</Text>
               <TouchableOpacity
                 activeOpacity={0.7}
-                onPress={() => setPickerYear((prev) => prev + 1)}
+                onPress={() => setPickerYear(prev => prev + 1)}
                 style={styles.yearArrowButton}
               >
                 <VectorIcon

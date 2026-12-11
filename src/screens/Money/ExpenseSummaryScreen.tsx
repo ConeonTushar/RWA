@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Modal,
+  RefreshControl,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -10,9 +12,11 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import moment from 'moment';
 import {
   ExpenseRecordCard,
   ExpenseRecordItem,
+  ExpenseStatus,
   MoneyDetailHeader,
   MoneyStatItem,
   MoneyStatsGrid,
@@ -20,52 +24,118 @@ import {
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
 import { EXPENSE_APPROVAL_SCREEN } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { hp, wp } from '../../utils/helper';
+import { formatCurrency, hp, wp } from '../../utils/helper';
+import {
+  selectExpenseSummary,
+  selectExpenseSummaryError,
+  selectExpenseSummaryLoading,
+} from './Services/MoneySelectors';
+import { fetchExpenseSummary } from './Services/MoneySlices';
 
-const REPORTING_PERIODS = [
-  'November 2026',
-  'October 2026',
-  'September 2026',
-  'August 2026',
-];
+interface ReportingPeriodOption {
+  month: number;
+  year: number;
+  label: string;
+}
 
-const EXPENSE_STATS: MoneyStatItem[] = [
-  { id: 'this_month', label: 'This month', value: '1.28L' },
-  { id: 'pending', label: 'Pending', value: '32K' },
-];
+const formatCompactAmount = (amount: number): string => {
+  if (amount >= 10000000) {
+    const cr = amount / 10000000;
+    return `${Number.isInteger(cr) ? cr : Number(cr.toFixed(2))}Cr`;
+  }
+  if (amount >= 100000) {
+    const lakhs = amount / 100000;
+    return `${Number.isInteger(lakhs) ? lakhs : Number(lakhs.toFixed(2))}L`;
+  }
+  if (amount >= 1000) {
+    const thousands = amount / 1000;
+    return `${
+      Number.isInteger(thousands) ? thousands : Number(thousands.toFixed(1))
+    }K`;
+  }
+  return formatCurrency(amount);
+};
 
-const MOCK_EXPENSES: ExpenseRecordItem[] = [
-  {
-    id: 'exp-1',
-    title: 'Lift motor repair',
-    category: 'Lift and AMC',
-    billDate: '18 Nov 2026',
-    amount: '₹18,000',
-    status: 'Pending',
-    paidTo: 'ABC Lift Services',
-    paymentMode: 'Bank transfer',
-    submittedBy: 'Treasurer',
-    invoiceName: 'Lift repair invoice.pdf',
-  },
-  {
-    id: 'exp-2',
-    title: 'Lift motor repair',
-    category: 'Lift and AMC',
-    billDate: '18 Nov 2026',
-    amount: '₹18,000',
-    status: 'Pending',
-    paidTo: 'ABC Lift Services',
-    paymentMode: 'Bank transfer',
-    submittedBy: 'Treasurer',
-    invoiceName: 'Lift repair invoice.pdf',
-  },
-];
+const normalizeExpenseStatus = (status?: string): ExpenseStatus => {
+  const normalized = (status || '').toLowerCase().trim();
+  if (normalized === 'approved') return 'Approved';
+  if (normalized === 'rejected') return 'Rejected';
+  return 'Pending';
+};
 
 const ExpenseSummaryScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
-  const [selectedPeriod, setSelectedPeriod] = useState('November 2026');
+  const dispatch = useAppDispatch();
+
+  const expenseSummary = useAppSelector(selectExpenseSummary);
+  const loading = useAppSelector(selectExpenseSummaryLoading);
+  const error = useAppSelector(selectExpenseSummaryError);
+
+  const periodOptions: ReportingPeriodOption[] = useMemo(() => {
+    return Array.from({ length: 12 }, (_, index) => {
+      const date = moment().subtract(index, 'months');
+      return {
+        month: date.month() + 1,
+        year: date.year(),
+        label: date.format('MMMM YYYY'),
+      };
+    });
+  }, []);
+
+  const [selectedPeriod, setSelectedPeriod] = useState<ReportingPeriodOption>(
+    periodOptions[0],
+  );
   const [periodModalVisible, setPeriodModalVisible] = useState(false);
+
+  const loadSummary = useCallback(() => {
+    dispatch(
+      fetchExpenseSummary({
+        month: selectedPeriod.month,
+        year: selectedPeriod.year,
+      }),
+    );
+  }, [dispatch, selectedPeriod.month, selectedPeriod.year]);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
+  const stats: MoneyStatItem[] = useMemo(
+    () => [
+      {
+        id: 'this_month',
+        label: 'This month',
+        value: formatCompactAmount(expenseSummary?.summary?.thisMonth ?? 0),
+      },
+      {
+        id: 'pending',
+        label: 'Pending',
+        value: formatCompactAmount(expenseSummary?.summary?.pending ?? 0),
+      },
+    ],
+    [expenseSummary?.summary?.pending, expenseSummary?.summary?.thisMonth],
+  );
+
+  const expenseRecords: ExpenseRecordItem[] = useMemo(() => {
+    if (!expenseSummary?.expenses) return [];
+    return expenseSummary.expenses.map(item => ({
+      id: String(item.id),
+      title: item.title,
+      category: item.categoryName,
+      billDate:
+        item.expenseDateLabel || moment(item.expenseDate).format('DD MMM YYYY'),
+      amount: formatCurrency(item.amount),
+      status: normalizeExpenseStatus(item.status),
+      paidTo: '',
+      paymentMode: '',
+      submittedBy: '',
+    }));
+  }, [expenseSummary?.expenses]);
+
+  const displayPeriodLabel =
+    expenseSummary?.reportingPeriod?.label || selectedPeriod.label;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -79,27 +149,45 @@ const ExpenseSummaryScreen = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading && Boolean(expenseSummary)}
+            onRefresh={loadSummary}
+          />
+        }
       >
         <ReportingPeriodCard
-          selectedPeriod={selectedPeriod}
+          selectedPeriod={displayPeriodLabel}
           onPress={() => setPeriodModalVisible(true)}
           containerStyle={styles.periodSpacing}
         />
 
-        <MoneyStatsGrid stats={EXPENSE_STATS} containerStyle={styles.statsSpacing} />
+        <MoneyStatsGrid stats={stats} containerStyle={styles.statsSpacing} />
 
         <Text style={styles.sectionTitle}>EXPENSE RECORDS</Text>
 
-        {MOCK_EXPENSES.map((item, index) => (
-          <ExpenseRecordCard
-            key={item.id}
-            item={item}
-            showDivider={index < MOCK_EXPENSES.length - 1}
-            onPress={() =>
-              navigation.navigate(EXPENSE_APPROVAL_SCREEN, { expense: item })
-            }
-          />
-        ))}
+        {Boolean(error) && <Text style={styles.errorText}>{error}</Text>}
+
+        {loading && !expenseSummary ? (
+          <View style={styles.loaderContainer}>
+            <ActivityIndicator size="small" color={COLORS.greenPrimary} />
+          </View>
+        ) : expenseRecords.length > 0 ? (
+          expenseRecords.map((item, index) => (
+            <ExpenseRecordCard
+              key={item.id}
+              item={item}
+              showDivider={index < expenseRecords.length - 1}
+              onPress={() =>
+                navigation.navigate(EXPENSE_APPROVAL_SCREEN, { expense: item })
+              }
+            />
+          ))
+        ) : (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText}>No expense records found.</Text>
+          </View>
+        )}
       </ScrollView>
 
       <Modal
@@ -115,32 +203,39 @@ const ExpenseSummaryScreen = () => {
         >
           <View style={styles.modalSheet}>
             <Text style={styles.modalTitle}>Select reporting period</Text>
-            {REPORTING_PERIODS.map((period) => {
-              const isSelected = period === selectedPeriod;
-              return (
-                <TouchableOpacity
-                  key={period}
-                  activeOpacity={0.75}
-                  onPress={() => {
-                    setSelectedPeriod(period);
-                    setPeriodModalVisible(false);
-                  }}
-                  style={[
-                    styles.periodOption,
-                    isSelected && styles.periodOptionSelected,
-                  ]}
-                >
-                  <Text
+            <ScrollView
+              style={styles.modalScroll}
+              showsVerticalScrollIndicator={false}
+            >
+              {periodOptions.map(period => {
+                const isSelected =
+                  period.month === selectedPeriod.month &&
+                  period.year === selectedPeriod.year;
+                return (
+                  <TouchableOpacity
+                    key={period.label}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      setSelectedPeriod(period);
+                      setPeriodModalVisible(false);
+                    }}
                     style={[
-                      styles.periodOptionText,
-                      isSelected && styles.periodOptionTextSelected,
+                      styles.periodOption,
+                      isSelected && styles.periodOptionSelected,
                     ]}
                   >
-                    {period}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+                    <Text
+                      style={[
+                        styles.periodOptionText,
+                        isSelected && styles.periodOptionTextSelected,
+                      ]}
+                    >
+                      {period.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -177,6 +272,25 @@ const styles = StyleSheet.create({
     marginTop: hp(2.8),
     marginBottom: hp(0.6),
   },
+  loaderContainer: {
+    paddingVertical: hp(4),
+    alignItems: 'center',
+  },
+  emptyState: {
+    paddingVertical: hp(4),
+    alignItems: 'center',
+  },
+  emptyText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.textSecondary,
+  },
+  errorText: {
+    marginTop: hp(0.6),
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.red,
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.35)',
@@ -187,6 +301,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderRadius: wp(4),
     padding: wp(5),
+    maxHeight: hp(60),
+  },
+  modalScroll: {
+    flexGrow: 0,
   },
   modalTitle: {
     fontFamily: FONTS.SEMI_OUTFIT,

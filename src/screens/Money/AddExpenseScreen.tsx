@@ -1,20 +1,27 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
+  Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
+import moment from 'moment';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FloatingLabelInput } from '../../components/complaints';
 import {
   CustomDropdown,
-  DropdownItem,
   SubmitButton,
   VectorIcon,
 } from '../../components/elements';
@@ -25,39 +32,52 @@ import {
   SelectableOptionGrid,
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
-import { COLORS } from '../../utils/font';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
-
-const EXPENSE_CATEGORIES: DropdownItem[] = [
-  { id: 'lift_amc', name: 'Lift and AMC' },
-  { id: 'security', name: 'Security' },
-  { id: 'housekeeping', name: 'Housekeeping' },
-  { id: 'electricity', name: 'Electricity' },
-  { id: 'repairs', name: 'Repairs & Maintenance' },
-  { id: 'other', name: 'Other' },
-];
+import {
+  selectAddingExpense,
+  selectExpenseCategories,
+  selectExpenseCategoriesError,
+  selectExpenseCategoriesLoading,
+} from './Services/MoneySelectors';
+import { addExpense, fetchExpenseCategories } from './Services/MoneySlices';
 
 const PAYMENT_MODES: SelectableGridOption[] = [
   { id: 'cash', label: 'Cash' },
   { id: 'cheque', label: 'Cheque' },
   { id: 'upi', label: 'UPI to society account' },
-  { id: 'bank_transfer', label: 'Bank transfer' },
+  { id: 'bank', label: 'Bank transfer' },
 ];
 
 const AddExpenseScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
+  const addingExpense = useAppSelector(selectAddingExpense);
+  const expenseCategories = useAppSelector(selectExpenseCategories);
+  const categoriesLoading = useAppSelector(selectExpenseCategoriesLoading);
+  const categoriesError = useAppSelector(selectExpenseCategoriesError);
+
+  useEffect(() => {
+    dispatch(fetchExpenseCategories());
+  }, [dispatch]);
 
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<string | number | null>(null);
   const [amount, setAmount] = useState('');
   const [paidTo, setPaidTo] = useState('');
-  const [billDate, setBillDate] = useState('');
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [invoiceImage, setInvoiceImage] = useState<PickedImage | null>(null);
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [paymentMode, setPaymentMode] = useState<string>('cash');
   const [note, setNote] = useState('');
+
+  const billDate = selectedDate
+    ? moment(selectedDate).format('DD / MM / YYYY')
+    : '';
 
   const invoiceFileName =
     invoiceImage?.name || (invoiceImage?.uri ? 'Invoice attached' : undefined);
@@ -66,20 +86,75 @@ const AddExpenseScreen = () => {
     setImagePickerVisible(true);
   };
 
-  const handleSubmit = () => {
-    if (!title.trim() || !amount.trim() || !paidTo.trim()) {
-      Alert.alert(
-        'Missing details',
-        'Please fill in the expense title, amount, and payee.',
-      );
+  const handleDateChange = (event: DateTimePickerEvent, pickedDate?: Date) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+      if (event.type !== 'dismissed' && pickedDate) {
+        setSelectedDate(pickedDate);
+      }
       return;
     }
 
-    Alert.alert(
-      'Submitted for approval',
-      `Expense "${title}" (₹${amount}) has been submitted for approval.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }],
-    );
+    if (pickedDate) {
+      setSelectedDate(pickedDate);
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (addingExpense) return;
+
+    if (!title.trim()) {
+      Alert.alert('Missing title', 'Please enter what the expense is for.');
+      return;
+    }
+
+    if (!category) {
+      Alert.alert('Missing category', 'Please select an expense category.');
+      return;
+    }
+
+    const numericAmount = Number(amount.replace(/,/g, '').trim());
+    if (!amount.trim() || Number.isNaN(numericAmount) || numericAmount <= 0) {
+      Alert.alert('Invalid amount', 'Please enter a valid amount.');
+      return;
+    }
+
+    if (!paidTo.trim()) {
+      Alert.alert('Missing payee', 'Please enter who the payment was made to.');
+      return;
+    }
+
+    if (!selectedDate) {
+      Alert.alert('Missing bill date', 'Please select the bill date.');
+      return;
+    }
+
+    try {
+      await dispatch(
+        addExpense({
+          categoryId: category,
+          title: title.trim(),
+          vendorName: paidTo.trim(),
+          amount: numericAmount,
+          paymentMode: paymentMode,
+          expenseDate: moment(selectedDate).format('YYYY-MM-DD'),
+          description: note.trim(),
+          status: 'pending',
+          invoice: invoiceImage,
+        }),
+      ).unwrap();
+
+      Alert.alert(
+        'Submitted for approval',
+        `Expense "${title.trim()}" (₹${amount}) has been submitted for approval.`,
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error: any) {
+      Alert.alert(
+        'Failed to submit expense',
+        typeof error === 'string' ? error : 'Please try again.',
+      );
+    }
   };
 
   return (
@@ -112,10 +187,13 @@ const AddExpenseScreen = () => {
           <CustomDropdown
             label="Category"
             required
-            data={EXPENSE_CATEGORIES}
+            data={expenseCategories}
             value={category}
             onChange={setCategory}
-            placeholder="Select category"
+            placeholder={
+              categoriesLoading ? 'Loading categories...' : 'Select category'
+            }
+            error={categoriesError ?? undefined}
             containerStyle={styles.dropdownSpacing}
             rightIcon={
               <VectorIcon
@@ -153,21 +231,70 @@ const AddExpenseScreen = () => {
             containerStyle={styles.fieldSpacing}
           />
 
-          <FloatingLabelInput
-            label="Bill date *"
-            value={billDate}
-            onChangeText={setBillDate}
-            placeholder="DD / MM / YYYY"
-            rightIcon={
-              <VectorIcon
-                type="Feather"
-                name="calendar"
-                size={wp(4.6)}
-                color={COLORS.darkText}
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setShowDatePicker(true)}
+          >
+            <View pointerEvents="none">
+              <FloatingLabelInput
+                label="Bill date *"
+                value={billDate}
+                onChangeText={() => {}}
+                placeholder="DD / MM / YYYY"
+                editable={false}
+                rightIcon={
+                  <VectorIcon
+                    type="Feather"
+                    name="calendar"
+                    size={wp(4.6)}
+                    color={COLORS.darkText}
+                  />
+                }
+                containerStyle={styles.fieldSpacing}
               />
-            }
-            containerStyle={styles.fieldSpacing}
-          />
+            </View>
+          </TouchableOpacity>
+
+          <Modal
+            visible={showDatePicker && Platform.OS === 'ios'}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setShowDatePicker(false)}
+          >
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setShowDatePicker(false)}
+            >
+              <Pressable style={styles.iosPickerCard} onPress={() => {}}>
+                <View style={styles.iosPickerHeader}>
+                  <Text style={styles.iosPickerTitle}>Select bill date</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => {
+                      if (!selectedDate) setSelectedDate(new Date());
+                      setShowDatePicker(false);
+                    }}
+                  >
+                    <Text style={styles.iosPickerDone}>Done</Text>
+                  </TouchableOpacity>
+                </View>
+                <DateTimePicker
+                  value={selectedDate ?? new Date()}
+                  mode="date"
+                  display="spinner"
+                  onChange={handleDateChange}
+                />
+              </Pressable>
+            </Pressable>
+          </Modal>
+
+          {showDatePicker && Platform.OS === 'android' && (
+            <DateTimePicker
+              value={selectedDate ?? new Date()}
+              mode="date"
+              onChange={handleDateChange}
+            />
+          )}
 
           <InvoiceUploadBox
             fileName={invoiceFileName}
@@ -195,7 +322,11 @@ const AddExpenseScreen = () => {
         </ScrollView>
 
         <View style={[styles.footerContainer]}>
-          <SubmitButton title="Submit for approval" onPress={handleSubmit} />
+          <SubmitButton
+            title="Submit for approval"
+            onPress={handleSubmit}
+            loading={addingExpense}
+          />
         </View>
       </KeyboardAvoidingView>
 
@@ -244,5 +375,37 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(5),
     paddingTop: hp(0.5),
     backgroundColor: COLORS.white,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'center',
+    paddingHorizontal: wp(5),
+  },
+  iosPickerCard: {
+    borderRadius: wp(4),
+    backgroundColor: COLORS.white,
+    paddingBottom: hp(1.5),
+    overflow: 'hidden',
+  },
+  iosPickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1.2),
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.cardBorder,
+    backgroundColor: COLORS.white,
+  },
+  iosPickerTitle: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  iosPickerDone: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.greenPrimary,
   },
 });
