@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -40,20 +41,44 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({
   cameraOptions,
   galleryOptions,
 }) => {
-  const handleCameraPress = async () => {
-    onClose();
-    const image = await pickImageFromCamera(cameraOptions);
+  const pendingActionRef = useRef<'camera' | 'gallery' | null>(null);
+
+  const runPickerAction = async (action: 'camera' | 'gallery') => {
+    const image =
+      action === 'camera'
+        ? await pickImageFromCamera(cameraOptions)
+        : await pickImageFromGallery(galleryOptions);
     if (image) {
       onImagePicked(image);
     }
   };
 
-  const handleGalleryPress = async () => {
-    onClose();
-    const image = await pickImageFromGallery(galleryOptions);
-    if (image) {
-      onImagePicked(image);
+  const triggerPicker = (action: 'camera' | 'gallery') => {
+    if (Platform.OS === 'ios') {
+      pendingActionRef.current = action;
+      onClose();
+    } else {
+      onClose();
+      setTimeout(() => {
+        runPickerAction(action);
+      }, 150);
     }
+  };
+
+  const handleModalDismiss = () => {
+    const action = pendingActionRef.current;
+    pendingActionRef.current = null;
+    if (action) {
+      runPickerAction(action);
+    }
+  };
+
+  const handleCameraPress = () => {
+    triggerPicker('camera');
+  };
+
+  const handleGalleryPress = () => {
+    triggerPicker('gallery');
   };
 
   const handleRemovePress = () => {
@@ -68,6 +93,7 @@ const ImagePickerModal: React.FC<ImagePickerModalProps> = ({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}
+      onDismiss={handleModalDismiss}
     >
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>

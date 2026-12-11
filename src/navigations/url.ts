@@ -10,6 +10,7 @@ export const SOCIETY_STRUCTURE_SCREEN = 'SocietyStructureScreen';
 export const SOCIETY_CONTACT_SCREEN = 'SocietyContactScreen';
 export const SOCIETY_DOCUMENTS_SCREEN = 'SocietyDocumentsScreen';
 export const REGISTRATION_STEPS_SCREEN = 'RegistrationStepsScreen';
+export const VERIFICATION_PENDING_SCREEN = 'VerificationPendingScreen';
 
 // Bottom Tab Navigation
 export const MAIN_TAB_NAVIGATOR = 'MainTabNavigator';

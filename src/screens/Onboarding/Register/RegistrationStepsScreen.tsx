@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Platform,
@@ -24,6 +24,7 @@ import {
   LOGIN_SCREEN,
   MAIN_TAB_NAVIGATOR,
   REGISTRATION_STEPS_SCREEN,
+  VERIFICATION_PENDING_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import SubmitButton from '../../../components/elements/SubmitButton';
@@ -102,10 +103,21 @@ const RegistrationStepsScreen = () => {
   const completionPercentage = destination.completionPercentage;
   const allStepsCompleted =
     completedCount === totalSteps || completionPercentage >= 100;
-  const canEnterDashboard =
-    destination.isCompleted && destination.isVerified;
-  const isVerificationPending =
-    allStepsCompleted && !destination.isVerified;
+  const canEnterDashboard = destination.isCompleted && destination.isVerified;
+  const isVerificationPending = allStepsCompleted && !destination.isVerified;
+
+  useEffect(() => {
+    if (isVerificationPending && !route.params?.viewSteps) {
+      navigation.replace(VERIFICATION_PENDING_SCREEN, {
+        societyId: activeSocietyId,
+      });
+    }
+  }, [
+    activeSocietyId,
+    isVerificationPending,
+    navigation,
+    route.params?.viewSteps,
+  ]);
 
   const currentStepItem =
     steps.find(step => step.status === 'current') ??
@@ -121,7 +133,9 @@ const RegistrationStepsScreen = () => {
     }
 
     if (isVerificationPending) {
-      handleRefresh();
+      navigation.navigate(VERIFICATION_PENDING_SCREEN, {
+        societyId: activeSocietyId,
+      });
       return;
     }
 

@@ -11,6 +11,7 @@ import {
   SOCIETY_CONTACT_SCREEN,
   SOCIETY_DOCUMENTS_SCREEN,
   REGISTRATION_STEPS_SCREEN,
+  VERIFICATION_PENDING_SCREEN,
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
@@ -86,7 +87,12 @@ export type SCREENPARAMS = {
   [SOCIETY_STRUCTURE_SCREEN]: { societyId?: number | string } | undefined;
   [SOCIETY_CONTACT_SCREEN]: { societyId?: number | string } | undefined;
   [SOCIETY_DOCUMENTS_SCREEN]: { societyId?: number | string } | undefined;
-  [REGISTRATION_STEPS_SCREEN]: { societyId?: number | string } | undefined;
+  [REGISTRATION_STEPS_SCREEN]:
+    | { societyId?: number | string; viewSteps?: boolean }
+    | undefined;
+  [VERIFICATION_PENDING_SCREEN]:
+    | { societyId?: number | string }
+    | undefined;
   [MAIN_TAB_NAVIGATOR]: undefined;
   [NOTIFICATIONS_SCREEN]: undefined;
   [SOS_MONITOR_SCREEN]: { alertId?: string } | undefined;

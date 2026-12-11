@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import InputBox from '../../../components/elements/InputBox';
 import CustomDropdown, {
   DropdownItem,
@@ -50,6 +51,7 @@ type SocietyStructureNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 const SocietyStructureScreen = () => {
   const navigation = useNavigation<SocietyStructureNavigationProp>();
   const route = useRoute<SocietyStructureRouteProp>();
+  const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
 
   const submitting = useAppSelector(selectSaveDetailsLoading);
@@ -191,10 +193,11 @@ const SocietyStructureScreen = () => {
 
       <KeyboardAvoidingView
         style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? vs(10) : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
         <ScrollView
+          style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -377,14 +380,16 @@ const SocietyStructureScreen = () => {
               )}
             </View>
           </View>
+        </ScrollView>
 
-          {/* Bottom Button */}
+        {/* Bottom Button */}
+        <View style={[styles.footerContainer]}>
           <SubmitButton
             title="Continue"
             loading={submitting}
             onPress={handleContinue}
           />
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
 
       {/* Add Gate Name Modal */}
@@ -442,11 +447,19 @@ const styles = StyleSheet.create({
   keyboardView: {
     flex: 1,
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'space-between',
     paddingHorizontal: wp(6),
     paddingBottom: vs(16),
+  },
+  footerContainer: {
+    paddingHorizontal: wp(6),
+    paddingTop: vs(8),
+    paddingBottom: vs(16),
+    backgroundColor: COLORS.white,
   },
   topSection: {
     width: '100%',

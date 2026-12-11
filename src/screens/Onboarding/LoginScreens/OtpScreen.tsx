@@ -21,6 +21,7 @@ import {
   MAIN_TAB_NAVIGATOR,
   OTP_SCREEN,
   REGISTRATION_STEPS_SCREEN,
+  VERIFICATION_PENDING_SCREEN,
 } from '../../../navigations/url';
 import { resolveOnboardingDestination } from '../Services/onboardingProgressHelper';
 import { SCREENPARAMS } from '../../../navigations/types';
@@ -106,6 +107,16 @@ const OtpScreen = () => {
             navigation.reset({
               index: 0,
               routes: [{ name: MAIN_TAB_NAVIGATOR }],
+            });
+          } else if (isCompleted && !isVerified) {
+            navigation.reset({
+              index: 0,
+              routes: [
+                {
+                  name: VERIFICATION_PENDING_SCREEN,
+                  params: societyId ? { societyId } : undefined,
+                },
+              ],
             });
           } else {
             navigation.reset({

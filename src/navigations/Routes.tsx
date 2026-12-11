@@ -20,6 +20,7 @@ import {
   SOCIETY_CONTACT_SCREEN,
   SOCIETY_DOCUMENTS_SCREEN,
   REGISTRATION_STEPS_SCREEN,
+  VERIFICATION_PENDING_SCREEN,
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
@@ -75,6 +76,7 @@ import SocietyStructureScreen from '../screens/Onboarding/Register/SocietyStruct
 import SocietyContactScreen from '../screens/Onboarding/Register/SocietyContactScreen';
 import SocietyDocumentsScreen from '../screens/Onboarding/Register/SocietyDocumentsScreen';
 import RegistrationStepsScreen from '../screens/Onboarding/Register/RegistrationStepsScreen';
+import VerificationPendingScreen from '../screens/Onboarding/Register/VerificationPendingScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
 import { SosMonitorScreen } from '../screens/SosMonitor';
@@ -158,6 +160,8 @@ const Routes = () => {
             setInitialRoute(
               isCompleted && isVerified
                 ? MAIN_TAB_NAVIGATOR
+                : isCompleted && !isVerified
+                ? VERIFICATION_PENDING_SCREEN
                 : REGISTRATION_STEPS_SCREEN,
             );
           }
@@ -250,6 +254,11 @@ const Routes = () => {
         <Stack.Screen
           name={REGISTRATION_STEPS_SCREEN}
           component={RegistrationStepsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={VERIFICATION_PENDING_SCREEN}
+          component={VerificationPendingScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
