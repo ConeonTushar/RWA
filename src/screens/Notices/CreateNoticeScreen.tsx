@@ -1,84 +1,92 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
-import { Alert } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
 import InputBox from '../../components/elements/InputBox';
 import SubmitButton from '../../components/elements/SubmitButton';
 import {
   NoticeAttachment,
   NoticeAttachmentPicker,
-  NoticeAudienceOption,
   NoticeAudienceSelector,
-  NoticeCategory,
   NoticeCategorySelector,
+  NoticeFilterOption,
   NoticeHeader,
   NoticeItemData,
   ScheduleNoticeModal,
 } from '../../components/notices';
 import { CREATE_NOTICE_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
-
-const CATEGORIES: NoticeCategory[] = [
-  'General',
-  'Maintenance',
-  'Event',
-  'Meeting',
-  'Emergency',
-];
-
-const AUDIENCE_OPTIONS: NoticeAudienceOption[] = [
-  'All residents',
-  'Owners',
-  'Tenants',
-  'Specific towers',
-  'Guards',
-  'Vendors',
-];
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  selectNoticeAudienceOptions,
+  selectNoticeCategories,
+  selectNoticeMenuLoading,
+  selectNoticePublishOptions,
+  selectNoticeSubmitLoading,
+} from './Services/NoticesSelectors';
+import {
+  fetchNoticeMenuData,
+  publishNotice,
+  scheduleNotice,
+} from './Services/NoticesSlices';
 
 const CreateNoticeScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof CREATE_NOTICE_SCREEN>>();
+  const dispatch = useAppDispatch();
+
+  const categories = useAppSelector(selectNoticeCategories);
+  const audienceOptions = useAppSelector(selectNoticeAudienceOptions);
+  const publishOptions = useAppSelector(selectNoticePublishOptions);
+  const menuLoading = useAppSelector(selectNoticeMenuLoading);
+  const submitLoading = useAppSelector(selectNoticeSubmitLoading);
 
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
   const [selectedCategory, setSelectedCategory] =
-    useState<NoticeCategory | null>(null);
+    useState<NoticeFilterOption | null>(null);
   const [selectedAudiences, setSelectedAudiences] = useState<
-    NoticeAudienceOption[]
-  >(['All residents']);
+    NoticeFilterOption[]
+  >([]);
   const [attachments, setAttachments] = useState<NoticeAttachment[]>([]);
+  const [isAttachmentPickerVisible, setIsAttachmentPickerVisible] =
+    useState(false);
   const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false);
 
-  const handleToggleAudience = (option: NoticeAudienceOption) => {
-    setSelectedAudiences(prev => {
-      if (prev.includes(option)) {
-        return prev.filter(item => item !== option);
-      }
-      if (option === 'All residents') {
-        return ['All residents'];
-      }
-      return [...prev.filter(item => item !== 'All residents'), option];
-    });
+  useEffect(() => {
+    dispatch(fetchNoticeMenuData());
+  }, [dispatch]);
+
+  const handleToggleAudience = (option: NoticeFilterOption) => {
+    setSelectedAudiences(prev =>
+      prev.some(item => item.id === option.id)
+        ? prev.filter(item => item.id !== option.id)
+        : [...prev, option],
+    );
   };
 
-  const handleAddAttachment = () => {
-    const nextIndex = attachments.length + 1;
-    setAttachments(prev => [
-      ...prev,
+  const handlePickedAttachment = (picked: PickedImage) => {
+    const fileName =
+      picked.name || `Notice_Attachment_${attachments.length + 1}.jpg`;
+    setAttachments([
       {
-        id: `att-${Date.now()}-${nextIndex}`,
-        name: `Notice_Attachment_${nextIndex}.pdf`,
-        sizeLabel: '1.4 MB',
+        id: `att-${Date.now()}`,
+        name: fileName,
+        sizeLabel: 'Attached',
+        uri: picked.uri,
+        type: picked.type || 'image/jpeg',
       },
     ]);
   };
@@ -110,27 +118,66 @@ const CreateNoticeScreen: React.FC = () => {
   const buildNoticePayload = (
     status: 'published' | 'scheduled',
     dateLabel: string,
+    noticeId?: number,
   ): NoticeItemData => ({
-    id: `notice-${Date.now()}`,
+    id: noticeId ? String(noticeId) : `notice-${Date.now()}`,
     title: title.trim(),
     message: message.trim(),
-    category: selectedCategory ?? 'General',
-    audience: selectedAudiences.join(', '),
+    category: selectedCategory?.name ?? categories[0]?.name ?? '',
+    audience: selectedAudiences.map(item => item.name).join(', '),
     dateLabel,
     readsCount: 0,
     status,
     attachments,
   });
 
-  const handlePublishNow = () => {
-    if (!validateForm()) {
+  const getFirstAttachmentPayload = () => {
+    const first = attachments[0];
+    if (!first?.uri) {
+      return null;
+    }
+    return {
+      uri: first.uri,
+      name: first.name,
+      type: first.type || 'application/octet-stream',
+    };
+  };
+
+  const handlePublishNow = async () => {
+    if (!validateForm() || !selectedCategory) {
       return;
     }
-    const newNotice = buildNoticePayload('published', 'Just now');
-    route.params?.onCreateNotice?.(newNotice);
-    Alert.alert('Notice published', 'Your notice has been published.', [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
+
+    try {
+      const response = await dispatch(
+        publishNotice({
+          title: title.trim(),
+          message: message.trim(),
+          categoryId: selectedCategory.id,
+          audience: selectedAudiences.map(item => item.value),
+          attachment: getFirstAttachmentPayload(),
+        }),
+      ).unwrap();
+
+      const newNotice = buildNoticePayload(
+        'published',
+        'Just now',
+        response?.data?.noticeId,
+      );
+      route.params?.onCreateNotice?.(newNotice);
+      Alert.alert(
+        'Notice published',
+        response?.message || 'Your notice has been published.',
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error: any) {
+      Alert.alert(
+        'Publish failed',
+        typeof error === 'string'
+          ? error
+          : error?.message || 'Unable to publish notice.',
+      );
+    }
   };
 
   const handleOpenSchedule = () => {
@@ -140,18 +187,46 @@ const CreateNoticeScreen: React.FC = () => {
     setIsScheduleModalVisible(true);
   };
 
-  const handleConfirmSchedule = (publishDate: string, publishTime: string) => {
-    setIsScheduleModalVisible(false);
-    const newNotice = buildNoticePayload(
-      'scheduled',
-      `${publishDate} · ${publishTime}`,
-    );
-    route.params?.onCreateNotice?.(newNotice);
-    Alert.alert(
-      'Notice scheduled',
-      `Scheduled for ${publishDate} at ${publishTime}.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }],
-    );
+  const handleConfirmSchedule = async (
+    scheduledAt: string,
+    displayLabel: string,
+  ) => {
+    if (!selectedCategory) {
+      return;
+    }
+
+    try {
+      const response = await dispatch(
+        scheduleNotice({
+          title: title.trim(),
+          message: message.trim(),
+          categoryId: selectedCategory.id,
+          audience: selectedAudiences.map(item => item.value),
+          scheduledAt,
+          attachment: getFirstAttachmentPayload(),
+        }),
+      ).unwrap();
+
+      setIsScheduleModalVisible(false);
+      const newNotice = buildNoticePayload(
+        'scheduled',
+        displayLabel,
+        response?.data?.noticeId,
+      );
+      route.params?.onCreateNotice?.(newNotice);
+      Alert.alert(
+        'Notice scheduled',
+        response?.message || `Scheduled for ${displayLabel}.`,
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error: any) {
+      Alert.alert(
+        'Schedule failed',
+        typeof error === 'string'
+          ? error
+          : error?.message || 'Unable to schedule notice.',
+      );
+    }
   };
 
   return (
@@ -191,46 +266,65 @@ const CreateNoticeScreen: React.FC = () => {
           containerStyle={styles.fieldSpacing}
         />
 
-        <NoticeCategorySelector
-          categories={CATEGORIES}
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-          containerStyle={styles.sectionSpacing}
-        />
+        {menuLoading ? (
+          <View style={styles.loaderContainer}>
+            <ActivityIndicator size="small" color={COLORS.darkBtn} />
+          </View>
+        ) : (
+          <>
+            <NoticeCategorySelector
+              categories={categories}
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              containerStyle={styles.sectionSpacing}
+            />
 
-        <NoticeAudienceSelector
-          options={AUDIENCE_OPTIONS}
-          selectedAudiences={selectedAudiences}
-          onToggleAudience={handleToggleAudience}
-          containerStyle={styles.sectionSpacing}
-        />
+            <NoticeAudienceSelector
+              options={audienceOptions}
+              selectedAudiences={selectedAudiences}
+              onToggleAudience={handleToggleAudience}
+              containerStyle={styles.sectionSpacing}
+            />
+          </>
+        )}
 
         <NoticeAttachmentPicker
           attachments={attachments}
-          onAddFile={handleAddAttachment}
+          onAddFile={() => setIsAttachmentPickerVisible(true)}
           onRemoveFile={handleRemoveAttachment}
           containerStyle={styles.sectionSpacing}
         />
 
         <View style={styles.actionsContainer}>
-          <SubmitButton
-            title="Publish now"
-            onPress={handlePublishNow}
-            containerStyle={styles.noTopPadding}
-          />
-          <SubmitButton
-            title="Schedule"
-            variant="outline"
-            onPress={handleOpenSchedule}
-            containerStyle={styles.noTopPadding}
-          />
+          {publishOptions.map(option => {
+            const isSchedule = option.value === 'schedule';
+            return (
+              <SubmitButton
+                key={option.id}
+                title={option.name}
+                variant={isSchedule ? 'outline' : undefined}
+                loading={!isSchedule && submitLoading && !isScheduleModalVisible}
+                disabled={submitLoading}
+                onPress={isSchedule ? handleOpenSchedule : handlePublishNow}
+                containerStyle={styles.noTopPadding}
+              />
+            );
+          })}
         </View>
       </ScrollView>
 
       <ScheduleNoticeModal
         visible={isScheduleModalVisible}
+        loading={submitLoading}
         onSchedule={handleConfirmSchedule}
         onCancel={() => setIsScheduleModalVisible(false)}
+      />
+
+      <ImagePickerModal
+        visible={isAttachmentPickerVisible}
+        onClose={() => setIsAttachmentPickerVisible(false)}
+        onImagePicked={handlePickedAttachment}
+        title="Add Attachment"
       />
     </KeyboardAvoidingView>
   );
@@ -260,6 +354,11 @@ const styles = StyleSheet.create({
   sectionSpacing: {
     marginTop: hp(1),
     marginBottom: hp(2.2),
+  },
+  loaderContainer: {
+    paddingVertical: hp(3),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   actionsContainer: {
     marginTop: hp(1.5),

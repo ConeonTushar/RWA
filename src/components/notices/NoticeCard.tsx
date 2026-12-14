@@ -63,10 +63,19 @@ const NoticeCard: React.FC<NoticeCardProps> = ({
         <Text style={styles.titleText} numberOfLines={2}>
           {item.title}
         </Text>
-        <View style={[styles.badge, { backgroundColor: badgeColors.bg }]}>
-          <Text style={[styles.badgeText, { color: badgeColors.text }]}>
-            {item.category}
-          </Text>
+        <View style={styles.badgesRow}>
+          {item.status === 'scheduled' && (
+            <View style={[styles.badge, styles.scheduledBadge]}>
+              <Text style={[styles.badgeText, styles.scheduledBadgeText]}>
+                Scheduled
+              </Text>
+            </View>
+          )}
+          <View style={[styles.badge, { backgroundColor: badgeColors.bg }]}>
+            <Text style={[styles.badgeText, { color: badgeColors.text }]}>
+              {item.category}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -104,10 +113,21 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.small,
     color: COLORS.darkText,
   },
+  badgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(1.5),
+  },
   badge: {
     paddingHorizontal: wp(3),
     paddingVertical: hp(0.45),
     borderRadius: wp(4),
+  },
+  scheduledBadge: {
+    backgroundColor: COLORS.approvalAmberBg,
+  },
+  scheduledBadgeText: {
+    color: COLORS.approvalAmberText,
   },
   badgeText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,

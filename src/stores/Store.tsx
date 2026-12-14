@@ -4,6 +4,7 @@ import societyRegisterReducer from '../screens/Onboarding/Register/Services/Soci
 import homeScreenReducer from '../screens/HomeScreen/Services/HomeScreenSlices';
 import complaintsReducer from '../screens/Complaints/Services/ComplaintsSlices';
 import moneyReducer from '../screens/Money/Services/MoneySlices';
+import noticesReducer from '../screens/Notices/Services/NoticesSlices';
 
 const Store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ const Store = configureStore({
     homeScreen: homeScreenReducer,
     complaints: complaintsReducer,
     money: moneyReducer,
+    notices: noticesReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

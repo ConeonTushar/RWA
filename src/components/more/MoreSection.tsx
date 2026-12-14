@@ -1,5 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text, View, StyleProp, ViewStyle } from 'react-native';
+import {
+  FlatList,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp } from '../../utils/helper';
 import MoreGridItem from './MoreGridItem';
@@ -23,11 +30,15 @@ const MoreSection: React.FC<MoreSectionProps> = ({
   return (
     <View style={[styles.sectionContainer, containerStyle]}>
       <Text style={styles.sectionTitle}>{section.title}</Text>
-      <View style={styles.grid}>
-        {section.items.map(item => (
-          <MoreGridItem key={item.id} item={item} onPress={onItemPress} />
-        ))}
-      </View>
+      <FlatList
+        data={section.items}
+        keyExtractor={item => item.id}
+        numColumns={3}
+        scrollEnabled={false}
+        renderItem={({ item }) => (
+          <MoreGridItem item={item} onPress={onItemPress} />
+        )}
+      />
     </View>
   );
 };
@@ -46,11 +57,5 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     textTransform: 'uppercase',
     marginBottom: hp(1.6),
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
-    width: '100%',
   },
 });

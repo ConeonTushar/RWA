@@ -25,10 +25,17 @@ export type { NoticeAttachmentPickerProps } from './NoticeAttachmentPicker';
 export { default as ScheduleNoticeModal } from './ScheduleNoticeModal';
 export type { ScheduleNoticeModalProps } from './ScheduleNoticeModal';
 
+export { default as NoticeDetailModal } from './NoticeDetailModal';
+export type {
+  NoticeDetailModalData,
+  NoticeDetailModalProps,
+} from './NoticeDetailModal';
+
 export type {
   NoticeAttachment,
   NoticeAudienceOption,
   NoticeCategory,
+  NoticeFilterOption,
   NoticeFilterTabItem,
   NoticeItemData,
   NoticeStatus,

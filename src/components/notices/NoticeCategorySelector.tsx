@@ -9,12 +9,12 @@ import {
 } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
-import { NoticeCategory } from './types';
+import { NoticeFilterOption } from './types';
 
 export interface NoticeCategorySelectorProps {
-  categories: NoticeCategory[];
-  selectedCategory: NoticeCategory | null;
-  onSelectCategory: (category: NoticeCategory) => void;
+  categories: NoticeFilterOption[];
+  selectedCategory: NoticeFilterOption | null;
+  onSelectCategory: (category: NoticeFilterOption) => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -29,10 +29,10 @@ const NoticeCategorySelector: React.FC<NoticeCategorySelectorProps> = ({
       <Text style={styles.sectionLabel}>Category*</Text>
       <View style={styles.chipsWrapper}>
         {categories.map(category => {
-          const isSelected = selectedCategory === category;
+          const isSelected = selectedCategory?.id === category.id;
           return (
             <TouchableOpacity
-              key={category}
+              key={category.id}
               activeOpacity={0.75}
               onPress={() => onSelectCategory(category)}
               style={[
@@ -46,7 +46,7 @@ const NoticeCategorySelector: React.FC<NoticeCategorySelectorProps> = ({
                   isSelected ? styles.chipTextSelected : styles.chipTextDefault,
                 ]}
               >
-                {category}
+                {category.name}
               </Text>
             </TouchableOpacity>
           );
