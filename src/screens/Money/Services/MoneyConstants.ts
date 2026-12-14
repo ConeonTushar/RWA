@@ -8,4 +8,6 @@ export const MONEY_API_URLS = {
   ADD_EXPENSE: 'add-expenses',
   EXPENSE_CATEGORIES: 'expense-categories',
   EXPENSE_SUMMARY: 'expenses-summary',
+  EXPENSE_APPROVALS: 'expense-approvals',
+  EXPENSE_STATUS: 'expenses',
 };

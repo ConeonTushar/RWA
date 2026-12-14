@@ -114,7 +114,9 @@ export type SCREENPARAMS = {
   [ADD_CHARGE_OR_WAIVER_SCREEN]: { flat?: FlatDueItem } | undefined;
   [EXPENSE_SUMMARY_SCREEN]: undefined;
   [ADD_EXPENSE_SCREEN]: undefined;
-  [EXPENSE_APPROVAL_SCREEN]: { expense?: ExpenseRecordItem } | undefined;
+  [EXPENSE_APPROVAL_SCREEN]:
+    | { expense?: ExpenseRecordItem; expenseId?: number | string }
+    | undefined;
   [REPORTS_SUMMARY_SCREEN]: undefined;
   [PAYMENT_SUCCESS_SCREEN]:
     | {

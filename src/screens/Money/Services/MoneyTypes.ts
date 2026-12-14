@@ -219,6 +219,70 @@ export interface FetchExpenseSummaryParams {
   year: number;
 }
 
+export interface ExpenseApprovalSubmittedBy {
+  memberId: number;
+  name: string;
+  role: string;
+}
+
+export interface ExpenseApprovalDetails {
+  expenseTitle: string;
+  categoryId: number;
+  categoryName: string;
+  amount: number;
+  paidTo: string;
+  billDate: string;
+  paymentMode: string;
+  paymentModeLabel?: string;
+  submittedBy?: ExpenseApprovalSubmittedBy;
+}
+
+export interface ExpenseApprovalAttachment {
+  id: number;
+  fileName: string;
+  fileUrl: string;
+  fileType: string;
+  documentType?: string;
+  createdAt?: string;
+}
+
+export interface ExpenseApprovalProgressItem {
+  id: string;
+  title: string;
+  description: string;
+  status: string;
+  actedBy?: ExpenseApprovalSubmittedBy | null;
+  remarks?: string | null;
+  actedAt?: string | null;
+}
+
+export interface ExpenseApprovalAvailableActions {
+  canApprove: boolean;
+  canReject: boolean;
+  canViewAttachments: boolean;
+}
+
+export interface ExpenseApprovalDetailData {
+  id: number;
+  expenseNo: string;
+  expenseAmount: number;
+  expenseTitle: string;
+  submittedAt: string;
+  status: string;
+  expenseDetails: ExpenseApprovalDetails;
+  attachments: ExpenseApprovalAttachment[];
+  approvalProgress: ExpenseApprovalProgressItem[];
+  availableActions: ExpenseApprovalAvailableActions;
+}
+
+export type ExpenseApprovalActionStatus = 'approved' | 'rejected';
+
+export interface UpdateExpenseStatusPayload {
+  expenseId: number | string;
+  status: ExpenseApprovalActionStatus;
+  remarks?: string;
+}
+
 export interface AddExpensePayload {
   categoryId: string | number;
   title: string;
@@ -259,4 +323,9 @@ export interface MoneyState {
   expenseSummary: ExpenseSummaryResponseData | null;
   expenseSummaryLoading: boolean;
   expenseSummaryError: string | null;
+  expenseApprovalDetail: ExpenseApprovalDetailData | null;
+  expenseApprovalDetailLoading: boolean;
+  expenseApprovalDetailError: string | null;
+  updatingExpenseStatus: boolean;
+  updateExpenseStatusError: string | null;
 }

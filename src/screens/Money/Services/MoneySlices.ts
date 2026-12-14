@@ -1,11 +1,12 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getData, postData } from '../../../services/httpServices';
+import { getData, patchData, postData } from '../../../services/httpServices';
 import { MONEY_API_URLS } from './MoneyConstants';
 import {
   AddExpensePayload,
   AddExpenseResponseData,
   ChargeWaiverReasonsData,
   DuesByFlatResponseData,
+  ExpenseApprovalDetailData,
   ExpenseCategoryItem,
   ExpenseSummaryResponseData,
   FetchDuesByFlatParams,
@@ -16,6 +17,7 @@ import {
   FlatLedgerResponseData,
   MoneyState,
   RecordPaymentPayload,
+  UpdateExpenseStatusPayload,
 } from './MoneyTypes';
 
 const initialState: MoneyState = {
@@ -46,6 +48,11 @@ const initialState: MoneyState = {
   expenseSummary: null,
   expenseSummaryLoading: false,
   expenseSummaryError: null,
+  expenseApprovalDetail: null,
+  expenseApprovalDetailLoading: false,
+  expenseApprovalDetailError: null,
+  updatingExpenseStatus: false,
+  updateExpenseStatusError: null,
 };
 
 export const fetchFinancialOverview = createAsyncThunk(
@@ -317,6 +324,62 @@ export const fetchExpenseSummary = createAsyncThunk(
   },
 );
 
+export const fetchExpenseApprovalDetail = createAsyncThunk(
+  'money/fetchExpenseApprovalDetail',
+  async (expenseId: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: `${MONEY_API_URLS.EXPENSE_APPROVALS}/${expenseId}`,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch expense approval details',
+        );
+      }
+      return (result?.data ?? result) as ExpenseApprovalDetailData;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch expense approval details',
+      );
+    }
+  },
+);
+
+export const updateExpenseStatus = createAsyncThunk(
+  'money/updateExpenseStatus',
+  async (payload: UpdateExpenseStatusPayload, { rejectWithValue }) => {
+    try {
+      const result: any = await patchData({
+        url: `${MONEY_API_URLS.EXPENSE_STATUS}/${payload.expenseId}/status`,
+        body: {
+          status: payload.status,
+          remarks: payload.remarks ?? '',
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || `Failed to ${payload.status} expense`,
+        );
+      }
+      return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || `Failed to ${payload.status} expense`,
+      );
+    }
+  },
+);
+
 const moneySlice = createSlice({
   name: 'money',
   initialState,
@@ -327,6 +390,10 @@ const moneySlice = createSlice({
     clearFlatLedger: state => {
       state.flatLedger = null;
       state.ledgerError = null;
+    },
+    clearExpenseApprovalDetail: state => {
+      state.expenseApprovalDetail = null;
+      state.expenseApprovalDetailError = null;
     },
   },
   extraReducers: builder => {
@@ -474,9 +541,36 @@ const moneySlice = createSlice({
         state.expenseSummaryLoading = false;
         state.expenseSummaryError =
           (action.payload as string) || 'Failed to fetch expense summary';
+      })
+      .addCase(fetchExpenseApprovalDetail.pending, state => {
+        state.expenseApprovalDetailLoading = true;
+        state.expenseApprovalDetailError = null;
+      })
+      .addCase(fetchExpenseApprovalDetail.fulfilled, (state, action) => {
+        state.expenseApprovalDetailLoading = false;
+        state.expenseApprovalDetail = action.payload;
+      })
+      .addCase(fetchExpenseApprovalDetail.rejected, (state, action) => {
+        state.expenseApprovalDetailLoading = false;
+        state.expenseApprovalDetailError =
+          (action.payload as string) ||
+          'Failed to fetch expense approval details';
+      })
+      .addCase(updateExpenseStatus.pending, state => {
+        state.updatingExpenseStatus = true;
+        state.updateExpenseStatusError = null;
+      })
+      .addCase(updateExpenseStatus.fulfilled, state => {
+        state.updatingExpenseStatus = false;
+      })
+      .addCase(updateExpenseStatus.rejected, (state, action) => {
+        state.updatingExpenseStatus = false;
+        state.updateExpenseStatusError =
+          (action.payload as string) || 'Failed to update expense status';
       });
   },
 });
 
-export const { clearMoneyError, clearFlatLedger } = moneySlice.actions;
+export const { clearMoneyError, clearFlatLedger, clearExpenseApprovalDetail } =
+  moneySlice.actions;
 export default moneySlice.reducer;

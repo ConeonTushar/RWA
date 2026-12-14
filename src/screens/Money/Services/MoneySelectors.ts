@@ -74,3 +74,18 @@ export const selectExpenseSummaryLoading = (state: RootState) =>
 
 export const selectExpenseSummaryError = (state: RootState) =>
   state.money.expenseSummaryError;
+
+export const selectExpenseApprovalDetail = (state: RootState) =>
+  state.money.expenseApprovalDetail;
+
+export const selectExpenseApprovalDetailLoading = (state: RootState) =>
+  state.money.expenseApprovalDetailLoading;
+
+export const selectExpenseApprovalDetailError = (state: RootState) =>
+  state.money.expenseApprovalDetailError;
+
+export const selectUpdatingExpenseStatus = (state: RootState) =>
+  state.money.updatingExpenseStatus;
+
+export const selectUpdateExpenseStatusError = (state: RootState) =>
+  state.money.updateExpenseStatusError;

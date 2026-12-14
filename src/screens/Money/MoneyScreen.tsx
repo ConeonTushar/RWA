@@ -23,13 +23,12 @@ import {
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
 import {
-  ADD_CHARGE_OR_WAIVER_SCREEN,
-  ADD_EXPENSE_SCREEN,
   DUES_BY_FLAT_SCREEN,
   EXPENSE_SUMMARY_SCREEN,
   NOTIFICATIONS_SCREEN,
-  RECORD_PAYMENT_SCREEN,
   REPORTS_SUMMARY_SCREEN,
+  ADD_EXPENSE_SCREEN,
+  SEND_REMINDERS_SCREEN,
 } from '../../navigations/url';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -76,6 +75,47 @@ const formatMonthYear = (monthIndex: number, year: number): string =>
 
 const formatReportingPeriodParam = (monthIndex: number, year: number): string =>
   `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+
+type MoneyQuickActionRoute =
+  | typeof DUES_BY_FLAT_SCREEN
+  | typeof ADD_EXPENSE_SCREEN
+  | typeof SEND_REMINDERS_SCREEN
+  | typeof EXPENSE_SUMMARY_SCREEN
+  | typeof REPORTS_SUMMARY_SCREEN;
+
+const QUICK_ACTION_ROUTE_BY_ID: Record<number, MoneyQuickActionRoute> = {
+  1: DUES_BY_FLAT_SCREEN,
+  2: ADD_EXPENSE_SCREEN,
+  3: SEND_REMINDERS_SCREEN,
+  4: EXPENSE_SUMMARY_SCREEN,
+  5: REPORTS_SUMMARY_SCREEN,
+};
+
+const resolveQuickActionRoute = (
+  actionId: number,
+  actionName: string,
+): MoneyQuickActionRoute | undefined => {
+  if (QUICK_ACTION_ROUTE_BY_ID[actionId]) {
+    return QUICK_ACTION_ROUTE_BY_ID[actionId];
+  }
+  const normalized = actionName.toLowerCase().trim();
+  if (normalized.includes('dues')) {
+    return DUES_BY_FLAT_SCREEN;
+  }
+  if (normalized.includes('expense summary')) {
+    return EXPENSE_SUMMARY_SCREEN;
+  }
+  if (normalized.includes('expense')) {
+    return ADD_EXPENSE_SCREEN;
+  }
+  if (normalized.includes('reminder')) {
+    return SEND_REMINDERS_SCREEN;
+  }
+  if (normalized.includes('report')) {
+    return REPORTS_SUMMARY_SCREEN;
+  }
+  return undefined;
+};
 
 const formatCurrency = (amount: number): string => {
   if (amount >= 10000000) {
@@ -161,23 +201,9 @@ const MoneyScreen = () => {
 
   const handleQuickActionPress = useCallback(
     (actionId: number, actionName: string) => {
-      const normalized = actionName.toLowerCase().trim();
-      if (actionId === 1 || normalized.includes('dues')) {
-        navigation.navigate(DUES_BY_FLAT_SCREEN);
-      } else if (actionId === 2 || normalized.includes('payment')) {
-        navigation.navigate(RECORD_PAYMENT_SCREEN);
-      } else if (actionId === 3 || normalized.includes('expense')) {
-        navigation.navigate(ADD_EXPENSE_SCREEN);
-      } else if (
-        actionId === 4 ||
-        normalized.includes('bill') ||
-        normalized.includes('charge') ||
-        normalized.includes('waiver')
-      ) {
-        navigation.navigate(ADD_CHARGE_OR_WAIVER_SCREEN);
-      } else if (actionId === 5 || normalized.includes('report')) {
-        navigation.navigate(EXPENSE_SUMMARY_SCREEN);
-        // navigation.navigate(REPORTS_SUMMARY_SCREEN);
+      const targetRoute = resolveQuickActionRoute(actionId, actionName);
+      if (targetRoute) {
+        navigation.navigate(targetRoute);
       }
     },
     [navigation],
