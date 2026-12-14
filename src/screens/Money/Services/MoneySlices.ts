@@ -12,11 +12,13 @@ import {
   FetchDuesByFlatParams,
   FetchExpenseSummaryParams,
   FetchFlatLedgerParams,
+  FetchReportsSummaryParams,
   FinancialAdjustmentPayload,
   FinancialOverviewData,
   FlatLedgerResponseData,
   MoneyState,
   RecordPaymentPayload,
+  ReportsSummaryResponseData,
   UpdateExpenseStatusPayload,
 } from './MoneyTypes';
 
@@ -53,6 +55,9 @@ const initialState: MoneyState = {
   expenseApprovalDetailError: null,
   updatingExpenseStatus: false,
   updateExpenseStatusError: null,
+  reportsSummary: null,
+  reportsSummaryLoading: false,
+  reportsSummaryError: null,
 };
 
 export const fetchFinancialOverview = createAsyncThunk(
@@ -380,6 +385,36 @@ export const updateExpenseStatus = createAsyncThunk(
   },
 );
 
+export const fetchReportsSummary = createAsyncThunk(
+  'money/fetchReportsSummary',
+  async (params: FetchReportsSummaryParams, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: MONEY_API_URLS.REPORTS_SUMMARY,
+        params: {
+          month: params.month,
+          year: params.year,
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch reports summary',
+        );
+      }
+      return (result?.data ?? result) as ReportsSummaryResponseData;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch reports summary',
+      );
+    }
+  },
+);
+
 const moneySlice = createSlice({
   name: 'money',
   initialState,
@@ -567,6 +602,19 @@ const moneySlice = createSlice({
         state.updatingExpenseStatus = false;
         state.updateExpenseStatusError =
           (action.payload as string) || 'Failed to update expense status';
+      })
+      .addCase(fetchReportsSummary.pending, state => {
+        state.reportsSummaryLoading = true;
+        state.reportsSummaryError = null;
+      })
+      .addCase(fetchReportsSummary.fulfilled, (state, action) => {
+        state.reportsSummaryLoading = false;
+        state.reportsSummary = action.payload;
+      })
+      .addCase(fetchReportsSummary.rejected, (state, action) => {
+        state.reportsSummaryLoading = false;
+        state.reportsSummaryError =
+          (action.payload as string) || 'Failed to fetch reports summary';
       });
   },
 });

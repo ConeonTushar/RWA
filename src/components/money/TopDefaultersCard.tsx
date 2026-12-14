@@ -19,6 +19,7 @@ export interface DefaulterItem {
 export interface TopDefaultersCardProps {
   items: DefaulterItem[];
   onPressSeeAll?: () => void;
+  onPressItem?: (item: DefaulterItem) => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -28,6 +29,7 @@ export interface TopDefaultersCardProps {
 const TopDefaultersCard: React.FC<TopDefaultersCardProps> = ({
   items,
   onPressSeeAll,
+  onPressItem,
   containerStyle,
 }) => {
   return (
@@ -41,10 +43,16 @@ const TopDefaultersCard: React.FC<TopDefaultersCardProps> = ({
 
       <View style={styles.list}>
         {items.map((item) => (
-          <View key={item.id} style={styles.row}>
+          <TouchableOpacity
+            key={item.id}
+            activeOpacity={0.7}
+            disabled={!onPressItem}
+            onPress={() => onPressItem?.(item)}
+            style={styles.row}
+          >
             <Text style={styles.flatText}>{item.flatNumber}</Text>
             <Text style={styles.amountText}>{item.amount}</Text>
-          </View>
+          </TouchableOpacity>
         ))}
       </View>
     </View>

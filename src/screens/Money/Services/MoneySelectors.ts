@@ -89,3 +89,12 @@ export const selectUpdatingExpenseStatus = (state: RootState) =>
 
 export const selectUpdateExpenseStatusError = (state: RootState) =>
   state.money.updateExpenseStatusError;
+
+export const selectReportsSummary = (state: RootState) =>
+  state.money.reportsSummary;
+
+export const selectReportsSummaryLoading = (state: RootState) =>
+  state.money.reportsSummaryLoading;
+
+export const selectReportsSummaryError = (state: RootState) =>
+  state.money.reportsSummaryError;

@@ -10,4 +10,5 @@ export const MONEY_API_URLS = {
   EXPENSE_SUMMARY: 'expenses-summary',
   EXPENSE_APPROVALS: 'expense-approvals',
   EXPENSE_STATUS: 'expenses',
+  REPORTS_SUMMARY: 'reports/summary',
 };

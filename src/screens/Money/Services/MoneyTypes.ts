@@ -219,6 +219,50 @@ export interface FetchExpenseSummaryParams {
   year: number;
 }
 
+export interface ReportsSummaryPeriod {
+  month: number;
+  year: number;
+}
+
+export interface ReportsSummaryFinancial {
+  billed: number;
+  collected: number;
+}
+
+export interface ReportsSummaryDefaulter {
+  flatId: number;
+  tower?: string;
+  flatNo?: string;
+  flatNumber?: string;
+  outstandingAmount: number;
+}
+
+export interface ReportsSummaryExpenseCategory {
+  categoryId: number;
+  categoryName: string;
+  totalAmount: number;
+  percentage: number;
+}
+
+export interface ReportsSummaryComplaints {
+  open: number;
+  resolved: number;
+  averageResolutionDays: number;
+}
+
+export interface ReportsSummaryResponseData {
+  reportingPeriod: ReportsSummaryPeriod;
+  financialSummary: ReportsSummaryFinancial;
+  topDefaulters: ReportsSummaryDefaulter[];
+  expensesByCategory: ReportsSummaryExpenseCategory[];
+  complaints: ReportsSummaryComplaints;
+}
+
+export interface FetchReportsSummaryParams {
+  month: number;
+  year: number;
+}
+
 export interface ExpenseApprovalSubmittedBy {
   memberId: number;
   name: string;
@@ -328,4 +372,7 @@ export interface MoneyState {
   expenseApprovalDetailError: string | null;
   updatingExpenseStatus: boolean;
   updateExpenseStatusError: string | null;
+  reportsSummary: ReportsSummaryResponseData | null;
+  reportsSummaryLoading: boolean;
+  reportsSummaryError: string | null;
 }
