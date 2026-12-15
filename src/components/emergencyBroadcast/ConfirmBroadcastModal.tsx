@@ -6,12 +6,14 @@ import SubmitButton from '../elements/SubmitButton';
 
 export interface ConfirmBroadcastModalProps {
   visible: boolean;
+  loading?: boolean;
   onSendAlert: () => void;
   onCancel: () => void;
 }
 
 const ConfirmBroadcastModal: React.FC<ConfirmBroadcastModalProps> = ({
   visible,
+  loading = false,
   onSendAlert,
   onCancel,
 }) => {
@@ -36,6 +38,7 @@ const ConfirmBroadcastModal: React.FC<ConfirmBroadcastModalProps> = ({
           <SubmitButton
             title="Send alert"
             onPress={onSendAlert}
+            loading={loading}
             containerStyle={styles.noTopPadding}
           />
 
@@ -43,6 +46,7 @@ const ConfirmBroadcastModal: React.FC<ConfirmBroadcastModalProps> = ({
             title="Cancel"
             variant="outline"
             onPress={onCancel}
+            disabled={loading}
             containerStyle={styles.secondaryBtnContainer}
           />
         </View>

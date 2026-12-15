@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -19,37 +20,54 @@ import InputBox from '../../components/elements/InputBox';
 import SubmitButton from '../../components/elements/SubmitButton';
 import { NoticeHeader } from '../../components/notices';
 import {
-  BroadcastRecipient,
-  BroadcastType,
+  BroadcastOptionItem,
   BroadcastTypeSelector,
   ConfirmBroadcastModal,
 } from '../../components/emergencyBroadcast';
 import { SCREENPARAMS } from '../../navigations/types';
-
-const BROADCAST_TYPES: BroadcastType[] = [
-  'Water cut',
-  'Power cut',
-  'Fire',
-  'Security alert',
-  'Lift',
-  'Other',
-];
-
-const RECIPIENT_OPTIONS: DropdownItem[] = [
-  { id: 'All residents', name: 'All residents' },
-  { id: 'Owners only', name: 'Owners only' },
-  { id: 'Tenants only', name: 'Tenants only' },
-  { id: 'Security & Guards', name: 'Security & Guards' },
-];
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  selectBroadcastOptionsLoading,
+  selectBroadcastRecipients,
+  selectBroadcastSendLoading,
+  selectBroadcastTypes,
+} from './Services/EmergencyBroadcastSelectors';
+import {
+  fetchBroadcastOptions,
+  sendEmergencyBroadcast,
+} from './Services/EmergencyBroadcastSlices';
 
 const EmergencyBroadcastScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
 
-  const [selectedType, setSelectedType] = useState<BroadcastType | null>(null);
+  const broadcastTypes = useAppSelector(selectBroadcastTypes);
+  const recipients = useAppSelector(selectBroadcastRecipients);
+  const optionsLoading = useAppSelector(selectBroadcastOptionsLoading);
+  const sendLoading = useAppSelector(selectBroadcastSendLoading);
+
+  const [selectedType, setSelectedType] =
+    useState<BroadcastOptionItem | null>(null);
   const [message, setMessage] = useState('');
-  const [selectedRecipient, setSelectedRecipient] =
-    useState<BroadcastRecipient>('All residents');
+  const [selectedRecipient, setSelectedRecipient] = useState<string | null>(
+    null,
+  );
   const [isConfirmVisible, setIsConfirmVisible] = useState(false);
+
+  useEffect(() => {
+    dispatch(fetchBroadcastOptions());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!selectedRecipient && recipients.length > 0) {
+      setSelectedRecipient(recipients[0].key);
+    }
+  }, [recipients, selectedRecipient]);
+
+  const recipientDropdownData = useMemo<DropdownItem[]>(
+    () => recipients.map(item => ({ id: item.key, name: item.label })),
+    [recipients],
+  );
 
   const handleOpenConfirm = () => {
     if (!selectedType) {
@@ -60,22 +78,48 @@ const EmergencyBroadcastScreen: React.FC = () => {
       Alert.alert('Missing message', 'Please enter the emergency message.');
       return;
     }
+    if (!selectedRecipient) {
+      Alert.alert('Select recipient', 'Please choose a recipient.');
+      return;
+    }
     setIsConfirmVisible(true);
   };
 
-  const handleConfirmSend = () => {
-    setIsConfirmVisible(false);
-    Alert.alert(
-      'Emergency alert sent',
-      `${selectedType} alert has been sent to ${selectedRecipient.toLowerCase()}.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }],
-    );
+  const handleConfirmSend = async () => {
+    if (!selectedType || !selectedRecipient) {
+      return;
+    }
+
+    try {
+      const response = await dispatch(
+        sendEmergencyBroadcast({
+          broadcastType: selectedType.key,
+          message: message.trim(),
+          recipients: selectedRecipient,
+        }),
+      ).unwrap();
+
+      setIsConfirmVisible(false);
+      Alert.alert(
+        'Emergency alert sent',
+        response?.message || 'Emergency broadcast sent successfully.',
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error: any) {
+      Alert.alert(
+        'Failed to send',
+        typeof error === 'string'
+          ? error
+          : error?.message || 'Unable to send emergency broadcast.',
+      );
+    }
   };
 
   return (
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? hp(1) : 0}
     >
       <View style={styles.headerWrapper}>
         <NoticeHeader
@@ -85,6 +129,7 @@ const EmergencyBroadcastScreen: React.FC = () => {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -99,44 +144,56 @@ const EmergencyBroadcastScreen: React.FC = () => {
           </Text>
         </View>
 
-        <BroadcastTypeSelector
-          types={BROADCAST_TYPES}
-          selectedType={selectedType}
-          onSelectType={setSelectedType}
-          containerStyle={styles.sectionSpacing}
-        />
+        {optionsLoading ? (
+          <View style={styles.loaderContainer}>
+            <ActivityIndicator size="small" color={COLORS.darkBtn} />
+          </View>
+        ) : (
+          <>
+            <BroadcastTypeSelector
+              types={broadcastTypes}
+              selectedType={selectedType}
+              onSelectType={setSelectedType}
+              containerStyle={styles.sectionSpacing}
+            />
 
-        <InputBox
-          label="Message"
-          required
-          multiline
-          numberOfLines={4}
-          value={message}
-          onChangeText={setMessage}
-          placeholder="Write your notice message here..."
-          containerStyle={styles.sectionSpacing}
-        />
+            <InputBox
+              label="Message"
+              required
+              multiline
+              numberOfLines={4}
+              value={message}
+              onChangeText={setMessage}
+              placeholder="Write your notice message here..."
+              containerStyle={styles.sectionSpacing}
+            />
 
-        <CustomDropdown
-          label="Recipient"
-          data={RECIPIENT_OPTIONS}
-          value={selectedRecipient}
-          onChange={val => setSelectedRecipient(val)}
-          placeholder="Select recipient"
-        />
-        <Text style={styles.helperText}>
-          This broadcast will alert everyone in the society.
-        </Text>
+            <CustomDropdown
+              label="Recipient"
+              data={recipientDropdownData}
+              value={selectedRecipient}
+              onChange={val => setSelectedRecipient(val)}
+              placeholder="Select recipient"
+            />
+            <Text style={styles.helperText}>
+              This broadcast will alert everyone in the society.
+            </Text>
+          </>
+        )}
+      </ScrollView>
 
+      <View style={styles.footer}>
         <SubmitButton
           title="Send to all residents"
           onPress={handleOpenConfirm}
+          disabled={optionsLoading || sendLoading}
           containerStyle={styles.sendBtnContainer}
         />
-      </ScrollView>
+      </View>
 
       <ConfirmBroadcastModal
         visible={isConfirmVisible}
+        loading={sendLoading}
         onSendAlert={handleConfirmSend}
         onCancel={() => setIsConfirmVisible(false)}
       />
@@ -156,11 +213,14 @@ const styles = StyleSheet.create({
     paddingTop: hp(0.8),
     backgroundColor: COLORS.white,
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(1.2),
-    paddingBottom: hp(4),
+    paddingBottom: hp(2),
   },
   bannerBlock: {
     marginBottom: hp(2.4),
@@ -187,6 +247,11 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: hp(0.8),
   },
+  loaderContainer: {
+    paddingVertical: hp(5),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionSpacing: {
     marginBottom: hp(2),
   },
@@ -197,7 +262,13 @@ const styles = StyleSheet.create({
     marginTop: -hp(0.8),
     marginBottom: hp(2),
   },
+  footer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1),
+    paddingBottom: hp(2.5),
+    backgroundColor: COLORS.white,
+  },
   sendBtnContainer: {
-    paddingTop: hp(1.5),
+    paddingTop: 0,
   },
 });
