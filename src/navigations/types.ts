@@ -137,7 +137,9 @@ export type SCREENPARAMS = {
   [CREATE_POLL_SCREEN]:
     | { onCreatePoll?: (poll: PollItemData) => void }
     | undefined;
-  [POLL_RESULTS_SCREEN]: { poll?: PollItemData } | undefined;
+  [POLL_RESULTS_SCREEN]:
+    | { pollId?: string | number; poll?: PollItemData }
+    | undefined;
   [EVENTS_SCREEN]: undefined;
   [CREATE_EVENT_SCREEN]:
     | { onCreateEvent?: (event: EventItemData) => void }

@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   tabLabel: {
-    fontSize: FONTSIZE.small,
+    fontSize: FONTSIZE.minTiny,
     fontFamily: FONTS.MEDIUM_OUTFIT,
   },
   activeTabLabel: {

@@ -6,6 +6,7 @@ import complaintsReducer from '../screens/Complaints/Services/ComplaintsSlices';
 import moneyReducer from '../screens/Money/Services/MoneySlices';
 import noticesReducer from '../screens/Notices/Services/NoticesSlices';
 import emergencyBroadcastReducer from '../screens/EmergencyBroadcast/Services/EmergencyBroadcastSlices';
+import pollsReducer from '../screens/Polls/Services/PollsSlices';
 
 const Store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ const Store = configureStore({
     money: moneyReducer,
     notices: noticesReducer,
     emergencyBroadcast: emergencyBroadcastReducer,
+    polls: pollsReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

@@ -1,5 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -20,69 +27,72 @@ import {
   POLL_RESULTS_SCREEN,
 } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
-
-const INITIAL_POLLS: PollItemData[] = [
-  {
-    id: 'poll-1',
-    question: 'Should we organise a weekend flea market in our society?',
-    audience: 'Owners',
-    participantsCount: 86,
-    totalVotes: 70,
-    closesLabel: 'Closes 16 Nov',
-    status: 'active',
-    options: [
-      {
-        id: 'opt-1',
-        label: 'Yes',
-        votes: 42,
-        percentage: 80,
-        barColor: COLORS.badgeGreenText,
-      },
-      {
-        id: 'opt-2',
-        label: 'No',
-        votes: 28,
-        percentage: 61,
-        barColor: COLORS.badgeUrgentText,
-      },
-    ],
-  },
-  {
-    id: 'poll-2',
-    question: 'Should visitor parking slots be charged after 4 hours?',
-    audience: 'Owners and tenants',
-    participantsCount: 112,
-    totalVotes: 112,
-    closesLabel: 'Closed 05 Nov',
-    status: 'closed',
-    options: [
-      {
-        id: 'opt-1',
-        label: 'Yes',
-        votes: 74,
-        percentage: 66,
-        barColor: COLORS.badgeGreenText,
-      },
-      {
-        id: 'opt-2',
-        label: 'No',
-        votes: 38,
-        percentage: 34,
-        barColor: COLORS.badgeUrgentText,
-      },
-    ],
-  },
-];
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  selectPollsError,
+  selectPollsList,
+  selectPollsLoading,
+  selectPollsLoadingMore,
+  selectPollsPagination,
+  selectPollsRefreshing,
+} from './Services/PollsSelectors';
+import { fetchPolls } from './Services/PollsSlices';
+import {
+  formatPollAudience,
+  formatPollClosesLabel,
+  POLL_BAR_PALETTE,
+} from './Services/PollsHelpers';
 
 const PollSeparator = () => <View style={styles.separator} />;
 
 const PollsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
 
-  const [polls, setPolls] = useState<PollItemData[]>(INITIAL_POLLS);
+  const apiPolls = useAppSelector(selectPollsList);
+  const loading = useAppSelector(selectPollsLoading);
+  const refreshing = useAppSelector(selectPollsRefreshing);
+  const loadingMore = useAppSelector(selectPollsLoadingMore);
+  const error = useAppSelector(selectPollsError);
+  const pagination = useAppSelector(selectPollsPagination);
+
   const [activeTab, setActiveTab] = useState<PollStatus>('active');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    dispatch(fetchPolls({ page: 1, limit: 10 }));
+  }, [dispatch]);
+
+  const polls = useMemo<PollItemData[]>(() => {
+    return apiPolls.map(item => {
+      const mappedStatus: PollStatus =
+        item.status === 'closed' ? 'closed' : 'active';
+
+      return {
+        id: String(item.id),
+        question: item.question,
+        description: item.description,
+        audience: formatPollAudience(item.audience),
+        participantsCount: item.totalVotes ?? 0,
+        totalVotes: item.totalVotes ?? 0,
+        closesLabel: formatPollClosesLabel(item.closingDate, mappedStatus),
+        status: mappedStatus,
+        pollType:
+          item.pollType === 'multiple_choice' ? 'multiple' : 'single',
+        options: (item.options ?? []).map((opt, idx) => ({
+          id: `${item.id}-opt-${idx}`,
+          label:
+            typeof opt === 'string'
+              ? opt
+              : String((opt as any)?.option ?? (opt as any)?.label ?? ''),
+          votes: 0,
+          percentage: 0,
+          barColor: POLL_BAR_PALETTE[idx % POLL_BAR_PALETTE.length],
+        })),
+      };
+    });
+  }, [apiPolls]);
 
   const filteredPolls = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -97,17 +107,36 @@ const PollsScreen: React.FC = () => {
     });
   }, [polls, activeTab, searchQuery]);
 
+  const handleRefresh = () => {
+    dispatch(fetchPolls({ page: 1, limit: 10, isRefresh: true }));
+  };
+
+  const handleLoadMore = () => {
+    if (
+      loading ||
+      refreshing ||
+      loadingMore ||
+      !pagination ||
+      pagination.page >= pagination.totalPages
+    ) {
+      return;
+    }
+    dispatch(
+      fetchPolls({ page: pagination.page + 1, limit: pagination.limit }),
+    );
+  };
+
   const handleCreatePoll = () => {
     navigation.navigate(CREATE_POLL_SCREEN, {
-      onCreatePoll: (newPoll: PollItemData) => {
-        setPolls(prev => [newPoll, ...prev]);
+      onCreatePoll: () => {
         setActiveTab('active');
+        dispatch(fetchPolls({ page: 1, limit: 10, isRefresh: true }));
       },
     });
   };
 
   const handleViewResults = (poll: PollItemData) => {
-    navigation.navigate(POLL_RESULTS_SCREEN, { poll });
+    navigation.navigate(POLL_RESULTS_SCREEN, { pollId: poll.id, poll });
   };
 
   return (
@@ -145,38 +174,74 @@ const PollsScreen: React.FC = () => {
         />
       </View>
 
-      <FlatList
-        data={filteredPolls}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ItemSeparatorComponent={PollSeparator}
-        renderItem={({ item }) => (
-          <PollCard poll={item} onViewResults={handleViewResults} />
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="poll"
-              size={wp(9)}
-              color={COLORS.mutedText}
+      {loading && polls.length === 0 ? (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={filteredPolls}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ItemSeparatorComponent={PollSeparator}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
-            <Text style={styles.emptyTitle}>No polls found</Text>
-            <Text style={styles.emptySubtitle}>
-              Tap + Create Poll below to start a new society poll.
-            </Text>
-          </View>
-        }
-        ListFooterComponent={
-          <SubmitButton
-            title="+ Create Poll"
-            variant="outline"
-            onPress={handleCreatePoll}
-            containerStyle={styles.createBtnContainer}
-          />
-        }
-      />
+          }
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
+          renderItem={({ item }) => (
+            <PollCard poll={item} onViewResults={handleViewResults} />
+          )}
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="poll"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>
+                {error ? 'Unable to load polls' : 'No polls found'}
+              </Text>
+              <Text style={styles.emptySubtitle}>
+                {error
+                  ? error
+                  : 'Tap + Create Poll below to start a new society poll.'}
+              </Text>
+              {error ? (
+                <SubmitButton
+                  title="Retry"
+                  variant="outline"
+                  onPress={handleRefresh}
+                  containerStyle={styles.retryBtnContainer}
+                  buttonStyle={styles.retryBtn}
+                />
+              ) : null}
+            </View>
+          }
+        />
+      )}
+
+      <View style={styles.footerContainer}>
+        <SubmitButton
+          title="+ Create Poll"
+          variant="outline"
+          onPress={handleCreatePoll}
+        />
+      </View>
     </View>
   );
 };
@@ -200,17 +265,31 @@ const styles = StyleSheet.create({
     marginTop: hp(1.2),
     marginBottom: hp(1.5),
   },
+  loaderContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   listContent: {
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(0.5),
-    paddingBottom: hp(4),
+    paddingBottom: hp(2),
   },
   separator: {
     height: hp(1.8),
   },
-  createBtnContainer: {
-    paddingTop: hp(3),
+  footerLoader: {
+    paddingVertical: hp(2),
+    alignItems: 'center',
+  },
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.5),
+    paddingBottom: hp(3),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
   },
   emptyState: {
     alignItems: 'center',
@@ -230,5 +309,12 @@ const styles = StyleSheet.create({
     marginTop: hp(0.5),
     textAlign: 'center',
     paddingHorizontal: wp(6),
+  },
+  retryBtnContainer: {
+    marginTop: hp(2),
+    width: wp(36),
+  },
+  retryBtn: {
+    height: hp(4.8),
   },
 });
