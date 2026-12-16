@@ -21,10 +21,10 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   BLOCKLIST_SCREEN,
+  DAILY_HELP_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
   EVENTS_SCREEN,
   GUARDS_SCREEN,
-  HELPER_APPLICATION_SCREEN,
   INCIDENT_REPORTS_SCREEN,
   LOGIN_SCREEN,
   MODERATION_QUEUE_SCREEN,
@@ -75,9 +75,9 @@ const MORE_SECTIONS: MoreSectionData[] = [
         route: EVENTS_SCREEN,
       },
       {
-        id: 'announcements',
-        label: 'Announcements',
-        iconName: 'message-text-outline',
+        id: 'promotion-banner',
+        label: 'Promotion Banner',
+        iconName: 'image-outline',
         iconType: 'MaterialCommunityIcons',
       },
       {
@@ -160,11 +160,11 @@ const MORE_SECTIONS: MoreSectionData[] = [
         route: BLOCKLIST_SCREEN,
       },
       {
-        id: 'helper-application',
-        label: 'Helper Applications',
+        id: 'daily-help',
+        label: 'Daily Help',
         iconName: 'account-details-outline',
         iconType: 'MaterialCommunityIcons',
-        route: HELPER_APPLICATION_SCREEN,
+        route: DAILY_HELP_SCREEN,
       },
     ],
   },

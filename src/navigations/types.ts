@@ -57,6 +57,9 @@ import {
   HELPER_APPLICATION_SCREEN,
   RESIDENTS_DIRECTORY_SCREEN,
   RESIDENT_DETAIL_SCREEN,
+  DAILY_HELP_SCREEN,
+  ADD_DAILY_HELP_SCREEN,
+  HELPER_ACCESS_PASS_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
@@ -72,6 +75,7 @@ import type {
   HelperApplicationData,
 } from '../components/blocklist';
 import type { ResidentItemData } from '../components/residents';
+import type { DailyHelpItemData } from '../components/dailyHelp';
 
 export interface RequestMoreInfoScreenParams {
   item?: ApprovalItemData;
@@ -185,6 +189,24 @@ export type SCREENPARAMS = {
     | undefined;
   [RESIDENTS_DIRECTORY_SCREEN]: undefined;
   [RESIDENT_DETAIL_SCREEN]: { resident?: ResidentItemData } | undefined;
+  [DAILY_HELP_SCREEN]: undefined;
+  [ADD_DAILY_HELP_SCREEN]:
+    | { onAddHelper?: (helper: DailyHelpItemData) => void }
+    | undefined;
+  [HELPER_ACCESS_PASS_SCREEN]:
+    | {
+        passData?: {
+          name: string;
+          role: string;
+          helperId: string;
+          societyName: string;
+          workingDays: string;
+          statusText?: string;
+          profileImage?: string;
+          application?: HelperApplicationData;
+        };
+      }
+    | undefined;
 };
 
 export const navigationRef: any = React.createRef();

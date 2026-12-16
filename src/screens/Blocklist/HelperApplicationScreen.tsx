@@ -14,7 +14,10 @@ import { hp, wp } from '../../utils/helper';
 import SubmitButton from '../../components/elements/SubmitButton';
 import VectorIcon from '../../components/elements/VectorIcon';
 import { HelperApplicationData } from '../../components/blocklist';
-import { HELPER_APPLICATION_SCREEN } from '../../navigations/url';
+import {
+  HELPER_ACCESS_PASS_SCREEN,
+  HELPER_APPLICATION_SCREEN,
+} from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
 
 const FALLBACK_APPLICATION: HelperApplicationData = {
@@ -55,6 +58,40 @@ const HelperApplicationScreen: React.FC = () => {
     );
   };
 
+  const handleRestrictEntry = () => {
+    Alert.alert(
+      'Restrict Entry',
+      `Are you sure you want to restrict entry for ${application.name}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Restrict',
+          style: 'destructive',
+          onPress: () => {
+            setStatus('rejected');
+            Alert.alert(
+              'Entry restricted',
+              `${application.name} has been restricted from society entry.`,
+            );
+          },
+        },
+      ],
+    );
+  };
+
+  const handleShowQR = () => {
+    navigation.navigate(HELPER_ACCESS_PASS_SCREEN, {
+      passData: {
+        name: application.name,
+        role: application.role,
+        helperId: application.applicationCode,
+        societyName: 'Omaxe Palm Residences',
+        workingDays: 'Mon – Sat',
+        statusText: status === 'rejected' ? 'Pass Restricted' : 'Pass Active',
+        application,
+      },
+    });
+  };
   const statusLabel =
     status === 'approved'
       ? 'Approved'
@@ -124,6 +161,13 @@ const HelperApplicationScreen: React.FC = () => {
               Submitted by: {application.submittedBy}
             </Text>
           </View>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleShowQR}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.showQrText}>Show QR</Text>
+          </TouchableOpacity>
         </View>
 
         <Text style={styles.sectionTitle}>PERSONAL DETAILS</Text>
@@ -181,10 +225,15 @@ const HelperApplicationScreen: React.FC = () => {
             containerStyle={styles.noTopPadding}
           />
           <SubmitButton
-            title="Reject application"
+            title="Rejected application"
             variant="outline"
             onPress={handleReject}
             containerStyle={styles.secondaryBtnContainer}
+          />
+          <SubmitButton
+            title="Restrict entry"
+            onPress={handleRestrictEntry}
+            containerStyle={styles.restrictBtnContainer}
           />
         </View>
       </ScrollView>
@@ -270,6 +319,12 @@ const styles = StyleSheet.create({
   },
   profileInfo: {
     flex: 1,
+    paddingRight: wp(2),
+  },
+  showQrText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xxsmall,
+    color: COLORS.darkText,
   },
   nameText: {
     fontFamily: FONTS.SEMI_OUTFIT,
@@ -346,5 +401,8 @@ const styles = StyleSheet.create({
   },
   secondaryBtnContainer: {
     paddingTop: hp(1.4),
+  },
+  restrictBtnContainer: {
+    paddingTop: hp(2.4),
   },
 });

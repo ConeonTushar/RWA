@@ -84,4 +84,9 @@ export const HELPER_APPLICATION_SCREEN = 'HelperApplicationScreen';
 export const RESIDENTS_DIRECTORY_SCREEN = 'ResidentsDirectoryScreen';
 export const RESIDENT_DETAIL_SCREEN = 'ResidentDetailScreen';
 
+// Daily Help screens
+export const DAILY_HELP_SCREEN = 'DailyHelpScreen';
+export const ADD_DAILY_HELP_SCREEN = 'AddDailyHelpScreen';
+export const HELPER_ACCESS_PASS_SCREEN = 'HelperAccessPassScreen';
+
 

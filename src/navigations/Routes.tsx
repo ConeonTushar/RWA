@@ -61,6 +61,9 @@ import {
   GUARD_DETAIL_SCREEN,
   RESIDENTS_DIRECTORY_SCREEN,
   RESIDENT_DETAIL_SCREEN,
+  DAILY_HELP_SCREEN,
+  ADD_DAILY_HELP_SCREEN,
+  HELPER_ACCESS_PASS_SCREEN,
   INCIDENT_REPORTS_SCREEN,
   INCIDENT_DETAIL_SCREEN,
   BLOCKLIST_SCREEN,
@@ -126,6 +129,11 @@ import {
   ResidentsDirectoryScreen,
   ResidentDetailScreen,
 } from '../screens/Residents';
+import {
+  DailyHelpScreen,
+  AddDailyHelpScreen,
+  HelperAccessPassScreen,
+} from '../screens/DailyHelp';
 import {
   GuardsScreen,
   AddGuardScreen,
@@ -495,6 +503,21 @@ const Routes = () => {
         <Stack.Screen
           name={RESIDENT_DETAIL_SCREEN}
           component={ResidentDetailScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={DAILY_HELP_SCREEN}
+          component={DailyHelpScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={ADD_DAILY_HELP_SCREEN}
+          component={AddDailyHelpScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={HELPER_ACCESS_PASS_SCREEN}
+          component={HelperAccessPassScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>
