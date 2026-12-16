@@ -25,6 +25,7 @@ export const NOTIFICATIONS_SCREEN = 'NotificationsScreen';
 export const SOS_MONITOR_SCREEN = 'SosMonitorScreen';
 
 // Approvals screens
+export const APPROVAL_CATEGORY_LIST_SCREEN = 'ApprovalCategoryListScreen';
 export const RESIDENT_REQUEST_DETAIL_SCREEN = 'ResidentRequestDetailScreen';
 export const REQUEST_MORE_INFO_SCREEN = 'RequestMoreInfoScreen';
 export const VENDOR_REQUEST_DETAIL_SCREEN = 'VendorRequestDetailScreen';

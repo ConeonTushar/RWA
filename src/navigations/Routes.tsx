@@ -24,6 +24,7 @@ import {
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
+  APPROVAL_CATEGORY_LIST_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
   REQUEST_MORE_INFO_SCREEN,
   VENDOR_REQUEST_DETAIL_SCREEN,
@@ -83,6 +84,7 @@ import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
 import { SosMonitorScreen } from '../screens/SosMonitor';
 import {
+  ApprovalCategoryListScreen,
   ResidentRequestDetailScreen,
   RequestMoreInfoScreen,
   VendorRequestDetailScreen,
@@ -283,6 +285,11 @@ const Routes = () => {
         <Stack.Screen
           name={SOS_MONITOR_SCREEN}
           component={SosMonitorScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={APPROVAL_CATEGORY_LIST_SCREEN}
+          component={ApprovalCategoryListScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

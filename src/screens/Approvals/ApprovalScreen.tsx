@@ -23,6 +23,7 @@ import {
 } from '../../components/approvals';
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
+  APPROVAL_CATEGORY_LIST_SCREEN,
   NOTIFICATIONS_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
   VENDOR_REQUEST_DETAIL_SCREEN,
@@ -220,6 +221,18 @@ const ApprovalScreen: React.FC = () => {
     }
   };
 
+  const handleViewAll = (
+    category: 'residents' | 'permissions' | 'vendors',
+    title: string,
+    items: ApprovalItemData[],
+  ) => {
+    navigation.navigate(APPROVAL_CATEGORY_LIST_SCREEN, {
+      category,
+      title,
+      items,
+    });
+  };
+
   return (
     <View style={styles.screen}>
       <StatusBar
@@ -297,7 +310,12 @@ const ApprovalScreen: React.FC = () => {
         {/* Section 1: RESIDENT REQUESTS */}
         {residentRequests.length > 0 && (
           <View style={styles.sectionContainer}>
-            <ApprovalSectionHeader title="RESIDENT REQUESTS" />
+            <ApprovalSectionHeader
+              title="RESIDENT REQUESTS"
+              onViewAllPress={() =>
+                handleViewAll('residents', 'Resident requests', residentRequests)
+              }
+            />
             {residentRequests.map((item, index) => (
               <ApprovalRequestCard
                 key={item.id}
@@ -316,7 +334,16 @@ const ApprovalScreen: React.FC = () => {
         {/* Section 2: PERMISSION */}
         {permissionRequests.length > 0 && (
           <View style={styles.sectionContainer}>
-            <ApprovalSectionHeader title="PERMISSION" />
+            <ApprovalSectionHeader
+              title="PERMISSION"
+              onViewAllPress={() =>
+                handleViewAll(
+                  'permissions',
+                  'Permission requests',
+                  permissionRequests,
+                )
+              }
+            />
             {permissionRequests.map((item, index) => (
               <ApprovalRequestCard
                 key={item.id}
@@ -334,7 +361,12 @@ const ApprovalScreen: React.FC = () => {
         {/* Section 3: VENDOR REQUESTS */}
         {vendorRequests.length > 0 && (
           <View style={styles.sectionContainer}>
-            <ApprovalSectionHeader title="VENDOR REQUESTS" />
+            <ApprovalSectionHeader
+              title="VENDOR REQUESTS"
+              onViewAllPress={() =>
+                handleViewAll('vendors', 'Vendor requests', vendorRequests)
+              }
+            />
             {vendorRequests.map((item, index) => (
               <ApprovalRequestCard
                 key={item.id}
