@@ -1,13 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -16,10 +18,14 @@ import {
   GuardCard,
   GuardDutyFilter,
   GuardItemData,
+  GuardShift,
 } from '../../components/guards';
 import VectorIcon from '../../components/elements/VectorIcon';
 import { ADD_GUARD_SCREEN, GUARD_DETAIL_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { selectGuards, selectGuardsLoading } from './Services/GuardsSelectors';
+import { fetchGuards } from './Services/GuardsSlices';
 
 const DUTY_TABS: Array<{ id: GuardDutyFilter; label: string }> = [
   { id: 'all', label: 'All' },
@@ -27,57 +33,47 @@ const DUTY_TABS: Array<{ id: GuardDutyFilter; label: string }> = [
   { id: 'off_duty', label: 'Off duty' },
 ];
 
-const INITIAL_GUARDS: GuardItemData[] = [
-  {
-    id: 'grd-1',
-    guardCode: 'GRD-001',
-    name: 'Amit Kumar',
-    gate: 'Main Gate',
-    shift: 'Morning',
-    isOnDuty: true,
-    mobile: '98XXX 12345',
-    submittedDate: '20 Nov 2026',
-    workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    pin: '6733',
-    documentName: 'Identity document.pdf',
-    documentType: 'Aadhaar Card',
-  },
-  {
-    id: 'grd-2',
-    guardCode: 'GRD-002',
-    name: 'Sunita Devi',
-    gate: 'Gate 2',
-    shift: 'Morning',
-    isOnDuty: true,
-    mobile: '98XXX 54321',
-    submittedDate: '20 Nov 2026',
-    workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-    pin: '4821',
-    documentName: 'Identity document.pdf',
-    documentType: 'Aadhaar Card',
-  },
-  {
-    id: 'grd-3',
-    guardCode: 'GRD-003',
-    name: 'Rakesh Singh',
-    gate: 'Back Gate',
-    shift: 'Night',
-    isOnDuty: false,
-    mobile: '98XXX 67890',
-    submittedDate: '18 Nov 2026',
-    workingDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
-    pin: '1924',
-    documentName: 'Identity document.pdf',
-    documentType: 'Voter ID',
-  },
-];
+const formatShift = (shift?: string): GuardShift => {
+  const normalized = (shift || '').trim().toLowerCase();
+  if (normalized === 'evening') {
+    return 'Evening';
+  }
+  if (normalized === 'night') {
+    return 'Night';
+  }
+  return 'Morning';
+};
 
 const GuardsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
 
-  const [guards, setGuards] = useState<GuardItemData[]>(INITIAL_GUARDS);
+  const apiGuards = useAppSelector(selectGuards);
+  const guardsLoading = useAppSelector(selectGuardsLoading);
+
   const [activeTab, setActiveTab] = useState<GuardDutyFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(fetchGuards());
+    }, [dispatch]),
+  );
+
+  const guards: GuardItemData[] = useMemo(() => {
+    return apiGuards.map(item => ({
+      id: String(item.id),
+      guardCode: item.guardId,
+      name: item.guardName,
+      profileImage: item.profileImage,
+      gate: item.gateName,
+      shift: formatShift(item.shift),
+      isOnDuty: item.dutyStatus === 'on_duty',
+      mobile: '',
+      submittedDate: '',
+      workingDays: [],
+    }));
+  }, [apiGuards]);
 
   const filteredGuards = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -101,8 +97,8 @@ const GuardsScreen: React.FC = () => {
 
   const handleAddGuard = () => {
     navigation.navigate(ADD_GUARD_SCREEN, {
-      onAddGuard: (newGuard: GuardItemData) => {
-        setGuards(prev => [newGuard, ...prev]);
+      onAddGuard: () => {
+        dispatch(fetchGuards());
       },
     });
   };
@@ -169,22 +165,37 @@ const GuardsScreen: React.FC = () => {
         keyExtractor={item => item.id}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={guardsLoading && guards.length > 0}
+            onRefresh={() => {
+              dispatch(fetchGuards());
+            }}
+            tintColor={COLORS.greenPrimary}
+          />
+        }
         renderItem={({ item }) => (
           <GuardCard guard={item} onPress={handleGuardPress} />
         )}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="shield-account-outline"
-              size={wp(9)}
-              color={COLORS.mutedText}
-            />
-            <Text style={styles.emptyTitle}>No guards found</Text>
-            <Text style={styles.emptySubtitle}>
-              Tap + to add a new security guard.
-            </Text>
-          </View>
+          guardsLoading ? (
+            <View style={styles.emptyState}>
+              <ActivityIndicator size="large" color={COLORS.greenPrimary} />
+            </View>
+          ) : (
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="shield-account-outline"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>No guards found</Text>
+              <Text style={styles.emptySubtitle}>
+                Tap + to add a new security guard.
+              </Text>
+            </View>
+          )
         }
       />
     </View>

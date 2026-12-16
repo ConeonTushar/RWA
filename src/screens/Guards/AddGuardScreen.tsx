@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -9,10 +10,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import moment from 'moment';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
 import CustomDropdown, {
   DropdownItem,
 } from '../../components/elements/CustomDropdown';
@@ -26,13 +29,26 @@ import {
 } from '../../components/guards';
 import { ADD_GUARD_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
-
-const GATE_OPTIONS: DropdownItem[] = [
-  { id: 'Main Gate', name: 'Main Gate' },
-  { id: 'Gate 2', name: 'Gate 2' },
-  { id: 'Back Gate', name: 'Back Gate' },
-  { id: 'Clubhouse Gate', name: 'Clubhouse Gate' },
-];
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { selectOnboardingProgress } from '../Onboarding/Services/Auth.selector';
+import { fetchOnboardingProgress } from '../Onboarding/Services/Auth.slices';
+import { resolveOnboardingDestination } from '../Onboarding/Services/onboardingProgressHelper';
+import {
+  selectCreatedSociety,
+  selectSocietyDetails,
+} from '../Onboarding/Register/Services/SocietyRegister.selector';
+import { fetchSocietyDetails } from '../Onboarding/Register/Services/SocietyRegister.slices';
+import { selectDashboardHeader } from '../HomeScreen/Services/HomeScreenselectors';
+import {
+  selectCreatingGuard,
+  selectSocietyGates,
+  selectSocietyGatesLoading,
+} from './Services/GuardsSelectors';
+import {
+  clearCreatedGuard,
+  createGuard,
+  fetchSocietyGates,
+} from './Services/GuardsSlices';
 
 const WORKING_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SHIFTS: GuardShift[] = ['Morning', 'Evening', 'Night'];
@@ -40,10 +56,55 @@ const SHIFTS: GuardShift[] = ['Morning', 'Evening', 'Night'];
 const AddGuardScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route = useRoute<RouteProp<SCREENPARAMS, typeof ADD_GUARD_SCREEN>>();
+  const dispatch = useAppDispatch();
+
+  const onboardingProgress = useAppSelector(selectOnboardingProgress);
+  const createdSociety = useAppSelector(selectCreatedSociety);
+  const societyDetails = useAppSelector(selectSocietyDetails);
+  const dashboardHeader = useAppSelector(selectDashboardHeader);
+
+  const gates = useAppSelector(selectSocietyGates);
+  const gatesLoading = useAppSelector(selectSocietyGatesLoading);
+  const creatingGuard = useAppSelector(selectCreatingGuard);
+
+  const societyId = useMemo(() => {
+    if (onboardingProgress) {
+      const resolved = resolveOnboardingDestination(onboardingProgress);
+      if (resolved.societyId) {
+        return resolved.societyId;
+      }
+    }
+    return (
+      createdSociety?.id ??
+      createdSociety?.societyId ??
+      createdSociety?.society?.id ??
+      createdSociety?.data?.id ??
+      societyDetails?.id ??
+      null
+    );
+  }, [onboardingProgress, createdSociety, societyDetails]);
+
+  const societyName = useMemo(() => {
+    const progressData =
+      onboardingProgress?.data?.data ??
+      onboardingProgress?.data ??
+      onboardingProgress;
+    return (
+      dashboardHeader?.subtitle ||
+      societyDetails?.societyName ||
+      createdSociety?.societyName ||
+      createdSociety?.society?.societyName ||
+      progressData?.societyName ||
+      progressData?.society?.societyName ||
+      ''
+    );
+  }, [dashboardHeader, societyDetails, createdSociety, onboardingProgress]);
 
   const [mobile, setMobile] = useState('');
   const [fullName, setFullName] = useState('');
-  const [selectedGate, setSelectedGate] = useState<string | null>(null);
+  const [email, setEmail] = useState('');
+  const [initialPin, setInitialPin] = useState('');
+  const [selectedGateId, setSelectedGateId] = useState<number | null>(null);
   const [workingDays, setWorkingDays] = useState<string[]>([
     'Mon',
     'Tue',
@@ -52,8 +113,54 @@ const AddGuardScreen: React.FC = () => {
     'Fri',
   ]);
   const [selectedShift, setSelectedShift] = useState<GuardShift>('Morning');
-  const [hasDocument, setHasDocument] = useState(false);
-  const [createdGuard, setCreatedGuard] = useState<GuardItemData | null>(null);
+  const [profileImage, setProfileImage] = useState<PickedImage | null>(null);
+  const [identityProof, setIdentityProof] = useState<PickedImage | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<
+    'profile' | 'identity' | null
+  >(null);
+  const activePickerTargetRef = useRef<'profile' | 'identity' | null>(null);
+  const [createdGuard, setCreatedGuard] = useState<{
+    guardId: string;
+    pin: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!onboardingProgress) {
+      dispatch(fetchOnboardingProgress());
+    }
+    return () => {
+      dispatch(clearCreatedGuard());
+    };
+  }, [dispatch, onboardingProgress]);
+
+  useEffect(() => {
+    if (societyId) {
+      dispatch(fetchSocietyGates(societyId));
+      if (!societyName) {
+        dispatch(fetchSocietyDetails(societyId));
+      }
+    }
+  }, [dispatch, societyId, societyName]);
+
+  const gateOptions: DropdownItem[] = useMemo(() => {
+    return gates
+      .filter(
+        gate =>
+          gate.status === undefined ||
+          gate.status === null ||
+          gate.status === 1 ||
+          gate.status === 'active',
+      )
+      .map(gate => ({
+        id: gate.id,
+        name: gate.gateName,
+      }));
+  }, [gates]);
+
+  const selectedGate = useMemo(
+    () => gates.find(gate => gate.id === selectedGateId) ?? null,
+    [gates, selectedGateId],
+  );
 
   const handleToggleDay = (day: string) => {
     setWorkingDays(prev =>
@@ -67,13 +174,47 @@ const AddGuardScreen: React.FC = () => {
     );
   };
 
-  const handleSaveGuard = () => {
+  const openPicker = (target: 'profile' | 'identity') => {
+    activePickerTargetRef.current = target;
+    setPickerTarget(target);
+  };
+
+  const handleImagePicked = (image: PickedImage) => {
+    const target = activePickerTargetRef.current;
+    if (target === 'profile') {
+      setProfileImage(image);
+    } else if (target === 'identity') {
+      setIdentityProof(image);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    const target = activePickerTargetRef.current;
+    if (target === 'profile') {
+      setProfileImage(null);
+    } else if (target === 'identity') {
+      setIdentityProof(null);
+    }
+  };
+
+  const handleSaveGuard = async () => {
     if (mobile.trim().length < 10) {
-      Alert.alert('Invalid mobile', 'Please enter a valid 10-digit mobile number.');
+      Alert.alert(
+        'Invalid mobile',
+        'Please enter a valid 10-digit mobile number.',
+      );
       return;
     }
     if (!fullName.trim()) {
       Alert.alert('Missing name', "Please enter the guard's full name.");
+      return;
+    }
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      Alert.alert('Invalid email', 'Please enter a valid email address.');
+      return;
+    }
+    if (initialPin.trim() && !/^\d{4}$/.test(initialPin.trim())) {
+      Alert.alert('Invalid PIN', 'Initial PIN must be a 4-digit number.');
       return;
     }
     if (!selectedGate) {
@@ -84,29 +225,70 @@ const AddGuardScreen: React.FC = () => {
       Alert.alert('Working days', 'Please select at least one working day.');
       return;
     }
+    if (!societyId) {
+      Alert.alert(
+        'Society unavailable',
+        'Unable to determine society details. Please try again.',
+      );
+      return;
+    }
 
-    const randomPin = Math.floor(1000 + Math.random() * 9000).toString();
-    const newGuard: GuardItemData = {
-      id: `grd-${Date.now()}`,
-      guardCode: 'GRD-00X',
-      name: fullName.trim(),
-      gate: selectedGate,
-      shift: selectedShift,
-      isOnDuty: true,
-      mobile: mobile.trim(),
-      submittedDate: '20 Nov 2026',
-      workingDays,
-      pin: randomPin,
-      documentName: hasDocument ? 'Identity document.pdf' : undefined,
-      documentType: hasDocument ? 'Aadhaar Card' : undefined,
-    };
+    const pinToUse =
+      initialPin.trim() || Math.floor(1000 + Math.random() * 9000).toString();
 
-    route.params?.onAddGuard?.(newGuard);
-    setCreatedGuard(newGuard);
+    try {
+      const created = await dispatch(
+        createGuard({
+          fullName: fullName.trim(),
+          mobile: mobile.trim(),
+          email: email.trim() || undefined,
+          initialPin: pinToUse,
+          societyId,
+          societyName,
+          gateId: selectedGate.id,
+          gateName: selectedGate.gateName,
+          role: 'guard',
+          shift: selectedShift.toLowerCase(),
+          workingDays: workingDays.map(day => day.toLowerCase()),
+          profileImage,
+          identityProof,
+        }),
+      ).unwrap();
+
+      const newGuard: GuardItemData = {
+        id: String(created.guardUserId),
+        guardCode: created.guardId,
+        name: created.fullName,
+        gate: created.gateName,
+        shift: selectedShift,
+        isOnDuty: true,
+        mobile: created.mobile,
+        submittedDate: moment().format('DD MMM YYYY'),
+        workingDays,
+        pin: created.initialPin,
+        documentName:
+          identityProof?.name ||
+          (created.identityProof ? 'Identity proof' : undefined),
+      };
+
+      route.params?.onAddGuard?.(newGuard);
+      setCreatedGuard({
+        guardId: created.guardId,
+        pin: created.initialPin,
+      });
+    } catch (error: any) {
+      Alert.alert(
+        'Failed to add guard',
+        typeof error === 'string'
+          ? error
+          : error?.message || 'Something went wrong. Please try again.',
+      );
+    }
   };
 
   const handleModalDone = () => {
     setCreatedGuard(null);
+    dispatch(clearCreatedGuard());
     navigation.goBack();
   };
 
@@ -129,13 +311,20 @@ const AddGuardScreen: React.FC = () => {
       >
         <TouchableOpacity
           activeOpacity={0.75}
-          onPress={() =>
-            Alert.alert('Add photo', 'Camera or gallery picker opened.')
-          }
+          onPress={() => openPicker('profile')}
           style={styles.photoSection}
         >
-          <View style={styles.photoCircle} />
-          <Text style={styles.addPhotoTitle}>Add photo</Text>
+          {profileImage?.uri ? (
+            <Image
+              source={{ uri: profileImage.uri }}
+              style={styles.photoCircle}
+            />
+          ) : (
+            <View style={styles.photoCircle} />
+          )}
+          <Text style={styles.addPhotoTitle}>
+            {profileImage ? 'Change photo' : 'Add photo'}
+          </Text>
           <Text style={styles.addPhotoSubtitle}>
             Take a clear photo of the helper
           </Text>
@@ -162,13 +351,33 @@ const AddGuardScreen: React.FC = () => {
           containerStyle={styles.fieldSpacing}
         />
 
+        <InputBox
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="Enter email address"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          containerStyle={styles.fieldSpacing}
+        />
+
+        <InputBox
+          label="Initial PIN"
+          value={initialPin}
+          onChangeText={setInitialPin}
+          placeholder="Enter 4-digit PIN (optional)"
+          keyboardType="number-pad"
+          maxLength={4}
+          containerStyle={styles.fieldSpacing}
+        />
+
         <CustomDropdown
           label="Gate"
           required
-          data={GATE_OPTIONS}
-          value={selectedGate}
-          onChange={setSelectedGate}
-          placeholder="Select gate"
+          data={gateOptions}
+          value={selectedGateId}
+          onChange={val => setSelectedGateId(Number(val))}
+          placeholder={gatesLoading ? 'Loading gates...' : 'Select gate'}
           containerStyle={styles.dropdownSpacing}
         />
 
@@ -242,14 +451,16 @@ const AddGuardScreen: React.FC = () => {
 
         <TouchableOpacity
           activeOpacity={0.75}
-          onPress={() => setHasDocument(true)}
+          onPress={() => openPicker('identity')}
           style={[
             styles.idProofCard,
-            hasDocument && styles.idProofCardUploaded,
+            identityProof && styles.idProofCardUploaded,
           ]}
         >
           <Text style={styles.idProofTitle}>
-            {hasDocument ? 'Identity document.pdf attached' : 'Identity Proof'}
+            {identityProof
+              ? `${identityProof.name || 'Identity proof'} attached`
+              : 'Identity Proof'}
           </Text>
           <Text style={styles.idProofSubtitle}>
             Upload a valid government-issued identity document.
@@ -259,14 +470,29 @@ const AddGuardScreen: React.FC = () => {
         <SubmitButton
           title="Save Guard"
           onPress={handleSaveGuard}
+          loading={creatingGuard}
+          disabled={creatingGuard}
           containerStyle={styles.saveBtnContainer}
         />
       </ScrollView>
 
+      <ImagePickerModal
+        visible={pickerTarget !== null}
+        onClose={() => setPickerTarget(null)}
+        onImagePicked={handleImagePicked}
+        onRemoveImage={handleRemoveImage}
+        hasImage={
+          pickerTarget === 'profile' ? !!profileImage : !!identityProof
+        }
+        title={
+          pickerTarget === 'profile' ? 'Upload Photo' : 'Upload Identity Proof'
+        }
+      />
+
       <GuardAddedModal
         visible={!!createdGuard}
-        guardId={createdGuard?.guardCode ?? 'GRD-00X'}
-        pin={createdGuard?.pin ?? '6733'}
+        guardId={createdGuard?.guardId ?? ''}
+        pin={createdGuard?.pin ?? ''}
         onDone={handleModalDone}
       />
     </KeyboardAvoidingView>

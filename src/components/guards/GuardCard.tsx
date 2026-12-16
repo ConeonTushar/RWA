@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Image,
   StyleProp,
   StyleSheet,
   Text,
@@ -34,7 +35,11 @@ const GuardCard: React.FC<GuardCardProps> = ({
         containerStyle,
       ]}
     >
-      <View style={styles.avatarBox} />
+      {guard.profileImage ? (
+        <Image source={{ uri: guard.profileImage }} style={styles.avatarBox} />
+      ) : (
+        <View style={styles.avatarBox} />
+      )}
 
       <View style={styles.infoColumn}>
         <View style={styles.topRow}>
