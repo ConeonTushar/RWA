@@ -60,9 +60,6 @@ const OtpScreen = () => {
 
   const inputRefs = useRef<Array<any>>([]);
   const isSubmittingRef = useRef(false);
-  const autoSubmitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
 
   const mobileNumber = route.params?.mobile || storedMobile;
   const maskedMobile = mobileNumber
@@ -108,16 +105,6 @@ const OtpScreen = () => {
               index: 0,
               routes: [{ name: MAIN_TAB_NAVIGATOR }],
             });
-          } else if (isCompleted && !isVerified) {
-            navigation.reset({
-              index: 0,
-              routes: [
-                {
-                  name: VERIFICATION_PENDING_SCREEN,
-                  params: societyId ? { societyId } : undefined,
-                },
-              ],
-            });
           } else {
             navigation.reset({
               index: 0,
@@ -150,41 +137,15 @@ const OtpScreen = () => {
     [dispatch, mobileNumber, navigation],
   );
 
-  const fillAndAutoSubmitOtp = useCallback(
-    (rawOtp: string | number | undefined | null) => {
-      if (rawOtp === undefined || rawOtp === null) {
-        return;
-      }
-      const digits = String(rawOtp)
-        .replace(/[^0-9]/g, '')
-        .slice(0, OTP_LENGTH)
-        .split('');
-      if (digits.length !== OTP_LENGTH) {
-        return;
-      }
-
-      setOtp(digits);
-      setError('');
-      if (autoSubmitTimeoutRef.current) {
-        clearTimeout(autoSubmitTimeoutRef.current);
-      }
-      autoSubmitTimeoutRef.current = setTimeout(() => {
-        submitOtp(digits.join(''));
-      }, 300);
-    },
-    [submitOtp],
-  );
-
   useEffect(() => {
     if (route.params?.otp !== undefined && route.params?.otp !== null) {
-      fillAndAutoSubmitOtp(route.params.otp);
+      showToast({
+        type: 'info',
+        title: 'OTP Sent',
+        message: `Your OTP is: ${route.params.otp}`,
+      });
     }
-    return () => {
-      if (autoSubmitTimeoutRef.current) {
-        clearTimeout(autoSubmitTimeoutRef.current);
-      }
-    };
-  }, [fillAndAutoSubmitOtp, route.params?.otp]);
+  }, [route.params?.otp]);
 
   const handleOtpChange = (text: string, index: number) => {
     if (error) {
@@ -265,7 +226,6 @@ const OtpScreen = () => {
             ? `Your OTP is: ${resentOtp}`
             : undefined,
       });
-      fillAndAutoSubmitOtp(resentOtp);
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'

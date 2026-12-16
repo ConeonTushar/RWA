@@ -7,13 +7,23 @@ import {
   DocumentFilePayload,
   SaveSocietyAddressPayload,
   SaveSocietyInfoPayload,
+  SocietyAddressData,
+  SocietyDetailsData,
+  SocietyDocumentsData,
+  SocietyInfoData,
   SocietyRegisterState,
+  SocietyStructureData,
   UpdateSocietyDetailsPayload,
   UploadSocietyDocumentsPayload,
 } from './SocietyRegister.types';
 
 const initialState: SocietyRegisterState = {
   loading: false,
+  fetchingSocietyDetails: false,
+  fetchingSocietyAddress: false,
+  fetchingSocietyStructure: false,
+  fetchingSocietyDocuments: false,
+  fetchingSocietyInfo: false,
   submitting: false,
   savingAddress: false,
   savingDetails: false,
@@ -28,6 +38,11 @@ const initialState: SocietyRegisterState = {
   zipcodes: [],
   amenities: [],
   createdSociety: null,
+  societyDetails: null,
+  societyAddress: null,
+  societyStructure: null,
+  societyDocuments: null,
+  societyInfo: null,
   savedAddress: null,
   savedDetails: null,
   savedInfo: null,
@@ -652,9 +667,209 @@ const societyRegisterSlice = createSlice({
         state.uploadingDocuments = false;
         state.error =
           (action.payload as string) || 'Failed to upload society documents';
+      })
+      .addCase(fetchSocietyDetails.pending, state => {
+        state.fetchingSocietyDetails = true;
+        state.error = null;
+      })
+      .addCase(fetchSocietyDetails.fulfilled, (state, action) => {
+        state.fetchingSocietyDetails = false;
+        state.societyDetails = action.payload;
+      })
+      .addCase(fetchSocietyDetails.rejected, (state, action) => {
+        state.fetchingSocietyDetails = false;
+        state.error =
+          (action.payload as string) || 'Failed to fetch society details';
+      })
+      .addCase(fetchSocietyAddress.pending, state => {
+        state.fetchingSocietyAddress = true;
+        state.error = null;
+      })
+      .addCase(fetchSocietyAddress.fulfilled, (state, action) => {
+        state.fetchingSocietyAddress = false;
+        state.societyAddress = action.payload;
+      })
+      .addCase(fetchSocietyAddress.rejected, (state, action) => {
+        state.fetchingSocietyAddress = false;
+        state.error =
+          (action.payload as string) || 'Failed to fetch society address';
+      })
+      .addCase(fetchSocietyStructure.pending, state => {
+        state.fetchingSocietyStructure = true;
+        state.error = null;
+      })
+      .addCase(fetchSocietyStructure.fulfilled, (state, action) => {
+        state.fetchingSocietyStructure = false;
+        state.societyStructure = action.payload;
+      })
+      .addCase(fetchSocietyStructure.rejected, (state, action) => {
+        state.fetchingSocietyStructure = false;
+        state.error =
+          (action.payload as string) || 'Failed to fetch society structure';
+      })
+      .addCase(fetchSocietyDocuments.pending, state => {
+        state.fetchingSocietyDocuments = true;
+        state.error = null;
+      })
+      .addCase(fetchSocietyDocuments.fulfilled, (state, action) => {
+        state.fetchingSocietyDocuments = false;
+        state.societyDocuments = action.payload;
+      })
+      .addCase(fetchSocietyDocuments.rejected, (state, action) => {
+        state.fetchingSocietyDocuments = false;
+        state.error =
+          (action.payload as string) || 'Failed to fetch society documents';
+      })
+      .addCase(fetchSocietyInfo.pending, state => {
+        state.fetchingSocietyInfo = true;
+        state.error = null;
+      })
+      .addCase(fetchSocietyInfo.fulfilled, (state, action) => {
+        state.fetchingSocietyInfo = false;
+        state.societyInfo = action.payload;
+      })
+      .addCase(fetchSocietyInfo.rejected, (state, action) => {
+        state.fetchingSocietyInfo = false;
+        state.error =
+          (action.payload as string) || 'Failed to fetch society info';
       });
   },
 });
+
+export const fetchSocietyDetails = createAsyncThunk(
+  'societyRegister/fetchSocietyDetails',
+  async (societyId: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: SOCIETY_REGISTER_API_URLS.GET_SOCIETY_DETAILS(societyId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (!result?.status) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch society details',
+        );
+      }
+
+      return (result?.data ?? null) as SocietyDetailsData | null;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch society details',
+      );
+    }
+  },
+);
+
+export const fetchSocietyAddress = createAsyncThunk(
+  'societyRegister/fetchSocietyAddress',
+  async (societyId: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: SOCIETY_REGISTER_API_URLS.GET_SOCIETY_ADDRESS(societyId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (!result?.status) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch society address',
+        );
+      }
+
+      return (result?.data ?? null) as SocietyAddressData | null;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch society address',
+      );
+    }
+  },
+);
+
+export const fetchSocietyStructure = createAsyncThunk(
+  'societyRegister/fetchSocietyStructure',
+  async (societyId: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: SOCIETY_REGISTER_API_URLS.GET_SOCIETY_STRUCTURE(societyId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (!result?.status) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch society structure',
+        );
+      }
+
+      return (result?.data ?? null) as SocietyStructureData | null;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch society structure',
+      );
+    }
+  },
+);
+
+export const fetchSocietyDocuments = createAsyncThunk(
+  'societyRegister/fetchSocietyDocuments',
+  async (societyId: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: SOCIETY_REGISTER_API_URLS.GET_SOCIETY_DOCUMENTS(societyId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (!result?.status) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch society documents',
+        );
+      }
+
+      return (result?.data ?? null) as SocietyDocumentsData | null;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch society documents',
+      );
+    }
+  },
+);
+
+export const fetchSocietyInfo = createAsyncThunk(
+  'societyRegister/fetchSocietyInfo',
+  async (societyId: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: SOCIETY_REGISTER_API_URLS.GET_SOCIETY_INFO(societyId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (!result?.status) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch society info',
+        );
+      }
+
+      return (result?.data ?? null) as SocietyInfoData | null;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch society info',
+      );
+    }
+  },
+);
 
 export const { clearSocietyRegisterError } = societyRegisterSlice.actions;
 export default societyRegisterSlice.reducer;

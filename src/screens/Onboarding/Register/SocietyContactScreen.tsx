@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -28,11 +28,17 @@ import {
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
-import { saveSocietyInfo } from './Services/SocietyRegister.slices';
+import moment from 'moment';
+import {
+  fetchSocietyInfo,
+  saveSocietyInfo,
+} from './Services/SocietyRegister.slices';
 import {
   selectCreatedSocietyId,
   selectSaveInfoLoading,
+  selectSocietyInfo,
 } from './Services/SocietyRegister.selector';
+import { selectOnboardingProgress } from '../Services/Auth.selector';
 import { showToast } from '../../../services/helper';
 
 type SocietyContactRouteProp = RouteProp<
@@ -115,14 +121,62 @@ const SocietyContactScreen = () => {
 
   const submitting = useAppSelector(selectSaveInfoLoading);
   const storedSocietyId = useAppSelector(selectCreatedSocietyId);
-  // const societyId = 4;
-  const societyId = route.params?.societyId ?? storedSocietyId;
+  const onboardingProgress = useAppSelector(selectOnboardingProgress);
+  const societyInfo = useAppSelector(selectSocietyInfo);
+  const societyId =
+    route.params?.societyId ??
+    storedSocietyId ??
+    onboardingProgress?.societyId ??
+    onboardingProgress?.society?.id;
 
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [openTime, setOpenTime] = useState('');
   const [closeTime, setCloseTime] = useState('');
   const [selectedLogo, setSelectedLogo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (societyId) {
+      dispatch(fetchSocietyInfo(societyId));
+    }
+  }, [dispatch, societyId]);
+
+  useEffect(() => {
+    if (!societyInfo) {
+      return;
+    }
+    if (societyInfo.officePhone) {
+      setPhone(societyInfo.officePhone);
+    }
+    const resolvedEmail = societyInfo.officeEmail ?? societyInfo.societyEmail;
+    if (resolvedEmail) {
+      setEmail(resolvedEmail);
+    }
+    if (societyInfo.officeOpenTime) {
+      const parsedOpen = moment(societyInfo.officeOpenTime, [
+        'HH:mm:ss',
+        'HH:mm',
+        'hh:mm A',
+      ]);
+      setOpenTime(
+        parsedOpen.isValid()
+          ? parsedOpen.format('hh:mm A')
+          : societyInfo.officeOpenTime,
+      );
+    }
+    if (societyInfo.officeCloseTime) {
+      const parsedClose = moment(societyInfo.officeCloseTime, [
+        'HH:mm:ss',
+        'HH:mm',
+        'hh:mm A',
+      ]);
+      setCloseTime(
+        parsedClose.isValid()
+          ? parsedClose.format('hh:mm A')
+          : societyInfo.officeCloseTime,
+      );
+    }
+  }, [societyInfo]);
 
   // Modals state
   const [timePickerTarget, setTimePickerTarget] = useState<

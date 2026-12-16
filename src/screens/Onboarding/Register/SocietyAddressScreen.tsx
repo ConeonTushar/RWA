@@ -27,6 +27,7 @@ import {
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import {
+  fetchSocietyAddress,
   fetchSocietyAddressOptions,
   saveSocietyAddress,
 } from './Services/SocietyRegister.slices';
@@ -34,9 +35,11 @@ import {
   selectCities,
   selectCreatedSocietyId,
   selectSaveAddressLoading,
+  selectSocietyAddress,
   selectStates,
   selectZipcodes,
 } from './Services/SocietyRegister.selector';
+import { selectOnboardingProgress } from '../Services/Auth.selector';
 import { showToast } from '../../../services/helper';
 import OnboardingProgressBar from './Components/OnboardingProgressBar';
 
@@ -57,14 +60,26 @@ const SocietyAddressScreen = () => {
 
   const submitting = useAppSelector(selectSaveAddressLoading);
   const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  const onboardingProgress = useAppSelector(selectOnboardingProgress);
+  const societyAddress = useAppSelector(selectSocietyAddress);
   const apiCities = useAppSelector(selectCities);
   const apiStates = useAppSelector(selectStates);
   const apiZipcodes = useAppSelector(selectZipcodes);
-  const societyId = route.params?.societyId ?? storedSocietyId;
+  const societyId =
+    route.params?.societyId ??
+    storedSocietyId ??
+    onboardingProgress?.societyId ??
+    onboardingProgress?.society?.id;
 
   useEffect(() => {
     dispatch(fetchSocietyAddressOptions());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (societyId) {
+      dispatch(fetchSocietyAddress(societyId));
+    }
+  }, [dispatch, societyId]);
 
   const citiesData = apiCities;
   const statesData = apiStates;
@@ -75,8 +90,74 @@ const SocietyAddressScreen = () => {
   const [city, setCity] = useState<string | number | null>(null);
   const [state, setState] = useState<string | number | null>(null);
   const [pinCode, setPinCode] = useState<string | number>('');
-  const [latitude] = useState<number | undefined>(undefined);
-  const [longitude] = useState<number | undefined>(undefined);
+  const [latitude, setLatitude] = useState<number | undefined>(undefined);
+  const [longitude, setLongitude] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (!societyAddress) {
+      return;
+    }
+    if (societyAddress.addressLine1) {
+      setAddressLine1(societyAddress.addressLine1);
+    }
+    if (societyAddress.addressLine2) {
+      setAddressLine2(societyAddress.addressLine2);
+    }
+    if (societyAddress.landmark) {
+      setLandmark(societyAddress.landmark);
+    }
+    if (societyAddress.cityId !== null && societyAddress.cityId !== undefined) {
+      setCity(societyAddress.cityId);
+    } else if (societyAddress.city && apiCities.length > 0) {
+      const normalizedCity = societyAddress.city.trim().toLowerCase();
+      const matchedCity = apiCities.find(
+        item => item.name.trim().toLowerCase() === normalizedCity,
+      );
+      if (matchedCity) {
+        setCity(matchedCity.id);
+      }
+    }
+    if (
+      societyAddress.stateId !== null &&
+      societyAddress.stateId !== undefined
+    ) {
+      setState(societyAddress.stateId);
+    } else if (societyAddress.state && apiStates.length > 0) {
+      const normalizedState = societyAddress.state.trim().toLowerCase();
+      const matchedState = apiStates.find(
+        item => item.name.trim().toLowerCase() === normalizedState,
+      );
+      if (matchedState) {
+        setState(matchedState.id);
+      }
+    }
+    if (societyAddress.pincode) {
+      const matchedZip = apiZipcodes.find(
+        item =>
+          String(item.id) === String(societyAddress.pincode) ||
+          item.name.startsWith(String(societyAddress.pincode)),
+      );
+      setPinCode(matchedZip ? matchedZip.id : societyAddress.pincode);
+    }
+    if (
+      societyAddress.latitude !== null &&
+      societyAddress.latitude !== undefined
+    ) {
+      const parsedLat = Number(societyAddress.latitude);
+      if (!Number.isNaN(parsedLat)) {
+        setLatitude(parsedLat);
+      }
+    }
+    if (
+      societyAddress.longitude !== null &&
+      societyAddress.longitude !== undefined
+    ) {
+      const parsedLng = Number(societyAddress.longitude);
+      if (!Number.isNaN(parsedLng)) {
+        setLongitude(parsedLng);
+      }
+    }
+  }, [societyAddress, apiCities, apiStates, apiZipcodes]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 

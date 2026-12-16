@@ -57,8 +57,83 @@ export interface UploadSocietyDocumentsPayload {
   idProofBack?: DocumentFilePayload;
 }
 
+export interface SocietyDetailsData {
+  id: number;
+  societyName: string;
+  societyType: string;
+  registrationType: string;
+  registeringAuthority: string | null;
+  formationYear: number | null;
+  isVerified: boolean;
+}
+
+export interface SocietyAddressData {
+  id?: number;
+  societyId: number;
+  addressLine1: string;
+  addressLine2?: string | null;
+  landmark?: string | null;
+  stateId?: number;
+  cityId?: number;
+  state?: string;
+  city?: string;
+  country?: string;
+  pincode: string;
+  latitude?: string | number | null;
+  longitude?: string | number | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SocietyStructureData {
+  id?: number;
+  societyId?: number;
+  isIndependentHouses?: boolean | number;
+  numberOfTowersBlocks?: number;
+  totalFlatsHouses?: number;
+  numberOfGates?: number;
+  gates?: Array<
+    string | { id?: number; gateName?: string; name?: string; isMainGate?: boolean }
+  >;
+  amenityIds?: number[];
+  amenities?: Array<
+    number | { id: number; name?: string; amenityName?: string }
+  >;
+}
+
+export interface SocietyDocumentsData {
+  id?: number;
+  societyId?: number;
+  registrationCertificate?: string | null;
+  societyBylaws?: string | null;
+  idProofFront?: string | null;
+  idProofBack?: string | null;
+  uploadedBy?: number;
+  verificationStatus?: string;
+  rejectionReason?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SocietyInfoData {
+  id?: number;
+  societyId?: number;
+  officePhone?: string | null;
+  officeEmail?: string | null;
+  societyEmail?: string | null;
+  website?: string | null;
+  maintenanceContact?: string | null;
+  officeOpenTime?: string | null;
+  officeCloseTime?: string | null;
+}
+
 export interface SocietyRegisterState {
   loading: boolean;
+  fetchingSocietyDetails: boolean;
+  fetchingSocietyAddress: boolean;
+  fetchingSocietyStructure: boolean;
+  fetchingSocietyDocuments: boolean;
+  fetchingSocietyInfo: boolean;
   submitting: boolean;
   savingAddress: boolean;
   savingDetails: boolean;
@@ -73,6 +148,11 @@ export interface SocietyRegisterState {
   zipcodes: DropdownItem[];
   amenities: DropdownItem[];
   createdSociety: any | null;
+  societyDetails: SocietyDetailsData | null;
+  societyAddress: SocietyAddressData | null;
+  societyStructure: SocietyStructureData | null;
+  societyDocuments: SocietyDocumentsData | null;
+  societyInfo: SocietyInfoData | null;
   savedAddress: any | null;
   savedDetails: any | null;
   savedInfo: any | null;

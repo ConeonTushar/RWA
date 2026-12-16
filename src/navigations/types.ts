@@ -82,7 +82,7 @@ export type SCREENPARAMS = {
   [OTP_SCREEN]: { mobile: string; otp?: string | number };
   [SELECT_SOCIETY_SCREEN]: undefined;
   [PROFILE_SCREEN]: undefined;
-  [SOCIETY_BASICS_SCREEN]: undefined;
+  [SOCIETY_BASICS_SCREEN]: { societyId?: number | string } | undefined;
   [SOCIETY_ADDRESS_SCREEN]: { societyId?: number | string } | undefined;
   [SOCIETY_STRUCTURE_SCREEN]: { societyId?: number | string } | undefined;
   [SOCIETY_CONTACT_SCREEN]: { societyId?: number | string } | undefined;

@@ -145,7 +145,7 @@ const Routes = () => {
     const checkAuthToken = async () => {
       try {
         const token = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
-        if (!token) {
+        if (!token || !token.trim() || token === 'null' || token === 'undefined') {
           if (isMounted) {
             setInitialRoute(LOGIN_SCREEN);
           }
@@ -160,14 +160,22 @@ const Routes = () => {
             setInitialRoute(
               isCompleted && isVerified
                 ? MAIN_TAB_NAVIGATOR
-                : isCompleted && !isVerified
-                ? VERIFICATION_PENDING_SCREEN
                 : REGISTRATION_STEPS_SCREEN,
             );
           }
-        } catch {
+        } catch (err: any) {
+          const remainingToken = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
+          const errMsg = typeof err === 'string' ? err : err?.message || '';
+          const isAuthFailure =
+            !remainingToken ||
+            /token|unauthori|expired|session|forbidden|401|403/i.test(errMsg);
+          if (isAuthFailure) {
+            await AsyncStorage.removeItem(RWA_USER_TOKEN_KEY);
+          }
           if (isMounted) {
-            setInitialRoute(REGISTRATION_STEPS_SCREEN);
+            setInitialRoute(
+              isAuthFailure ? LOGIN_SCREEN : REGISTRATION_STEPS_SCREEN,
+            );
           }
         }
       } catch {
