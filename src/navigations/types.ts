@@ -54,6 +54,8 @@ import {
   BLOCKLIST_SCREEN,
   ADD_TO_BLOCKLIST_SCREEN,
   HELPER_APPLICATION_SCREEN,
+  RESIDENTS_DIRECTORY_SCREEN,
+  RESIDENT_DETAIL_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
@@ -68,6 +70,7 @@ import type {
   BlocklistEntryData,
   HelperApplicationData,
 } from '../components/blocklist';
+import type { ResidentItemData } from '../components/residents';
 
 export interface RequestMoreInfoScreenParams {
   item?: ApprovalItemData;
@@ -172,6 +175,8 @@ export type SCREENPARAMS = {
   [HELPER_APPLICATION_SCREEN]:
     | { application?: HelperApplicationData }
     | undefined;
+  [RESIDENTS_DIRECTORY_SCREEN]: undefined;
+  [RESIDENT_DETAIL_SCREEN]: { resident?: ResidentItemData } | undefined;
 };
 
 export const navigationRef: any = React.createRef();

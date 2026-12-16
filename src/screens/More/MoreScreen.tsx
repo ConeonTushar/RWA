@@ -32,6 +32,7 @@ import {
   NOTIFICATIONS_SCREEN,
   POLLS_SCREEN,
   REPORTS_SUMMARY_SCREEN,
+  RESIDENTS_DIRECTORY_SCREEN,
   SOS_MONITOR_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
@@ -176,6 +177,7 @@ const MORE_SECTIONS: MoreSectionData[] = [
         label: 'Resident Directory',
         iconName: 'account-group-outline',
         iconType: 'MaterialCommunityIcons',
+        route: RESIDENTS_DIRECTORY_SCREEN,
       },
       {
         id: 'flats-towers',

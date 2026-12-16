@@ -58,6 +58,8 @@ import {
   GUARDS_SCREEN,
   ADD_GUARD_SCREEN,
   GUARD_DETAIL_SCREEN,
+  RESIDENTS_DIRECTORY_SCREEN,
+  RESIDENT_DETAIL_SCREEN,
   INCIDENT_REPORTS_SCREEN,
   INCIDENT_DETAIL_SCREEN,
   BLOCKLIST_SCREEN,
@@ -118,6 +120,10 @@ import {
   ReviewReportScreen,
 } from '../screens/Moderation';
 import { VisitorLogScreen, InsideNowScreen } from '../screens/Visitors';
+import {
+  ResidentsDirectoryScreen,
+  ResidentDetailScreen,
+} from '../screens/Residents';
 import {
   GuardsScreen,
   AddGuardScreen,
@@ -472,6 +478,16 @@ const Routes = () => {
         <Stack.Screen
           name={HELPER_APPLICATION_SCREEN}
           component={HelperApplicationScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={RESIDENTS_DIRECTORY_SCREEN}
+          component={ResidentsDirectoryScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={RESIDENT_DETAIL_SCREEN}
+          component={ResidentDetailScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>

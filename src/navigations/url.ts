@@ -79,4 +79,8 @@ export const BLOCKLIST_SCREEN = 'BlocklistScreen';
 export const ADD_TO_BLOCKLIST_SCREEN = 'AddToBlocklistScreen';
 export const HELPER_APPLICATION_SCREEN = 'HelperApplicationScreen';
 
+// Residents Directory screens
+export const RESIDENTS_DIRECTORY_SCREEN = 'ResidentsDirectoryScreen';
+export const RESIDENT_DETAIL_SCREEN = 'ResidentDetailScreen';
+
 
