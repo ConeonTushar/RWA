@@ -1,15 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -18,125 +20,100 @@ import {
   ResidentCard,
   ResidentCategory,
   ResidentItemData,
+  ResidentStatus,
 } from '../../components/residents';
 import VectorIcon from '../../components/elements/VectorIcon';
 import { RESIDENT_DETAIL_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
+import {
+  selectResidentsLoading,
+  selectResidentUsers,
+} from './Services/ResidentsSelectors';
+import { fetchResidentUsers } from './Services/ResidentsSlices';
+import { ResidentApiUser } from './Services/ResidentsTypes';
 
-const FILTER_TABS: Array<{ id: ResidentCategory; label: string }> = [
+type ResidentFilterTab = 'all' | ResidentCategory;
+
+const FILTER_TABS: Array<{ id: ResidentFilterTab; label: string }> = [
+  { id: 'all', label: 'All' },
   { id: 'owners', label: 'Owners' },
   { id: 'tenants', label: 'Tenants' },
   { id: 'pending', label: 'Pending' },
   { id: 'blocked', label: 'Blocked' },
 ];
 
-const TOWER_FILTERS = ['All', 'Tower A', 'Tower B', 'Tower C'] as const;
+const mapUserToResidentItem = (user: ResidentApiUser): ResidentItemData => {
+  const verification = (user.verificationStatus || '').trim().toLowerCase();
+  const role = (user.residentRole || '').trim().toLowerCase();
 
-const MOCK_RESIDENTS: ResidentItemData[] = [
-  {
-    id: 'res-1',
-    name: 'Rahul Sharma',
-    flatNumber: 'B-402',
-    tower: 'Tower B',
-    roleLabel: 'Guest',
-    phone: '+91 98765 43210',
-    category: 'owners',
-    status: 'Active',
-  },
-  {
-    id: 'res-2',
-    name: 'Ananya Verma',
-    flatNumber: 'A-104',
-    tower: 'Tower A',
-    roleLabel: 'Owner',
-    phone: '+91 98111 22334',
-    category: 'owners',
-    status: 'Active',
-  },
-  {
-    id: 'res-3',
-    name: 'Vikram Malhotra',
-    flatNumber: 'C-803',
-    tower: 'Tower C',
-    roleLabel: 'Owner',
-    phone: '+91 98220 55667',
-    category: 'owners',
-    status: 'Active',
-  },
-  {
-    id: 'res-4',
-    name: 'Priya Nair',
-    flatNumber: 'A-302',
-    tower: 'Tower A',
-    roleLabel: 'Co-owner',
-    phone: '+91 98990 11223',
-    category: 'owners',
-    status: 'Active',
-  },
-  {
-    id: 'res-5',
-    name: 'Karan Mehta',
-    flatNumber: 'B-201',
-    tower: 'Tower B',
-    roleLabel: 'Tenant',
-    phone: '+91 97654 32109',
-    category: 'tenants',
-    status: 'Active',
-  },
-  {
-    id: 'res-6',
-    name: 'Sneha Kulkarni',
-    flatNumber: 'C-504',
-    tower: 'Tower C',
-    roleLabel: 'Tenant',
-    phone: '+91 98450 67890',
-    category: 'tenants',
-    status: 'Active',
-  },
-  {
-    id: 'res-7',
-    name: 'Arjun Reddy',
-    flatNumber: 'A-601',
-    tower: 'Tower A',
-    roleLabel: 'Tenant',
-    phone: '+91 99001 44556',
-    category: 'pending',
-    status: 'Pending',
-  },
-  {
-    id: 'res-8',
-    name: 'Meera Joshi',
-    flatNumber: 'B-105',
-    tower: 'Tower B',
-    roleLabel: 'Owner',
-    phone: '+91 98332 77889',
-    category: 'pending',
-    status: 'Pending',
-  },
-  {
-    id: 'res-9',
-    name: 'Rohan Kapoor',
-    flatNumber: 'C-202',
-    tower: 'Tower C',
-    roleLabel: 'Guest',
-    phone: '+91 98102 33445',
-    category: 'blocked',
-    status: 'Blocked',
-  },
-];
+  let category: ResidentCategory = 'owners';
+  let status: ResidentStatus = 'Active';
+
+  if (verification === 'blocked' || verification === 'rejected') {
+    category = 'blocked';
+    status = 'Blocked';
+  } else if (verification === 'pending' || verification === 'unverified') {
+    category = 'pending';
+    status = 'Pending';
+  } else if (role.includes('tenant')) {
+    category = 'tenants';
+    status = 'Active';
+  }
+
+  return {
+    id: String(user.id),
+    name: user.name || 'Unknown Resident',
+    flatNumber: user.flatNumber || '-',
+    tower: user.towerName || '-',
+    roleLabel: user.residentRole || 'Resident',
+    phone: user.phone || '',
+    category,
+    status,
+    profileImage: user.profilePhotoUrl || undefined,
+  };
+};
 
 const ResidentsDirectoryScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
 
-  const [activeTab, setActiveTab] = useState<ResidentCategory>('owners');
+  const societyId = useAppSelector(selectSocietyId);
+  const apiUsers = useAppSelector(selectResidentUsers);
+  const residentsLoading = useAppSelector(selectResidentsLoading);
+
+  const [activeTab, setActiveTab] = useState<ResidentFilterTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTower, setSelectedTower] = useState<string>('All');
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
 
+  useFocusEffect(
+    useCallback(() => {
+      dispatch(fetchResidentUsers({ societyId, page: 1, limit: 20 }));
+    }, [dispatch, societyId]),
+  );
+
+  const residents = useMemo(
+    () => apiUsers.map(mapUserToResidentItem),
+    [apiUsers],
+  );
+
+  const towerFilters = useMemo(() => {
+    const uniqueTowers = Array.from(
+      new Set(
+        residents
+          .map(item => item.tower)
+          .filter(tower => Boolean(tower) && tower !== '-'),
+      ),
+    );
+    return ['All', ...uniqueTowers];
+  }, [residents]);
+
   const filteredResidents = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return MOCK_RESIDENTS.filter(item => {
-      if (item.category !== activeTab) {
+    return residents.filter(item => {
+      if (activeTab !== 'all' && item.category !== activeTab) {
         return false;
       }
       if (selectedTower !== 'All' && item.tower !== selectedTower) {
@@ -151,7 +128,7 @@ const ResidentsDirectoryScreen: React.FC = () => {
         item.phone.toLowerCase().includes(query)
       );
     });
-  }, [activeTab, searchQuery, selectedTower]);
+  }, [residents, activeTab, searchQuery, selectedTower]);
 
   return (
     <View style={styles.screen}>
@@ -193,7 +170,7 @@ const ResidentsDirectoryScreen: React.FC = () => {
                     isActive ? styles.activeTabText : styles.inactiveTabText,
                   ]}
                 >
-                  {tab.label}
+                  {tab.label} 
                 </Text>
               </TouchableOpacity>
             );
@@ -202,7 +179,7 @@ const ResidentsDirectoryScreen: React.FC = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>RESIDENTS</Text>
-          <Text style={styles.countText}>{filteredResidents.length}</Text>
+          <Text style={styles.countText}>({filteredResidents.length})</Text>
         </View>
       </View>
 
@@ -212,6 +189,15 @@ const ResidentsDirectoryScreen: React.FC = () => {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={residentsLoading && residents.length > 0}
+            onRefresh={() => {
+              dispatch(fetchResidentUsers({ societyId, page: 1, limit: 20 }));
+            }}
+            tintColor={COLORS.greenPrimary}
+          />
+        }
         renderItem={({ item, index }) => (
           <ResidentCard
             resident={item}
@@ -224,18 +210,24 @@ const ResidentsDirectoryScreen: React.FC = () => {
           />
         )}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="account-group-outline"
-              size={wp(9)}
-              color={COLORS.mutedText}
-            />
-            <Text style={styles.emptyTitle}>No residents found</Text>
-            <Text style={styles.emptySubtitle}>
-              Try adjusting your search or filter criteria.
-            </Text>
-          </View>
+          residentsLoading ? (
+            <View style={styles.emptyState}>
+              <ActivityIndicator size="large" color={COLORS.greenPrimary} />
+            </View>
+          ) : (
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="account-group-outline"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>No residents found</Text>
+              <Text style={styles.emptySubtitle}>
+                Try adjusting your search or filter criteria.
+              </Text>
+            </View>
+          )
         }
       />
 
@@ -265,7 +257,7 @@ const ResidentsDirectoryScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            {TOWER_FILTERS.map(tower => {
+            {towerFilters.map(tower => {
               const isSelected = selectedTower === tower;
               return (
                 <TouchableOpacity
