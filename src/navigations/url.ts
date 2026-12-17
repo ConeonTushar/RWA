@@ -89,4 +89,8 @@ export const DAILY_HELP_SCREEN = 'DailyHelpScreen';
 export const ADD_DAILY_HELP_SCREEN = 'AddDailyHelpScreen';
 export const HELPER_ACCESS_PASS_SCREEN = 'HelperAccessPassScreen';
 
+// Promotion Banner screens
+export const PROMOTION_BANNER_SCREEN = 'PromotionBannerScreen';
+export const ADD_PROMOTION_BANNER_SCREEN = 'AddPromotionBannerScreen';
+
 

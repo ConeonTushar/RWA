@@ -31,6 +31,7 @@ import {
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
   POLLS_SCREEN,
+  PROMOTION_BANNER_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   RESIDENTS_DIRECTORY_SCREEN,
   SOS_MONITOR_SCREEN,
@@ -79,6 +80,7 @@ const MORE_SECTIONS: MoreSectionData[] = [
         label: 'Promotion Banner',
         iconName: 'image-outline',
         iconType: 'MaterialCommunityIcons',
+        route: PROMOTION_BANNER_SCREEN,
       },
       {
         id: 'moderation-queue',

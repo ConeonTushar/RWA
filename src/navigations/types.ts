@@ -60,6 +60,8 @@ import {
   DAILY_HELP_SCREEN,
   ADD_DAILY_HELP_SCREEN,
   HELPER_ACCESS_PASS_SCREEN,
+  PROMOTION_BANNER_SCREEN,
+  ADD_PROMOTION_BANNER_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
@@ -76,6 +78,7 @@ import type {
 } from '../components/blocklist';
 import type { ResidentItemData } from '../components/residents';
 import type { DailyHelpItemData } from '../components/dailyHelp';
+import type { PromotionBannerItem } from '../screens/PromotionBanner';
 
 export interface RequestMoreInfoScreenParams {
   item?: ApprovalItemData;
@@ -205,6 +208,13 @@ export type SCREENPARAMS = {
           profileImage?: string;
           application?: HelperApplicationData;
         };
+      }
+    | undefined;
+  [PROMOTION_BANNER_SCREEN]: undefined;
+  [ADD_PROMOTION_BANNER_SCREEN]:
+    | {
+        banner?: PromotionBannerItem;
+        onAddBanner?: (banner: PromotionBannerItem) => void;
       }
     | undefined;
 };

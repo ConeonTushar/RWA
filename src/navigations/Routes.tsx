@@ -64,6 +64,8 @@ import {
   DAILY_HELP_SCREEN,
   ADD_DAILY_HELP_SCREEN,
   HELPER_ACCESS_PASS_SCREEN,
+  PROMOTION_BANNER_SCREEN,
+  ADD_PROMOTION_BANNER_SCREEN,
   INCIDENT_REPORTS_SCREEN,
   INCIDENT_DETAIL_SCREEN,
   BLOCKLIST_SCREEN,
@@ -134,6 +136,10 @@ import {
   AddDailyHelpScreen,
   HelperAccessPassScreen,
 } from '../screens/DailyHelp';
+import {
+  PromotionBannerScreen,
+  AddPromotionBannerScreen,
+} from '../screens/PromotionBanner';
 import {
   GuardsScreen,
   AddGuardScreen,
@@ -518,6 +524,16 @@ const Routes = () => {
         <Stack.Screen
           name={HELPER_ACCESS_PASS_SCREEN}
           component={HelperAccessPassScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={PROMOTION_BANNER_SCREEN}
+          component={PromotionBannerScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={ADD_PROMOTION_BANNER_SCREEN}
+          component={AddPromotionBannerScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>
