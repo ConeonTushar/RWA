@@ -43,15 +43,36 @@ import {
   selectCreatingGuard,
   selectSocietyGates,
   selectSocietyGatesLoading,
+  selectUpdatingGuard,
 } from './Services/GuardsSelectors';
 import {
   clearCreatedGuard,
   createGuard,
   fetchSocietyGates,
+  updateGuard,
 } from './Services/GuardsSlices';
 
 const WORKING_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SHIFTS: GuardShift[] = ['Morning', 'Evening', 'Night'];
+const STATUS_OPTIONS = ['active', 'inactive'] as const;
+
+const capitalize = (value?: string | null): string => {
+  if (!value) return '';
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+};
+
+const normalizeShift = (shift?: string | null): GuardShift => {
+  const lower = shift?.toLowerCase();
+  if (lower === 'evening') return 'Evening';
+  if (lower === 'night') return 'Night';
+  return 'Morning';
+};
+
+const getFileNameFromUrl = (url?: string | null): string => {
+  if (!url) return 'Identity proof';
+  const lastSegment = url.split('/').pop()?.split('?')[0];
+  return lastSegment || 'Identity proof';
+};
 
 const AddGuardScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
@@ -66,8 +87,26 @@ const AddGuardScreen: React.FC = () => {
   const gates = useAppSelector(selectSocietyGates);
   const gatesLoading = useAppSelector(selectSocietyGatesLoading);
   const creatingGuard = useAppSelector(selectCreatingGuard);
+  const updatingGuard = useAppSelector(selectUpdatingGuard);
+
+  const editGuard = route.params?.guardDetail;
+  const isEditMode = Boolean(editGuard);
+  const isSubmitting = isEditMode ? updatingGuard : creatingGuard;
+
+  const editSocietyId = editGuard?.societyId ?? editGuard?.assignment?.societyId;
+  const editSocietyName =
+    editGuard?.societyName ?? editGuard?.assignment?.societyName;
+  const editGateId = editGuard?.gateId ?? editGuard?.assignment?.gateId;
+  const editGateName = editGuard?.gateName ?? editGuard?.assignment?.gateName;
+  const editRole = editGuard?.role ?? editGuard?.assignment?.role;
+  const editShift = editGuard?.shift ?? editGuard?.assignment?.shift;
+  const editWorkingDays =
+    editGuard?.workingDays ?? editGuard?.assignment?.workingDays;
 
   const societyId = useMemo(() => {
+    if (editSocietyId) {
+      return editSocietyId;
+    }
     if (onboardingProgress) {
       const resolved = resolveOnboardingDestination(onboardingProgress);
       if (resolved.societyId) {
@@ -82,9 +121,12 @@ const AddGuardScreen: React.FC = () => {
       societyDetails?.id ??
       null
     );
-  }, [onboardingProgress, createdSociety, societyDetails]);
+  }, [editSocietyId, onboardingProgress, createdSociety, societyDetails]);
 
   const societyName = useMemo(() => {
+    if (editSocietyName) {
+      return editSocietyName;
+    }
     const progressData =
       onboardingProgress?.data?.data ??
       onboardingProgress?.data ??
@@ -98,21 +140,30 @@ const AddGuardScreen: React.FC = () => {
       progressData?.society?.societyName ||
       ''
     );
-  }, [dashboardHeader, societyDetails, createdSociety, onboardingProgress]);
+  }, [editSocietyName, dashboardHeader, societyDetails, createdSociety, onboardingProgress]);
 
-  const [mobile, setMobile] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [mobile, setMobile] = useState(editGuard?.mobile ?? '');
+  const [fullName, setFullName] = useState(editGuard?.fullName ?? '');
+  const [email, setEmail] = useState(editGuard?.email ?? '');
   const [initialPin, setInitialPin] = useState('');
-  const [selectedGateId, setSelectedGateId] = useState<number | null>(null);
-  const [workingDays, setWorkingDays] = useState<string[]>([
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-  ]);
-  const [selectedShift, setSelectedShift] = useState<GuardShift>('Morning');
+  const [selectedGateId, setSelectedGateId] = useState<number | null>(
+    editGateId ?? null,
+  );
+  const [workingDays, setWorkingDays] = useState<string[]>(
+    Array.isArray(editWorkingDays) && editWorkingDays.length > 0
+      ? editWorkingDays.map(day => capitalize(day))
+      : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+  );
+  const [selectedShift, setSelectedShift] = useState<GuardShift>(
+    normalizeShift(editShift),
+  );
+  const [status, setStatus] = useState<string>(
+    (
+      editGuard?.status ??
+      editGuard?.assignment?.status ??
+      'active'
+    ).toLowerCase(),
+  );
   const [profileImage, setProfileImage] = useState<PickedImage | null>(null);
   const [identityProof, setIdentityProof] = useState<PickedImage | null>(null);
   const [pickerTarget, setPickerTarget] = useState<
@@ -213,11 +264,13 @@ const AddGuardScreen: React.FC = () => {
       Alert.alert('Invalid email', 'Please enter a valid email address.');
       return;
     }
-    if (initialPin.trim() && !/^\d{4}$/.test(initialPin.trim())) {
+    if (!isEditMode && initialPin.trim() && !/^\d{4}$/.test(initialPin.trim())) {
       Alert.alert('Invalid PIN', 'Initial PIN must be a 4-digit number.');
       return;
     }
-    if (!selectedGate) {
+    const resolvedGateId = selectedGate?.id ?? editGateId;
+    const resolvedGateName = selectedGate?.gateName ?? editGateName;
+    if (!resolvedGateId || !resolvedGateName) {
       Alert.alert('Select gate', 'Please select a gate assignment.');
       return;
     }
@@ -233,6 +286,41 @@ const AddGuardScreen: React.FC = () => {
       return;
     }
 
+    if (isEditMode && editGuard) {
+      try {
+        await dispatch(
+          updateGuard({
+            id: editGuard.id,
+            fullName: fullName.trim(),
+            mobile: mobile.trim(),
+            email: email.trim() || undefined,
+            societyId,
+            societyName,
+            gateId: resolvedGateId,
+            gateName: resolvedGateName,
+            role: editRole ?? 'guard',
+            shift: selectedShift.toLowerCase(),
+            workingDays: workingDays.map(day => day.toLowerCase()),
+            status,
+            profileImage,
+            identityProof,
+          }),
+        ).unwrap();
+
+        Alert.alert('Success', 'Guard updated successfully.', [
+          { text: 'OK', onPress: () => navigation.goBack() },
+        ]);
+      } catch (error: any) {
+        Alert.alert(
+          'Failed to update guard',
+          typeof error === 'string'
+            ? error
+            : error?.message || 'Something went wrong. Please try again.',
+        );
+      }
+      return;
+    }
+
     const pinToUse =
       initialPin.trim() || Math.floor(1000 + Math.random() * 9000).toString();
 
@@ -245,8 +333,8 @@ const AddGuardScreen: React.FC = () => {
           initialPin: pinToUse,
           societyId,
           societyName,
-          gateId: selectedGate.id,
-          gateName: selectedGate.gateName,
+          gateId: resolvedGateId,
+          gateName: resolvedGateName,
           role: 'guard',
           shift: selectedShift.toLowerCase(),
           workingDays: workingDays.map(day => day.toLowerCase()),
@@ -299,7 +387,7 @@ const AddGuardScreen: React.FC = () => {
     >
       <View style={styles.headerWrapper}>
         <NoticeHeader
-          title="Add guard"
+          title={isEditMode ? 'Edit guard' : 'Add guard'}
           onBackPress={() => navigation.goBack()}
         />
       </View>
@@ -314,16 +402,20 @@ const AddGuardScreen: React.FC = () => {
           onPress={() => openPicker('profile')}
           style={styles.photoSection}
         >
-          {profileImage?.uri ? (
+          {profileImage?.uri || editGuard?.profileImage ? (
             <Image
-              source={{ uri: profileImage.uri }}
+              source={{
+                uri: profileImage?.uri || editGuard?.profileImage || '',
+              }}
               style={styles.photoCircle}
             />
           ) : (
             <View style={styles.photoCircle} />
           )}
           <Text style={styles.addPhotoTitle}>
-            {profileImage ? 'Change photo' : 'Add photo'}
+            {profileImage || editGuard?.profileImage
+              ? 'Change photo'
+              : 'Add photo'}
           </Text>
           <Text style={styles.addPhotoSubtitle}>
             Take a clear photo of the helper
@@ -361,15 +453,17 @@ const AddGuardScreen: React.FC = () => {
           containerStyle={styles.fieldSpacing}
         />
 
-        <InputBox
-          label="Initial PIN"
-          value={initialPin}
-          onChangeText={setInitialPin}
-          placeholder="Enter 4-digit PIN (optional)"
-          keyboardType="number-pad"
-          maxLength={4}
-          containerStyle={styles.fieldSpacing}
-        />
+        {!isEditMode ? (
+          <InputBox
+            label="Initial PIN"
+            value={initialPin}
+            onChangeText={setInitialPin}
+            placeholder="Enter 4-digit PIN (optional)"
+            keyboardType="number-pad"
+            maxLength={4}
+            containerStyle={styles.fieldSpacing}
+          />
+        ) : null}
 
         <CustomDropdown
           label="Gate"
@@ -377,7 +471,11 @@ const AddGuardScreen: React.FC = () => {
           data={gateOptions}
           value={selectedGateId}
           onChange={val => setSelectedGateId(Number(val))}
-          placeholder={gatesLoading ? 'Loading gates...' : 'Select gate'}
+          placeholder={
+            gatesLoading
+              ? 'Loading gates...'
+              : editGateName || 'Select gate'
+          }
           containerStyle={styles.dropdownSpacing}
         />
 
@@ -449,17 +547,53 @@ const AddGuardScreen: React.FC = () => {
           </View>
         </View>
 
+        {isEditMode ? (
+          <View style={styles.sectionBlock}>
+            <Text style={styles.sectionLabel}>Status</Text>
+            <View style={styles.chipsWrap}>
+              {STATUS_OPTIONS.map(option => {
+                const selected = status === option;
+                return (
+                  <TouchableOpacity
+                    key={option}
+                    activeOpacity={0.75}
+                    onPress={() => setStatus(option)}
+                    style={[
+                      styles.shiftChip,
+                      selected ? styles.chipActive : styles.chipInactive,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        selected
+                          ? styles.chipTextActive
+                          : styles.chipTextInactive,
+                      ]}
+                    >
+                      {capitalize(option)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
         <TouchableOpacity
           activeOpacity={0.75}
           onPress={() => openPicker('identity')}
           style={[
             styles.idProofCard,
-            identityProof && styles.idProofCardUploaded,
+            (identityProof || editGuard?.identityProof) &&
+              styles.idProofCardUploaded,
           ]}
         >
           <Text style={styles.idProofTitle}>
             {identityProof
               ? `${identityProof.name || 'Identity proof'} attached`
+              : editGuard?.identityProof
+              ? `${getFileNameFromUrl(editGuard.identityProof)} attached`
               : 'Identity Proof'}
           </Text>
           <Text style={styles.idProofSubtitle}>
@@ -468,10 +602,10 @@ const AddGuardScreen: React.FC = () => {
         </TouchableOpacity>
 
         <SubmitButton
-          title="Save Guard"
+          title={isEditMode ? 'Update Guard' : 'Save Guard'}
           onPress={handleSaveGuard}
-          loading={creatingGuard}
-          disabled={creatingGuard}
+          loading={isSubmitting}
+          disabled={isSubmitting}
           containerStyle={styles.saveBtnContainer}
         />
       </ScrollView>

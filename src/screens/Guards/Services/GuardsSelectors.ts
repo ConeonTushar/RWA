@@ -6,6 +6,12 @@ export const selectGuardsLoading = (state: RootState) =>
   state.guards.guardsLoading;
 export const selectGuardsError = (state: RootState) => state.guards.guardsError;
 
+export const selectGuardDetail = (state: RootState) => state.guards.guardDetail;
+export const selectGuardDetailLoading = (state: RootState) =>
+  state.guards.guardDetailLoading;
+export const selectGuardDetailError = (state: RootState) =>
+  state.guards.guardDetailError;
+
 export const selectSocietyGates = (state: RootState) => state.guards.gates;
 export const selectSocietyGatesLoading = (state: RootState) =>
   state.guards.gatesLoading;
@@ -17,3 +23,8 @@ export const selectCreateGuardError = (state: RootState) =>
   state.guards.createGuardError;
 export const selectCreatedGuard = (state: RootState) =>
   state.guards.createdGuard;
+
+export const selectUpdatingGuard = (state: RootState) =>
+  state.guards.updatingGuard;
+export const selectUpdateGuardError = (state: RootState) =>
+  state.guards.updateGuardError;

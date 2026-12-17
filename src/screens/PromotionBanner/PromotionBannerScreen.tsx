@@ -138,11 +138,19 @@ const PromotionBannerScreen: React.FC = () => {
           const isActive = item.status === 'active';
 
           return (
-            <View style={styles.bannerCard}>
+            <View
+              style={[
+                styles.bannerCard,
+                !isActive && styles.inactiveBannerCard,
+              ]}
+            >
               {previewUri ? (
                 <Image
                   source={{ uri: previewUri }}
-                  style={styles.bannerImage}
+                  style={[
+                    styles.bannerImage,
+                    !isActive && styles.inactiveBannerImage,
+                  ]}
                   resizeMode="cover"
                 />
               ) : (
@@ -340,10 +348,16 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: hp(1.8),
   },
+  inactiveBannerCard: {
+    backgroundColor: COLORS.statCardBorder,
+  },
   bannerImage: {
     width: '100%',
     height: hp(16),
     backgroundColor: COLORS.lightGrey,
+  },
+  inactiveBannerImage: {
+    opacity: 0.7,
   },
   bannerPlaceholder: {
     width: '100%',

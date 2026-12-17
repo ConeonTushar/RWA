@@ -74,6 +74,7 @@ import type { PollItemData } from '../components/polls';
 import type { EventItemData } from '../components/events';
 import type { ModerationItemData } from '../components/moderation';
 import type { GuardItemData } from '../components/guards';
+import type { GuardDetailData } from '../screens/Guards/Services/GuardsTypes';
 import type { IncidentItemData } from '../components/incidents';
 import type {
   BlocklistEntryData,
@@ -180,9 +181,14 @@ export type SCREENPARAMS = {
   [INSIDE_NOW_SCREEN]: undefined;
   [GUARDS_SCREEN]: undefined;
   [ADD_GUARD_SCREEN]:
-    | { onAddGuard?: (guard: GuardItemData) => void }
+    | {
+        onAddGuard?: (guard: GuardItemData) => void;
+        guardDetail?: GuardDetailData;
+      }
     | undefined;
-  [GUARD_DETAIL_SCREEN]: { guard?: GuardItemData } | undefined;
+  [GUARD_DETAIL_SCREEN]:
+    | { guard?: GuardItemData; guardId?: number | string }
+    | undefined;
   [INCIDENT_REPORTS_SCREEN]: undefined;
   [INCIDENT_DETAIL_SCREEN]:
     | {
