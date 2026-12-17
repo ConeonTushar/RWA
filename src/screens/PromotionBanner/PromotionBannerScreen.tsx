@@ -115,7 +115,7 @@ const PromotionBannerScreen: React.FC = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>ALL BANNERS</Text>
-          <Text style={styles.countText}>{banners.length}</Text>
+          <Text style={styles.countText}>({banners.length})</Text>
         </View>
       </View>
 

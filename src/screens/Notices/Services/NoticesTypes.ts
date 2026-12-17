@@ -65,7 +65,7 @@ export interface NoticeApiItem {
   categoryId: number;
   categoryName: string;
   audience: string[];
-  attachments: string[];
+  attachments: string[] | null;
   status: string;
   scheduledAt: string | null;
   publishedAt: string | null;
@@ -118,6 +118,30 @@ export interface NoticeDetailApiResponse {
   statusCode: number;
   message: string;
   data?: NoticeDetailData;
+}
+
+export interface UpdateNoticePayload {
+  id: number | string;
+  title?: string;
+  message?: string;
+  categoryId?: number;
+  audience?: string[];
+  scheduledAt?: string;
+  attachment?: SubmitNoticeAttachment | null;
+}
+
+export interface NoticeUpdateApiResponse {
+  status: boolean;
+  statusCode: number;
+  message: string;
+  data?: NoticeDetailData;
+}
+
+export interface NoticeDeleteApiResponse {
+  status: boolean;
+  statusCode: number;
+  message: string;
+  data?: null;
 }
 
 export interface NoticesState {

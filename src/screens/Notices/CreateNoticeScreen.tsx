@@ -39,6 +39,7 @@ import {
   fetchNoticeMenuData,
   publishNotice,
   scheduleNotice,
+  updateNotice,
 } from './Services/NoticesSlices';
 
 const CreateNoticeScreen: React.FC = () => {
@@ -53,14 +54,24 @@ const CreateNoticeScreen: React.FC = () => {
   const menuLoading = useAppSelector(selectNoticeMenuLoading);
   const submitLoading = useAppSelector(selectNoticeSubmitLoading);
 
-  const [title, setTitle] = useState('');
-  const [message, setMessage] = useState('');
+  const editNotice = route.params?.notice;
+  const isEditMode = Boolean(editNotice?.id);
+
+  const [title, setTitle] = useState(editNotice?.title ?? '');
+  const [message, setMessage] = useState(editNotice?.message ?? '');
   const [selectedCategory, setSelectedCategory] =
     useState<NoticeFilterOption | null>(null);
   const [selectedAudiences, setSelectedAudiences] = useState<
     NoticeFilterOption[]
   >([]);
-  const [attachments, setAttachments] = useState<NoticeAttachment[]>([]);
+  const [attachments, setAttachments] = useState<NoticeAttachment[]>(() =>
+    (editNotice?.attachments ?? []).map((url, idx) => ({
+      id: `existing-att-${idx}`,
+      name: url.split('/').pop() || `Attachment_${idx + 1}`,
+      sizeLabel: 'Existing',
+      uri: url,
+    })),
+  );
   const [isAttachmentPickerVisible, setIsAttachmentPickerVisible] =
     useState(false);
   const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false);
@@ -68,6 +79,35 @@ const CreateNoticeScreen: React.FC = () => {
   useEffect(() => {
     dispatch(fetchNoticeMenuData());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!editNotice) {
+      return;
+    }
+    if (!selectedCategory && categories.length > 0) {
+      const matchedCategory = categories.find(
+        item => item.id === editNotice.categoryId,
+      );
+      if (matchedCategory) {
+        setSelectedCategory(matchedCategory);
+      }
+    }
+  }, [editNotice, categories, selectedCategory]);
+
+  useEffect(() => {
+    if (!editNotice) {
+      return;
+    }
+    if (selectedAudiences.length === 0 && audienceOptions.length > 0) {
+      const audienceSet = new Set(editNotice.audience ?? []);
+      const matchedAudiences = audienceOptions.filter(opt =>
+        audienceSet.has(opt.value),
+      );
+      if (matchedAudiences.length > 0) {
+        setSelectedAudiences(matchedAudiences);
+      }
+    }
+  }, [editNotice, audienceOptions, selectedAudiences.length]);
 
   const handleToggleAudience = (option: NoticeFilterOption) => {
     setSelectedAudiences(prev =>
@@ -229,6 +269,57 @@ const CreateNoticeScreen: React.FC = () => {
     }
   };
 
+  const handleUpdateNotice = async () => {
+    if (!editNotice || !validateForm() || !selectedCategory) {
+      return;
+    }
+
+    const firstAttachment = getFirstAttachmentPayload();
+    const localAttachment =
+      firstAttachment && !/^https?:\/\//i.test(firstAttachment.uri)
+        ? firstAttachment
+        : undefined;
+
+    try {
+      const response = await dispatch(
+        updateNotice({
+          id: editNotice.id,
+          title: title.trim(),
+          message: message.trim(),
+          categoryId: selectedCategory.id,
+          audience: selectedAudiences.map(item => item.value),
+          attachment: localAttachment,
+        }),
+      ).unwrap();
+
+      if (response?.data) {
+        route.params?.onUpdateNotice?.(response.data);
+      } else {
+        route.params?.onUpdateNotice?.({
+          ...editNotice,
+          title: title.trim(),
+          message: message.trim(),
+          categoryId: selectedCategory.id,
+          categoryName: selectedCategory.name,
+          audience: selectedAudiences.map(item => item.value),
+        });
+      }
+
+      Alert.alert(
+        'Notice updated',
+        response?.message || 'Notice updated successfully.',
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      );
+    } catch (error: any) {
+      Alert.alert(
+        'Update failed',
+        typeof error === 'string'
+          ? error
+          : error?.message || 'Unable to update notice.',
+      );
+    }
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.screen}
@@ -236,7 +327,7 @@ const CreateNoticeScreen: React.FC = () => {
     >
       <View style={styles.headerWrapper}>
         <NoticeHeader
-          title="Create Notice"
+          title={isEditMode ? 'Edit Notice' : 'Create Notice'}
           onBackPress={() => navigation.goBack()}
         />
       </View>
@@ -296,20 +387,30 @@ const CreateNoticeScreen: React.FC = () => {
         />
 
         <View style={styles.actionsContainer}>
-          {publishOptions.map(option => {
-            const isSchedule = option.value === 'schedule';
-            return (
-              <SubmitButton
-                key={option.id}
-                title={option.name}
-                variant={isSchedule ? 'outline' : undefined}
-                loading={!isSchedule && submitLoading && !isScheduleModalVisible}
-                disabled={submitLoading}
-                onPress={isSchedule ? handleOpenSchedule : handlePublishNow}
-                containerStyle={styles.noTopPadding}
-              />
-            );
-          })}
+          {isEditMode ? (
+            <SubmitButton
+              title="Save Changes"
+              loading={submitLoading}
+              disabled={submitLoading}
+              onPress={handleUpdateNotice}
+              containerStyle={styles.noTopPadding}
+            />
+          ) : (
+            publishOptions.map(option => {
+              const isSchedule = option.value === 'schedule';
+              return (
+                <SubmitButton
+                  key={option.id}
+                  title={option.name}
+                  variant={isSchedule ? 'outline' : undefined}
+                  loading={!isSchedule && submitLoading && !isScheduleModalVisible}
+                  disabled={submitLoading}
+                  onPress={isSchedule ? handleOpenSchedule : handlePublishNow}
+                  containerStyle={styles.noTopPadding}
+                />
+              );
+            })
+          )}
         </View>
       </ScrollView>
 

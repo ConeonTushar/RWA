@@ -1,8 +1,14 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getData, postData } from '../../../services/httpServices';
+import {
+  deleteData,
+  getData,
+  patchData,
+  postData,
+} from '../../../services/httpServices';
 import { NOTICES_API_URLS } from './NoticesConstants';
 import {
   FetchNoticesParams,
+  NoticeDeleteApiResponse,
   NoticeDetailApiResponse,
   NoticeDetailData,
   NoticeFiltersApiResponse,
@@ -12,7 +18,9 @@ import {
   NoticesState,
   NoticeSubmitApiResponse,
   NoticeSubmitResponseData,
+  NoticeUpdateApiResponse,
   SubmitNoticePayload,
+  UpdateNoticePayload,
 } from './NoticesTypes';
 
 const initialState: NoticesState = {
@@ -47,6 +55,35 @@ const buildNoticeFormData = (payload: SubmitNoticePayload): FormData => {
   }
 
   if (payload.attachment?.uri) {
+    formData.append('attachment', {
+      uri: payload.attachment.uri,
+      name: payload.attachment.name,
+      type: payload.attachment.type,
+    } as any);
+  }
+
+  return formData;
+};
+
+const buildUpdateNoticeFormData = (payload: UpdateNoticePayload): FormData => {
+  const formData = new FormData();
+
+  if (payload.title !== undefined) {
+    formData.append('title', payload.title);
+  }
+  if (payload.message !== undefined) {
+    formData.append('message', payload.message);
+  }
+  if (payload.categoryId !== undefined) {
+    formData.append('categoryId', String(payload.categoryId));
+  }
+  if (payload.audience !== undefined) {
+    formData.append('audience', JSON.stringify(payload.audience));
+  }
+  if (payload.scheduledAt !== undefined) {
+    formData.append('scheduledAt', payload.scheduledAt);
+  }
+  if (payload.attachment?.uri && !/^https?:\/\//i.test(payload.attachment.uri)) {
     formData.append('attachment', {
       uri: payload.attachment.uri,
       name: payload.attachment.name,
@@ -215,6 +252,56 @@ export const scheduleNotice = createAsyncThunk(
   },
 );
 
+export const updateNotice = createAsyncThunk(
+  'notices/updateNotice',
+  async (payload: UpdateNoticePayload, { rejectWithValue }) => {
+    try {
+      const result: any = await patchData({
+        url: NOTICES_API_URLS.UPDATE(payload.id),
+        body: buildUpdateNoticeFormData(payload),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(result?.message || 'Failed to update notice');
+      }
+
+      return result as NoticeUpdateApiResponse;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to update notice');
+    }
+  },
+);
+
+export const deleteNotice = createAsyncThunk(
+  'notices/deleteNotice',
+  async (noticeId: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await deleteData({
+        url: NOTICES_API_URLS.DELETE(noticeId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(result?.message || 'Failed to delete notice');
+      }
+
+      return {
+        id: noticeId,
+        response: result as NoticeDeleteApiResponse,
+      };
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to delete notice');
+    }
+  },
+);
+
 const noticesSlice = createSlice({
   name: 'notices',
   initialState,
@@ -323,6 +410,53 @@ const noticesSlice = createSlice({
         state.detailLoading = false;
         state.detailError =
           (action.payload as string) || 'Failed to fetch notice details';
+      })
+      .addCase(updateNotice.pending, state => {
+        state.submitLoading = true;
+        state.submitError = null;
+      })
+      .addCase(updateNotice.fulfilled, (state, action) => {
+        state.submitLoading = false;
+        const updated = action.payload?.data;
+        if (updated) {
+          state.notices = state.notices.map(item =>
+            item.id === updated.id ? { ...item, ...updated } : item,
+          );
+          if (state.selectedNotice?.id === updated.id) {
+            state.selectedNotice = { ...state.selectedNotice, ...updated };
+          }
+        }
+      })
+      .addCase(updateNotice.rejected, (state, action) => {
+        state.submitLoading = false;
+        state.submitError =
+          (action.payload as string) || 'Failed to update notice';
+      })
+      .addCase(deleteNotice.pending, state => {
+        state.submitLoading = true;
+        state.submitError = null;
+      })
+      .addCase(deleteNotice.fulfilled, (state, action) => {
+        state.submitLoading = false;
+        const deletedId = String(action.payload.id);
+        const prevLength = state.notices.length;
+        state.notices = state.notices.filter(
+          item => String(item.id) !== deletedId,
+        );
+        if (state.noticesCounts && state.notices.length < prevLength) {
+          state.noticesCounts.all = Math.max(0, state.noticesCounts.all - 1);
+        }
+        if (
+          state.selectedNotice &&
+          String(state.selectedNotice.id) === deletedId
+        ) {
+          state.selectedNotice = null;
+        }
+      })
+      .addCase(deleteNotice.rejected, (state, action) => {
+        state.submitLoading = false;
+        state.submitError =
+          (action.payload as string) || 'Failed to delete notice';
       });
   },
 });

@@ -24,7 +24,7 @@ export interface NoticeDetailModalData {
   categoryId: number;
   categoryName: string;
   audience: string[];
-  attachments: string[];
+  attachments: string[] | null;
   status: string;
   scheduledAt: string | null;
   publishedAt: string | null;
@@ -34,10 +34,13 @@ export interface NoticeDetailModalData {
 export interface NoticeDetailModalProps {
   visible: boolean;
   loading?: boolean;
+  deleting?: boolean;
   error?: string | null;
   notice: NoticeDetailModalData | null;
   audienceOptions?: NoticeFilterOption[];
   onClose: () => void;
+  onEdit?: (notice: NoticeDetailModalData) => void;
+  onDelete?: (notice: NoticeDetailModalData) => void;
 }
 
 const IMAGE_EXTENSION_REGEX = /\.(png|jpe?g|webp|gif)(\?.*)?$/i;
@@ -75,10 +78,13 @@ const getStatusBadgeStyle = (status: string) => {
 const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
   visible,
   loading = false,
+  deleting = false,
   error = null,
   notice,
   audienceOptions = [],
   onClose,
+  onEdit,
+  onDelete,
 }) => {
   const audienceLabelMap = new Map(
     audienceOptions.map(opt => [opt.value, opt.name]),
@@ -111,20 +117,44 @@ const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
         <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.headerRow}>
             <Text style={styles.modalTitle}>Notice Details</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Close notice details"
-              onPress={onClose}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={styles.closeIconButton}
-            >
-              <VectorIcon
-                type="Feather"
-                name="x"
-                size={wp(5)}
-                color={COLORS.darkText}
-              />
-            </TouchableOpacity>
+            <View style={styles.headerActions}>
+              {onDelete && notice && !loading && !error && (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete notice"
+                  onPress={() => onDelete(notice)}
+                  disabled={deleting}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  style={styles.closeIconButton}
+                >
+                  {deleting ? (
+                    <ActivityIndicator size="small" color={COLORS.red} />
+                  ) : (
+                    <VectorIcon
+                      type="Feather"
+                      name="trash-2"
+                      size={wp(4.8)}
+                      color={COLORS.red}
+                    />
+                  )}
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Close notice details"
+                onPress={onClose}
+                disabled={deleting}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                style={styles.closeIconButton}
+              >
+                <VectorIcon
+                  type="Feather"
+                  name="x"
+                  size={wp(5)}
+                  color={COLORS.darkText}
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {loading ? (
@@ -199,10 +229,10 @@ const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
                 ) : null}
               </View>
 
-              {notice.attachments?.length > 0 && (
+              {(notice.attachments?.length ?? 0) > 0 && (
                 <View style={styles.attachmentsSection}>
                   <Text style={styles.attachmentsHeading}>Attachments</Text>
-                  {notice.attachments.map((url, index) => {
+                  {(notice.attachments ?? []).map((url, index) => {
                     const isImage = IMAGE_EXTENSION_REGEX.test(url);
                     const fileName =
                       url.split('/').pop() || `Attachment_${index + 1}`;
@@ -233,12 +263,28 @@ const NoticeDetailModal: React.FC<NoticeDetailModalProps> = ({
             </ScrollView>
           ) : null}
 
-          <SubmitButton
-            title="Close"
-            variant="outline"
-            onPress={onClose}
-            containerStyle={styles.closeBtnContainer}
-          />
+          {onEdit && notice && !loading && !error ? (
+            <View style={styles.footerActionsRow}>
+              <SubmitButton
+                title="Close"
+                variant="outline"
+                onPress={onClose}
+                containerStyle={styles.footerActionBtn}
+              />
+              <SubmitButton
+                title="Edit"
+                onPress={() => onEdit(notice)}
+                containerStyle={styles.footerActionBtn}
+              />
+            </View>
+          ) : (
+            <SubmitButton
+              title="Close"
+              variant="outline"
+              onPress={onClose}
+              containerStyle={styles.closeBtnContainer}
+            />
+          )}
         </Pressable>
       </Pressable>
     </Modal>
@@ -276,6 +322,11 @@ const styles = StyleSheet.create({
   },
   closeIconButton: {
     padding: wp(1),
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(2),
   },
   centerState: {
     alignItems: 'center',
@@ -403,5 +454,15 @@ const styles = StyleSheet.create({
   },
   closeBtnContainer: {
     paddingTop: hp(1.6),
+  },
+  footerActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(3),
+    paddingTop: hp(1.6),
+  },
+  footerActionBtn: {
+    flex: 1,
+    paddingTop: 0,
   },
 });

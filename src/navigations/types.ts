@@ -66,7 +66,10 @@ import {
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
 import type { ExpenseRecordItem, FlatDueItem } from '../components/money';
-import type { NoticeItemData } from '../components/notices';
+import type {
+  NoticeDetailModalData,
+  NoticeItemData,
+} from '../components/notices';
 import type { PollItemData } from '../components/polls';
 import type { EventItemData } from '../components/events';
 import type { ModerationItemData } from '../components/moderation';
@@ -148,7 +151,11 @@ export type SCREENPARAMS = {
     | undefined;
   [NOTICES_SCREEN]: undefined;
   [CREATE_NOTICE_SCREEN]:
-    | { onCreateNotice?: (notice: NoticeItemData) => void }
+    | {
+        notice?: NoticeDetailModalData;
+        onCreateNotice?: (notice: NoticeItemData) => void;
+        onUpdateNotice?: (notice: NoticeDetailModalData) => void;
+      }
     | undefined;
   [EMERGENCY_BROADCAST_SCREEN]: undefined;
   [POLLS_SCREEN]: undefined;

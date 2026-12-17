@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   RefreshControl,
   ScrollView,
@@ -18,6 +19,7 @@ import {
   NoticeCard,
   NoticeCategory,
   NoticeDetailModal,
+  NoticeDetailModalData,
   NoticeHeader,
   NoticeItemData,
   NoticeSearchBar,
@@ -38,10 +40,12 @@ import {
   selectNoticesLoadingMore,
   selectNoticesPagination,
   selectNoticesRefreshing,
+  selectNoticeSubmitLoading,
   selectSelectedNotice,
 } from './Services/NoticesSelectors';
 import {
   clearSelectedNotice,
+  deleteNotice,
   fetchNoticeById,
   fetchNoticeMenuData,
   fetchNotices,
@@ -78,6 +82,7 @@ const NoticesScreen: React.FC = () => {
   const detailLoading = useAppSelector(selectNoticeDetailLoading);
   const detailError = useAppSelector(selectNoticeDetailError);
   const selectedNotice = useAppSelector(selectSelectedNotice);
+  const submitLoading = useAppSelector(selectNoticeSubmitLoading);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [showCategoryFilter, setShowCategoryFilter] = useState(false);
@@ -198,6 +203,50 @@ const NoticesScreen: React.FC = () => {
     dispatch(clearSelectedNotice());
   };
 
+  const handleEditNotice = (notice: NoticeDetailModalData) => {
+    setIsDetailModalVisible(false);
+    dispatch(clearSelectedNotice());
+    navigation.navigate(CREATE_NOTICE_SCREEN, {
+      notice,
+      onUpdateNotice: () => {
+        dispatch(fetchNotices({ page: 1, limit: 10, isRefresh: true }));
+      },
+    });
+  };
+
+  const handleDeleteNotice = (notice: NoticeDetailModalData) => {
+    Alert.alert(
+      'Delete Notice',
+      `Are you sure you want to delete "${notice.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await dispatch(deleteNotice(notice.id)).unwrap();
+              setIsDetailModalVisible(false);
+              dispatch(clearSelectedNotice());
+              dispatch(fetchNotices({ page: 1, limit: 10, isRefresh: true }));
+              Alert.alert(
+                'Notice deleted',
+                result?.response?.message || 'Notice deleted successfully.',
+              );
+            } catch (error: any) {
+              Alert.alert(
+                'Delete failed',
+                typeof error === 'string'
+                  ? error
+                  : error?.message || 'Unable to delete notice.',
+              );
+            }
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <View style={styles.screen}>
       <View style={styles.topContainer}>
@@ -302,10 +351,13 @@ const NoticesScreen: React.FC = () => {
       <NoticeDetailModal
         visible={isDetailModalVisible}
         loading={detailLoading}
+        deleting={submitLoading}
         error={detailError}
         notice={selectedNotice}
         audienceOptions={audienceOptions}
         onClose={handleCloseDetailModal}
+        onEdit={handleEditNotice}
+        onDelete={handleDeleteNotice}
       />
     </View>
   );
