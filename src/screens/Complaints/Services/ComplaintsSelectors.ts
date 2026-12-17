@@ -56,3 +56,12 @@ export const selectAddNoteLoading = (state: RootState) =>
 
 export const selectAddNoteError = (state: RootState) =>
   state.complaints.addNoteError;
+
+export const selectComplaintsReportSummary = (state: RootState) =>
+  state.complaints.reportSummary;
+
+export const selectComplaintsReportSummaryLoading = (state: RootState) =>
+  state.complaints.reportSummaryLoading;
+
+export const selectComplaintsReportSummaryError = (state: RootState) =>
+  state.complaints.reportSummaryError;

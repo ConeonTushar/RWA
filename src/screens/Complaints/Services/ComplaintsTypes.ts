@@ -56,6 +56,60 @@ export interface AddComplaintNotePayload {
   note: string;
 }
 
+export interface ComplaintReportPeriod {
+  month: number;
+  year: number;
+  label: string;
+}
+
+export interface ComplaintReportSummaryStats {
+  totalComplaints: number;
+  resolved: number;
+  open: number;
+  overdue: number;
+}
+
+export interface ComplaintReportStatusItem {
+  status: string;
+  label: string;
+  count: number;
+}
+
+export interface ComplaintReportCategoryItem {
+  category: string;
+  count: number;
+}
+
+export interface ComplaintReportSlaSummary {
+  withinSla: number;
+  outsideSla: number;
+}
+
+export interface TopOverdueComplaintItem {
+  complaintId: number;
+  complaintNo: string;
+  title: string;
+  category: string;
+  priority: string;
+  status: string;
+  dueAt: string;
+  overdueDays: number;
+}
+
+export interface ComplaintsReportSummaryData {
+  reportingPeriod: ComplaintReportPeriod;
+  summary: ComplaintReportSummaryStats;
+  statusBreakdown: ComplaintReportStatusItem[];
+  categoryBreakdown: ComplaintReportCategoryItem[];
+  slaSummary: ComplaintReportSlaSummary;
+  topOverdueComplaints: TopOverdueComplaintItem[];
+}
+
+export interface FetchComplaintsReportSummaryParams {
+  month: number;
+  year: number;
+}
+
 export interface ComplaintsState {
   loading: boolean;
   refreshing: boolean;
@@ -77,6 +131,9 @@ export interface ComplaintsState {
   closeError: string | null;
   addNoteLoading: boolean;
   addNoteError: string | null;
+  reportSummary: ComplaintsReportSummaryData | null;
+  reportSummaryLoading: boolean;
+  reportSummaryError: string | null;
 }
 
 export interface FetchComplaintsParams {
