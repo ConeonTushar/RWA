@@ -272,6 +272,9 @@ const DuesByFlatScreen = () => {
               navigation.navigate(SEND_REMINDERS_SCREEN, {
                 selectedCount: mappedFlats.length,
                 overdueCount,
+                flatIds: duesFlats
+                  .map(f => Number(f.flatId))
+                  .filter(id => !Number.isNaN(id)),
               })
             }
             style={styles.reminderBtn}

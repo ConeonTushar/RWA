@@ -15,7 +15,7 @@ export interface ConfirmRemindersModalProps {
   flatCountText: string;
   recipientsLabel: string;
   channelsLabel: string;
-  scheduleLabel: string;
+  scheduleLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -35,7 +35,7 @@ const ConfirmRemindersModal: React.FC<ConfirmRemindersModalProps> = ({
   const summaryRows = [
     { label: 'Recipients', value: recipientsLabel },
     { label: 'Channels', value: channelsLabel },
-    { label: 'Schedule', value: scheduleLabel },
+    ...(scheduleLabel ? [{ label: 'Schedule', value: scheduleLabel }] : []),
   ];
 
   return (

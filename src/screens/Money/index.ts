@@ -1,4 +1,5 @@
 export { default as MoneyScreen } from './MoneyScreen';
+export { default as BillsAndPaymentsScreen } from './BillsAndPaymentsScreen';
 export { default as DuesByFlatScreen } from './DuesByFlatScreen';
 export { default as FlatLedgerScreen } from './FlatLedgerScreen';
 export { default as SendRemindersScreen } from './SendRemindersScreen';

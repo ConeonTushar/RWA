@@ -1,14 +1,23 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getData, patchData, postData } from '../../../services/httpServices';
+import {
+  deleteData,
+  getData,
+  patchData,
+  postData,
+} from '../../../services/httpServices';
 import { MONEY_API_URLS } from './MoneyConstants';
 import {
   AddExpensePayload,
   AddExpenseResponseData,
+  BillRuleItem,
+  BillRulesResponseData,
   ChargeWaiverReasonsData,
+  CreateBillRulePayload,
   DuesByFlatResponseData,
   ExpenseApprovalDetailData,
   ExpenseCategoryItem,
   ExpenseSummaryResponseData,
+  FetchBillRulesParams,
   FetchDuesByFlatParams,
   FetchExpenseSummaryParams,
   FetchFlatLedgerParams,
@@ -18,7 +27,10 @@ import {
   FlatLedgerResponseData,
   MoneyState,
   RecordPaymentPayload,
+  ReminderOptionsData,
   ReportsSummaryResponseData,
+  SendRemindersPayload,
+  UpdateBillRulePayload,
   UpdateExpenseStatusPayload,
 } from './MoneyTypes';
 
@@ -58,6 +70,26 @@ const initialState: MoneyState = {
   reportsSummary: null,
   reportsSummaryLoading: false,
   reportsSummaryError: null,
+  reminderOptions: null,
+  reminderOptionsLoading: false,
+  reminderOptionsError: null,
+  sendingReminders: false,
+  sendRemindersError: null,
+  billRules: [],
+  billRulesLoading: false,
+  billRulesError: null,
+  billRulesPagination: null,
+  billRuleDetail: null,
+  billRuleDetailLoading: false,
+  billRuleDetailError: null,
+  creatingBillRule: false,
+  createBillRuleError: null,
+  updatingBillRule: false,
+  updateBillRuleError: null,
+  deletingBillRule: false,
+  deleteBillRuleError: null,
+  deletingFlatBill: false,
+  deleteFlatBillError: null,
 };
 
 export const fetchFinancialOverview = createAsyncThunk(
@@ -415,6 +447,222 @@ export const fetchReportsSummary = createAsyncThunk(
   },
 );
 
+export const fetchReminderOptions = createAsyncThunk(
+  'money/fetchReminderOptions',
+  async (_, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: MONEY_API_URLS.REMINDER_OPTIONS,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch reminder options',
+        );
+      }
+      return (result?.data ?? result) as ReminderOptionsData;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch reminder options',
+      );
+    }
+  },
+);
+
+export const sendReminders = createAsyncThunk(
+  'money/sendReminders',
+  async (payload: SendRemindersPayload, { rejectWithValue }) => {
+    try {
+      const result: any = await postData({
+        url: MONEY_API_URLS.SEND_REMINDERS,
+        body: payload,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to send reminders',
+        );
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to send reminders');
+    }
+  },
+);
+
+export const fetchBillRules = createAsyncThunk(
+  'money/fetchBillRules',
+  async (params: FetchBillRulesParams = {}, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: MONEY_API_URLS.BILL_RULES,
+        params: {
+          ...(params.search ? { search: params.search } : {}),
+          ...(params.status ? { status: params.status } : {}),
+          page: params.page ?? 1,
+          limit: params.limit ?? 20,
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch bill rules',
+        );
+      }
+      const data = result?.data ?? result;
+      const list = Array.isArray(data)
+        ? data
+        : data?.billRules ?? data?.rules ?? data?.items ?? data?.rows ?? [];
+      return {
+        billRules: list,
+        pagination: data?.pagination ?? result?.pagination ?? null,
+      } as BillRulesResponseData;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch bill rules');
+    }
+  },
+);
+
+export const createBillRule = createAsyncThunk(
+  'money/createBillRule',
+  async (payload: CreateBillRulePayload, { rejectWithValue }) => {
+    try {
+      const result: any = await postData({
+        url: MONEY_API_URLS.BILL_RULES,
+        body: payload,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to create bill rule',
+        );
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to create bill rule');
+    }
+  },
+);
+
+export const fetchBillRuleDetail = createAsyncThunk(
+  'money/fetchBillRuleDetail',
+  async (id: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: `${MONEY_API_URLS.BILL_RULES}/${id}`,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch bill details',
+        );
+      }
+      return (result?.data ?? result) as BillRuleItem;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch bill details');
+    }
+  },
+);
+
+export const updateBillRule = createAsyncThunk(
+  'money/updateBillRule',
+  async ({ id, data }: UpdateBillRulePayload, { rejectWithValue }) => {
+    try {
+      const result: any = await patchData({
+        url: `${MONEY_API_URLS.BILL_RULES}/${id}`,
+        body: data,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to update bill rule',
+        );
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to update bill rule');
+    }
+  },
+);
+
+export const deleteBillRule = createAsyncThunk(
+  'money/deleteBillRule',
+  async (id: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await deleteData({
+        url: `${MONEY_API_URLS.BILL_RULES}/${id}`,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to delete bill rule',
+        );
+      }
+      return { id: Number(id), message: result?.message };
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to delete bill rule');
+    }
+  },
+);
+
+export const deleteFlatBill = createAsyncThunk(
+  'money/deleteFlatBill',
+  async (id: number | string, { rejectWithValue }) => {
+    try {
+      const result: any = await deleteData({
+        url: `${MONEY_API_URLS.BILLS}/${id}`,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to delete flat bill',
+        );
+      }
+      return { id: Number(id), message: result?.message };
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to delete flat bill');
+    }
+  },
+);
+
 const moneySlice = createSlice({
   name: 'money',
   initialState,
@@ -615,6 +863,113 @@ const moneySlice = createSlice({
         state.reportsSummaryLoading = false;
         state.reportsSummaryError =
           (action.payload as string) || 'Failed to fetch reports summary';
+      })
+      .addCase(fetchReminderOptions.pending, state => {
+        state.reminderOptionsLoading = true;
+        state.reminderOptionsError = null;
+      })
+      .addCase(fetchReminderOptions.fulfilled, (state, action) => {
+        state.reminderOptionsLoading = false;
+        state.reminderOptions = action.payload;
+      })
+      .addCase(fetchReminderOptions.rejected, (state, action) => {
+        state.reminderOptionsLoading = false;
+        state.reminderOptionsError =
+          (action.payload as string) || 'Failed to fetch reminder options';
+      })
+      .addCase(sendReminders.pending, state => {
+        state.sendingReminders = true;
+        state.sendRemindersError = null;
+      })
+      .addCase(sendReminders.fulfilled, state => {
+        state.sendingReminders = false;
+      })
+      .addCase(sendReminders.rejected, (state, action) => {
+        state.sendingReminders = false;
+        state.sendRemindersError =
+          (action.payload as string) || 'Failed to send reminders';
+      })
+      .addCase(fetchBillRules.pending, state => {
+        state.billRulesLoading = true;
+        state.billRulesError = null;
+      })
+      .addCase(fetchBillRules.fulfilled, (state, action) => {
+        state.billRulesLoading = false;
+        state.billRules = action.payload.billRules;
+        state.billRulesPagination = action.payload.pagination ?? null;
+      })
+      .addCase(fetchBillRules.rejected, (state, action) => {
+        state.billRulesLoading = false;
+        state.billRulesError =
+          (action.payload as string) || 'Failed to fetch bill rules';
+      })
+      .addCase(createBillRule.pending, state => {
+        state.creatingBillRule = true;
+        state.createBillRuleError = null;
+      })
+      .addCase(createBillRule.fulfilled, state => {
+        state.creatingBillRule = false;
+      })
+      .addCase(createBillRule.rejected, (state, action) => {
+        state.creatingBillRule = false;
+        state.createBillRuleError =
+          (action.payload as string) || 'Failed to create bill rule';
+      })
+      .addCase(fetchBillRuleDetail.pending, state => {
+        state.billRuleDetailLoading = true;
+        state.billRuleDetailError = null;
+      })
+      .addCase(fetchBillRuleDetail.fulfilled, (state, action) => {
+        state.billRuleDetailLoading = false;
+        state.billRuleDetail = action.payload;
+      })
+      .addCase(fetchBillRuleDetail.rejected, (state, action) => {
+        state.billRuleDetailLoading = false;
+        state.billRuleDetailError =
+          (action.payload as string) || 'Failed to fetch bill details';
+      })
+      .addCase(updateBillRule.pending, state => {
+        state.updatingBillRule = true;
+        state.updateBillRuleError = null;
+      })
+      .addCase(updateBillRule.fulfilled, (state, action) => {
+        state.updatingBillRule = false;
+        state.billRuleDetail = action.payload;
+      })
+      .addCase(updateBillRule.rejected, (state, action) => {
+        state.updatingBillRule = false;
+        state.updateBillRuleError =
+          (action.payload as string) || 'Failed to update bill rule';
+      })
+      .addCase(deleteBillRule.pending, state => {
+        state.deletingBillRule = true;
+        state.deleteBillRuleError = null;
+      })
+      .addCase(deleteBillRule.fulfilled, (state, action) => {
+        state.deletingBillRule = false;
+        state.billRules = state.billRules.filter(
+          rule => Number(rule.id) !== action.payload.id,
+        );
+        if (Number(state.billRuleDetail?.id) === action.payload.id) {
+          state.billRuleDetail = null;
+        }
+      })
+      .addCase(deleteBillRule.rejected, (state, action) => {
+        state.deletingBillRule = false;
+        state.deleteBillRuleError =
+          (action.payload as string) || 'Failed to delete bill rule';
+      })
+      .addCase(deleteFlatBill.pending, state => {
+        state.deletingFlatBill = true;
+        state.deleteFlatBillError = null;
+      })
+      .addCase(deleteFlatBill.fulfilled, state => {
+        state.deletingFlatBill = false;
+      })
+      .addCase(deleteFlatBill.rejected, (state, action) => {
+        state.deletingFlatBill = false;
+        state.deleteFlatBillError =
+          (action.payload as string) || 'Failed to delete flat bill';
       });
   },
 });

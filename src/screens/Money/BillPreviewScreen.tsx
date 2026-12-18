@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   SafeAreaView,
   ScrollView,
@@ -7,15 +8,33 @@ import {
   Text,
   View,
 } from 'react-native';
+import moment from 'moment';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SubmitButton } from '../../components/elements';
 import { DashedDivider, MoneyDetailHeader } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
-import { BILL_PREVIEW_SCREEN } from '../../navigations/url';
+import {
+  BILL_PREVIEW_SCREEN,
+  CREATE_BILL_SCREEN,
+} from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { showToast } from '../../services/helper';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import {
+  selectBillRuleDetail,
+  selectBillRuleDetailLoading,
+  selectCreatingBillRule,
+  selectDeletingBillRule,
+} from './Services/MoneySelectors';
+import {
+  createBillRule,
+  deleteBillRule,
+  fetchBillRuleDetail,
+  fetchBillRules,
+} from './Services/MoneySlices';
 
 interface DetailRowProps {
   label: string;
@@ -29,37 +48,219 @@ const DetailRow: React.FC<DetailRowProps> = ({ label, value }) => (
   </View>
 );
 
+const formatDisplayDate = (value?: string | null, fallback = '—') => {
+  if (!value) {
+    return fallback;
+  }
+  const parsed = moment(value, [
+    'DD/MM/YYYY',
+    'YYYY-MM-DD',
+    'DD MMMM YYYY',
+    moment.ISO_8601,
+  ]);
+  return parsed.isValid() ? parsed.format('DD MMMM YYYY') : value;
+};
+
+const formatDisplayLabel = (value?: string | null, fallback = '—') => {
+  if (!value) {
+    return fallback;
+  }
+  return value
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, char => char.toUpperCase());
+};
+
 const BillPreviewScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof BILL_PREVIEW_SCREEN>>();
   const insets = useSafeAreaInsets();
+  const dispatch = useAppDispatch();
 
   const params = route.params;
-  const billTitle = params?.billTitle || 'Monthly Maintenance';
-  const billType = params?.billType || 'Maintenance';
-  const amount = params?.amount || '3,000';
-  const billingScope = params?.billingScope || 'Entire Society';
-  const block = params?.block;
-  const flatNumber = params?.flatNumber;
+  const billRuleId = params?.billRuleId;
+  const billRuleDetail = useAppSelector(selectBillRuleDetail);
+  const detailLoading = useAppSelector(selectBillRuleDetailLoading);
+  const creatingBillRule = useAppSelector(selectCreatingBillRule);
+  const deletingBillRule = useAppSelector(selectDeletingBillRule);
+
+  useEffect(() => {
+    if (billRuleId) {
+      dispatch(fetchBillRuleDetail(billRuleId));
+    }
+  }, [dispatch, billRuleId]);
+
+  const activeRule = billRuleId ? billRuleDetail : null;
+  const details = activeRule?.billingDetails;
+  const recurring = activeRule?.recurringSettings;
+
+  const billTitle = activeRule?.billTitle || params?.billTitle || 'Monthly Maintenance';
+  const billType =
+    activeRule?.billTypeLabel ||
+    (activeRule?.billType
+      ? formatDisplayLabel(activeRule.billType)
+      : params?.billType || 'Maintenance');
+  const amount =
+    activeRule?.amount !== undefined
+      ? Number(activeRule.amount).toLocaleString('en-IN')
+      : params?.amount || '3,000';
+  const billingScope =
+    activeRule?.scopeLabel ||
+    (activeRule?.billingScope
+      ? formatDisplayLabel(activeRule.billingScope)
+      : params?.billingScope || 'Entire Society');
+  const block = activeRule?.blockName || params?.block;
+  const flatNumber =
+    activeRule?.flatNumber ||
+    (activeRule?.flatMappingId ? String(activeRule.flatMappingId) : undefined) ||
+    params?.flatNumber;
   const description =
-    params?.description || 'Monthly maintenance charges for December 2026';
+    details?.description ||
+    activeRule?.description ||
+    params?.description ||
+    'Monthly maintenance charges for December 2026';
 
   const scopeDisplay =
-    billingScope === 'Individual' && block && flatNumber
-      ? `${block} · Flat ${flatNumber}`
-      : billingScope === 'Select Block' && block
+    activeRule?.scopeLabel ||
+    ((billingScope.toLowerCase() === 'individual' ||
+      activeRule?.billingScope === 'individual') &&
+    (block || flatNumber)
+      ? [block, flatNumber ? `Flat ${flatNumber}` : null]
+          .filter(Boolean)
+          .join(' · ')
+      : (billingScope.toLowerCase() === 'block' ||
+            billingScope === 'Select Block') &&
+          block
         ? block
-        : billingScope;
+        : billingScope);
 
-  const handlePublishBill = () => {
+  const rawBillDate = details?.billDate ?? activeRule?.billDate;
+  const rawDueDate = details?.dueDate ?? activeRule?.dueDate;
+  const rawGraceDays = details?.gracePeriodDays ?? activeRule?.gracePeriodDays;
+  const rawLateFeeType = details?.lateFeeType ?? activeRule?.lateFeeType;
+  const rawLateFeeAmount =
+    details?.lateFeeAmount ?? activeRule?.lateFeeAmount;
+
+  const billDateDisplay = rawBillDate
+    ? formatDisplayDate(rawBillDate)
+    : params?.billDate || '01 December 2026';
+  const dueDateDisplay = rawDueDate
+    ? formatDisplayDate(rawDueDate)
+    : params?.dueDate || '10 December 2026';
+  const graceDaysValue =
+    details?.gracePeriodLabel ||
+    (rawGraceDays !== undefined && rawGraceDays !== null
+      ? `${rawGraceDays} ${rawGraceDays === 1 ? 'Day' : 'Days'}`
+      : params?.gracePeriod || '5 Days');
+  const lateFeeTypeDisplay = rawLateFeeType
+    ? formatDisplayLabel(rawLateFeeType)
+    : params?.lateFeeType || 'Per Day Charge';
+  const lateFeeAmountDisplay =
+    details?.lateFeeAmountLabel ||
+    (rawLateFeeAmount !== undefined && rawLateFeeAmount !== null
+      ? `₹${Number(rawLateFeeAmount).toLocaleString('en-IN')}`
+      : params?.lateFeeAmount || '₹50');
+  const lateFeeStartsDisplay =
+    details?.lateFeeStarts ||
+    (rawDueDate && rawGraceDays !== undefined && rawGraceDays !== null
+      ? moment(rawDueDate, [
+          'DD/MM/YYYY',
+          'YYYY-MM-DD',
+          'DD MMMM YYYY',
+          moment.ISO_8601,
+        ])
+          .add(rawGraceDays + 1, 'days')
+          .format('DD MMMM YYYY')
+      : params?.lateFeeStarts || '16 December 2026');
+  const repeatBillDisplay =
+    recurring?.repeatBill ||
+    (recurring?.isRecurring !== undefined
+      ? recurring.isRecurring
+        ? 'Yes'
+        : 'No'
+      : activeRule?.isRecurring !== undefined
+        ? activeRule.isRecurring
+          ? 'Yes'
+          : 'No'
+        : params?.repeatBill || 'Yes');
+  const repeatFrequencyDisplay =
+    recurring?.repeatFrequency ||
+    (activeRule?.repeatFrequency
+      ? formatDisplayLabel(activeRule.repeatFrequency)
+      : params?.repeatFrequency || 'Every Month');
+  const repeatUntilDisplay =
+    recurring?.repeatUntil ||
+    (activeRule?.repeatUntilType
+      ? formatDisplayLabel(activeRule.repeatUntilType)
+      : params?.repeatUntil || 'Until Cancelled');
+
+  const handlePublishBill = async () => {
+    if (!params?.billRulePayload) {
+      navigation.goBack();
+      return;
+    }
+
+    try {
+      const result = await dispatch(
+        createBillRule(params.billRulePayload),
+      ).unwrap();
+      dispatch(fetchBillRules({ page: 1, limit: 20 }));
+      showToast({
+        type: 'success',
+        title: result?.message || 'Bill rule created successfully',
+      });
+      navigation.pop(2);
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title:
+          typeof err === 'string'
+            ? err
+            : 'Failed to publish bill. Please try again.',
+      });
+    }
+  };
+
+  const handleEditBill = () => {
+    if (billRuleId && activeRule) {
+      navigation.navigate(CREATE_BILL_SCREEN, { billRule: activeRule });
+      return;
+    }
+    navigation.goBack();
+  };
+
+  const handleDeleteBill = () => {
+    if (!billRuleId) {
+      return;
+    }
     Alert.alert(
-      'Bill Published',
-      `${billTitle} (₹${amount}) has been published for ${scopeDisplay}.`,
+      'Delete Bill Rule',
+      `Are you sure you want to delete "${billTitle}"?`,
       [
+        { text: 'Cancel', style: 'cancel' },
         {
-          text: 'OK',
-          onPress: () => navigation.pop(3),
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await dispatch(
+                deleteBillRule(billRuleId),
+              ).unwrap();
+              showToast({
+                type: 'success',
+                title: result?.message || 'Bill rule deleted successfully',
+              });
+              navigation.goBack();
+            } catch (err: any) {
+              showToast({
+                type: 'error',
+                title:
+                  typeof err === 'string'
+                    ? err
+                    : 'Failed to delete bill rule. Please try again.',
+              });
+            }
+          },
         },
       ],
     );
@@ -69,18 +270,23 @@ const BillPreviewScreen = () => {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.headerWrapper}>
         <MoneyDetailHeader
-          title="Bill Preview"
+          title={billRuleId ? 'Bill Details' : 'Bill Preview'}
           onBackPress={() => navigation.goBack()}
         />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, hp(3)) },
-        ]}
-      >
+      {detailLoading && billRuleId ? (
+        <View style={styles.loaderWrapper}>
+          <ActivityIndicator size="small" color={COLORS.greenPrimary} />
+        </View>
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingBottom: Math.max(insets.bottom, hp(3)) },
+          ]}
+        >
         {/* Top Summary */}
         <View style={styles.summaryRow}>
           <View style={styles.summaryLeft}>
@@ -99,30 +305,12 @@ const BillPreviewScreen = () => {
         {/* Billing Details */}
         <Text style={styles.sectionTitle}>BILLING DETAILS</Text>
         <View style={styles.sectionBody}>
-          <DetailRow
-            label="Bill Date"
-            value={params?.billDate || '01 December 2026'}
-          />
-          <DetailRow
-            label="Due Date"
-            value={params?.dueDate || '10 December 2026'}
-          />
-          <DetailRow
-            label="Grace Period"
-            value={params?.gracePeriod || '5 Days'}
-          />
-          <DetailRow
-            label="Late Fee Type"
-            value={params?.lateFeeType || 'Per Day Charge'}
-          />
-          <DetailRow
-            label="Late Fee Amount"
-            value={params?.lateFeeAmount || '₹50'}
-          />
-          <DetailRow
-            label="Late Fee Starts"
-            value={params?.lateFeeStarts || '16 December 2026'}
-          />
+          <DetailRow label="Bill Date" value={billDateDisplay} />
+          <DetailRow label="Due Date" value={dueDateDisplay} />
+          <DetailRow label="Grace Period" value={graceDaysValue} />
+          <DetailRow label="Late Fee Type" value={lateFeeTypeDisplay} />
+          <DetailRow label="Late Fee Amount" value={lateFeeAmountDisplay} />
+          <DetailRow label="Late Fee Starts" value={lateFeeStartsDisplay} />
           <DetailRow label="Description" value={description} />
         </View>
 
@@ -131,32 +319,42 @@ const BillPreviewScreen = () => {
         {/* Recurring Settings */}
         <Text style={styles.sectionTitle}>RECURRING SETTINGS</Text>
         <View style={styles.sectionBody}>
-          <DetailRow label="Repeat Bill" value={params?.repeatBill || 'Yes'} />
+          <DetailRow label="Repeat Bill" value={repeatBillDisplay} />
           <DetailRow
             label="Repeat Frequency"
-            value={params?.repeatFrequency || 'Every Month'}
+            value={repeatFrequencyDisplay}
           />
-          <DetailRow
-            label="Repeat Until"
-            value={params?.repeatUntil || 'Until Cancelled'}
-          />
+          <DetailRow label="Repeat Until" value={repeatUntilDisplay} />
         </View>
 
         {/* Action Buttons */}
         <View style={styles.buttonGroup}>
-          <SubmitButton
-            title="Publish Bill"
-            onPress={handlePublishBill}
-            containerStyle={styles.publishBtnContainer}
-          />
+          {!billRuleId && (
+            <SubmitButton
+              title="Publish Bill"
+              loading={creatingBillRule}
+              onPress={handlePublishBill}
+              containerStyle={styles.publishBtnContainer}
+            />
+          )}
           <SubmitButton
             title="Edit Bill"
-            variant="outline"
-            onPress={() => navigation.goBack()}
+            variant={billRuleId ? 'primary' : 'outline'}
+            onPress={handleEditBill}
             containerStyle={styles.editBtnContainer}
           />
+          {Boolean(billRuleId) && (
+            <SubmitButton
+              title="Delete Bill"
+              variant="outline"
+              loading={deletingBillRule}
+              onPress={handleDeleteBill}
+              containerStyle={styles.deleteBtnContainer}
+            />
+          )}
         </View>
       </ScrollView>
+      )}
     </SafeAreaView>
   );
 };
@@ -256,5 +454,13 @@ const styles = StyleSheet.create({
   },
   editBtnContainer: {
     paddingTop: hp(1.2),
+  },
+  deleteBtnContainer: {
+    paddingTop: hp(1.2),
+  },
+  loaderWrapper: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -44,6 +44,7 @@ import {
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
   CREATE_BILL_SCREEN,
+  BILLS_AND_PAYMENTS_SCREEN,
   CREATE_BILL_SCHEDULE_SCREEN,
   BILL_PREVIEW_SCREEN,
   REPORTS_SUMMARY_SCREEN,
@@ -116,6 +117,7 @@ import {
   AddExpenseScreen,
   ExpenseApprovalScreen,
   CreateBillScreen,
+  BillsAndPaymentsScreen,
   CreateBillScheduleScreen,
   BillPreviewScreen,
   ReportsSummaryScreen,
@@ -406,6 +408,11 @@ const Routes = () => {
         <Stack.Screen
           name={CREATE_BILL_SCREEN}
           component={CreateBillScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={BILLS_AND_PAYMENTS_SCREEN}
+          component={BillsAndPaymentsScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

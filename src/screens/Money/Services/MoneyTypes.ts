@@ -339,6 +339,156 @@ export interface AddExpensePayload {
   invoice?: ExpenseInvoiceFile | null;
 }
 
+export interface ReminderAudienceOptionApi {
+  id?: string;
+  value?: string;
+  key?: string;
+  title?: string;
+  label?: string;
+  subtitle?: string;
+  description?: string;
+  overdueFlatsCount?: number;
+  count?: number;
+}
+
+export interface ReminderTemplateApi {
+  id?: string;
+  key?: string;
+  value?: string;
+  label?: string;
+  title?: string;
+  name?: string;
+  message?: string;
+  body?: string;
+  previewBody?: string;
+}
+
+export interface ReminderChannelApi {
+  id?: string;
+  key?: string;
+  label?: string;
+  name?: string;
+  enabled?: boolean;
+  defaultEnabled?: boolean;
+}
+
+export interface ReminderOptionsData {
+  audienceOptions?: ReminderAudienceOptionApi[];
+  overdueFlatsCount?: number;
+  templates?: ReminderTemplateApi[];
+  channels?: ReminderChannelApi[] | Record<string, boolean>;
+  scheduleOptions?: Array<{ id?: string; value?: string; label?: string } | string>;
+}
+
+export interface SendRemindersPayload {
+  audience: 'selected_flats' | 'all_overdue_flats';
+  flat_ids?: number[];
+  template: string;
+  message: string;
+  channels: {
+    push: boolean;
+    sms: boolean;
+    whatsapp: boolean;
+  };
+  schedule_type: 'now' | 'schedule';
+  scheduled_at?: string;
+}
+
+export interface FetchBillRulesParams {
+  search?: string;
+  status?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface BillRuleBillingDetails {
+  billingMonth?: string | null;
+  billDate?: string | null;
+  dueDate?: string | null;
+  gracePeriodDays?: number | null;
+  gracePeriodLabel?: string | null;
+  lateFeeType?: string | null;
+  lateFeeAmount?: number | null;
+  lateFeeAmountLabel?: string | null;
+  applyLateFeeOn?: string | null;
+  lateFeeStarts?: string | null;
+  description?: string | null;
+}
+
+export interface BillRuleRecurringSettings {
+  repeatBill?: string | null;
+  isRecurring?: boolean;
+  repeatFrequency?: string | null;
+  repeatUntil?: string | null;
+  repeatUntilType?: string | null;
+  repeatEndDate?: string | null;
+}
+
+export interface BillRuleItem {
+  id: number;
+  societyId?: number;
+  billTitle: string;
+  billType: string;
+  billTypeLabel?: string | null;
+  amount: number;
+  amountPerFlatLabel?: string | null;
+  billingScope: string;
+  scopeLabel?: string | null;
+  blockName?: string | null;
+  flatMappingId?: number | null;
+  flatNumber?: string | null;
+  description?: string | null;
+  billingMonth?: string | null;
+  billDate?: string | null;
+  dueDate?: string | null;
+  gracePeriodDays?: number | null;
+  lateFeeType?: string | null;
+  lateFeeAmount?: number | null;
+  applyLateFeeOn?: string | null;
+  isRecurring?: boolean;
+  repeatFrequency?: string | null;
+  repeatUntilType?: string | null;
+  repeatEndDate?: string | null;
+  billingDetails?: BillRuleBillingDetails | null;
+  recurringSettings?: BillRuleRecurringSettings | null;
+  status?: string;
+  statusLabel?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface BillRulesResponseData {
+  billRules: BillRuleItem[];
+  pagination?: DuesByFlatPagination | null;
+}
+
+export interface CreateBillRulePayload {
+  billTitle: string;
+  billType: string;
+  amount: number;
+  billingScope: 'entire_society' | 'block' | 'individual';
+  blockName?: string;
+  flatMappingId?: number;
+  description?: string;
+  billingMonth: string;
+  billDate: string;
+  dueDate: string;
+  gracePeriodDays?: number;
+  lateFeeType?: string;
+  lateFeeAmount?: number;
+  applyLateFeeOn?: string;
+  isRecurring?: boolean;
+  repeatFrequency?: string;
+  repeatUntilType?: string;
+  repeatEndDate?: string;
+  status?: 'active' | 'inactive';
+}
+
+export interface UpdateBillRulePayload {
+  id: number | string;
+  data: Partial<CreateBillRulePayload>;
+}
+
 export interface MoneyState {
   loading: boolean;
   error: string | null;
@@ -375,4 +525,24 @@ export interface MoneyState {
   reportsSummary: ReportsSummaryResponseData | null;
   reportsSummaryLoading: boolean;
   reportsSummaryError: string | null;
+  reminderOptions: ReminderOptionsData | null;
+  reminderOptionsLoading: boolean;
+  reminderOptionsError: string | null;
+  sendingReminders: boolean;
+  sendRemindersError: string | null;
+  billRules: BillRuleItem[];
+  billRulesLoading: boolean;
+  billRulesError: string | null;
+  billRulesPagination: DuesByFlatPagination | null;
+  billRuleDetail: BillRuleItem | null;
+  billRuleDetailLoading: boolean;
+  billRuleDetailError: string | null;
+  creatingBillRule: boolean;
+  createBillRuleError: string | null;
+  updatingBillRule: boolean;
+  updateBillRuleError: string | null;
+  deletingBillRule: boolean;
+  deleteBillRuleError: string | null;
+  deletingFlatBill: boolean;
+  deleteFlatBillError: string | null;
 }

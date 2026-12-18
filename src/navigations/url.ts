@@ -49,6 +49,7 @@ export const EXPENSE_SUMMARY_SCREEN = 'ExpenseSummaryScreen';
 export const ADD_EXPENSE_SCREEN = 'AddExpenseScreen';
 export const EXPENSE_APPROVAL_SCREEN = 'ExpenseApprovalScreen';
 export const CREATE_BILL_SCREEN = 'CreateBillScreen';
+export const BILLS_AND_PAYMENTS_SCREEN = 'BillsAndPaymentsScreen';
 export const CREATE_BILL_SCHEDULE_SCREEN = 'CreateBillScheduleScreen';
 export const BILL_PREVIEW_SCREEN = 'BillPreviewScreen';
 export const REPORTS_SUMMARY_SCREEN = 'ReportsSummaryScreen';

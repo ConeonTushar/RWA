@@ -24,6 +24,7 @@ import {
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
 import {
+  BILLS_AND_PAYMENTS_SCREEN,
   CREATE_BILL_SCREEN,
   DUES_BY_FLAT_SCREEN,
   EXPENSE_SUMMARY_SCREEN,
@@ -272,8 +273,8 @@ const MoneyScreen = () => {
         />
 
         <SubmitButton
-          title="Create Bill"
-          onPress={() => navigation.navigate(CREATE_BILL_SCREEN)}
+          title="View All Bills"
+          onPress={() => navigation.navigate(BILLS_AND_PAYMENTS_SCREEN)}
           containerStyle={styles.createBillBtnSpacing}
         />
       </ScrollView>

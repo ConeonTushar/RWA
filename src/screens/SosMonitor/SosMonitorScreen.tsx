@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   RefreshControl,
@@ -440,6 +441,7 @@ const SosMonitorScreen: React.FC = () => {
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
           refreshControl={
             <RefreshControl
@@ -510,28 +512,12 @@ const SosMonitorScreen: React.FC = () => {
                 </View>
               ) : null}
 
-              {emergencyType ? (
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>Emergency type</Text>
-                  <Text style={[styles.detailValue, styles.capitalizedText]}>
-                    {emergencyType.replace(/_/g, ' ')}
-                  </Text>
-                </View>
-              ) : null}
 
               <View style={styles.detailRow}>
                 <Text style={styles.detailLabel}>Alert time</Text>
                 <Text style={styles.detailValue}>{alertTime}</Text>
               </View>
 
-              {emergencyDescription ? (
-                <View style={styles.descriptionBox}>
-                  <Text style={styles.detailLabel}>Description</Text>
-                  <Text style={styles.descriptionText}>
-                    {emergencyDescription}
-                  </Text>
-                </View>
-              ) : null}
             </View>
 
             {/* Section: Response Status */}
@@ -804,7 +790,10 @@ const SosMonitorScreen: React.FC = () => {
         animationType="slide"
         onRequestClose={() => setAckModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Respond to SOS</Text>
@@ -864,7 +853,7 @@ const SosMonitorScreen: React.FC = () => {
               )}
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Update SOS Status Modal */}
@@ -874,7 +863,10 @@ const SosMonitorScreen: React.FC = () => {
         animationType="slide"
         onRequestClose={() => setStatusModalVisible(false)}
       >
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView
+          style={styles.modalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Update SOS Status</Text>
@@ -934,7 +926,7 @@ const SosMonitorScreen: React.FC = () => {
               )}
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
       {/* Call Emergency Contact Picker Modal */}
       <Modal

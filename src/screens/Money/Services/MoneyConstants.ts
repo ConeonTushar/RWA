@@ -11,4 +11,8 @@ export const MONEY_API_URLS = {
   EXPENSE_APPROVALS: 'expense-approvals',
   EXPENSE_STATUS: 'expenses',
   REPORTS_SUMMARY: 'reports/summary',
+  REMINDER_OPTIONS: 'financial/reminders/options',
+  SEND_REMINDERS: 'financial/reminders/send',
+  BILL_RULES: 'financial/bill-rules',
+  BILLS: 'financial/bills',
 };

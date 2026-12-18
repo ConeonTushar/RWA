@@ -98,3 +98,50 @@ export const selectReportsSummaryLoading = (state: RootState) =>
 
 export const selectReportsSummaryError = (state: RootState) =>
   state.money.reportsSummaryError;
+
+export const selectReminderOptions = (state: RootState) =>
+  state.money.reminderOptions;
+
+export const selectReminderOptionsLoading = (state: RootState) =>
+  state.money.reminderOptionsLoading;
+
+export const selectReminderOptionsError = (state: RootState) =>
+  state.money.reminderOptionsError;
+
+export const selectSendingReminders = (state: RootState) =>
+  state.money.sendingReminders;
+
+export const selectSendRemindersError = (state: RootState) =>
+  state.money.sendRemindersError;
+
+export const selectBillRules = (state: RootState) => state.money.billRules;
+
+export const selectBillRulesLoading = (state: RootState) =>
+  state.money.billRulesLoading;
+
+export const selectBillRulesError = (state: RootState) =>
+  state.money.billRulesError;
+
+export const selectBillRulesPagination = (state: RootState) =>
+  state.money.billRulesPagination;
+
+export const selectBillRuleDetail = (state: RootState) =>
+  state.money.billRuleDetail;
+
+export const selectBillRuleDetailLoading = (state: RootState) =>
+  state.money.billRuleDetailLoading;
+
+export const selectBillRuleDetailError = (state: RootState) =>
+  state.money.billRuleDetailError;
+
+export const selectCreatingBillRule = (state: RootState) =>
+  state.money.creatingBillRule;
+
+export const selectUpdatingBillRule = (state: RootState) =>
+  state.money.updatingBillRule;
+
+export const selectDeletingBillRule = (state: RootState) =>
+  state.money.deletingBillRule;
+
+export const selectDeletingFlatBill = (state: RootState) =>
+  state.money.deletingFlatBill;

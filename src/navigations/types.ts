@@ -35,6 +35,7 @@ import {
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
   CREATE_BILL_SCREEN,
+  BILLS_AND_PAYMENTS_SCREEN,
   CREATE_BILL_SCHEDULE_SCREEN,
   BILL_PREVIEW_SCREEN,
   REPORTS_SUMMARY_SCREEN,
@@ -87,6 +88,10 @@ import type {
 import type { ResidentItemData } from '../components/residents';
 import type { DailyHelpItemData } from '../components/dailyHelp';
 import type { PromotionBannerItem } from '../screens/PromotionBanner';
+import type {
+  BillRuleItem,
+  CreateBillRulePayload,
+} from '../screens/Money/Services/MoneyTypes';
 
 export interface RequestMoreInfoScreenParams {
   item?: ApprovalItemData;
@@ -135,7 +140,7 @@ export type SCREENPARAMS = {
   [DUES_BY_FLAT_SCREEN]: undefined;
   [FLAT_LEDGER_SCREEN]: { flat?: FlatDueItem } | undefined;
   [SEND_REMINDERS_SCREEN]:
-    | { selectedCount?: number; overdueCount?: number }
+    | { selectedCount?: number; overdueCount?: number; flatIds?: number[] }
     | undefined;
   [RECORD_PAYMENT_SCREEN]: { flat?: FlatDueItem } | undefined;
   [ADD_CHARGE_OR_WAIVER_SCREEN]: { flat?: FlatDueItem } | undefined;
@@ -144,7 +149,8 @@ export type SCREENPARAMS = {
   [EXPENSE_APPROVAL_SCREEN]:
     | { expense?: ExpenseRecordItem; expenseId?: number | string }
     | undefined;
-  [CREATE_BILL_SCREEN]: undefined;
+  [CREATE_BILL_SCREEN]: { billRule?: BillRuleItem } | undefined;
+  [BILLS_AND_PAYMENTS_SCREEN]: undefined;
   [CREATE_BILL_SCHEDULE_SCREEN]:
     | {
         billTitle: string;
@@ -158,22 +164,25 @@ export type SCREENPARAMS = {
     | undefined;
   [BILL_PREVIEW_SCREEN]:
     | {
-        billTitle: string;
-        billType: string;
-        amount: string;
-        billingScope: string;
+        billRuleId?: number;
+        billRulePayload?: CreateBillRulePayload;
+        billTitle?: string;
+        billType?: string;
+        amount?: string;
+        billingScope?: string;
         block?: string;
         flatNumber?: string;
         description?: string;
-        billDate: string;
-        dueDate: string;
-        gracePeriod: string;
-        lateFeeType: string;
-        lateFeeAmount: string;
-        lateFeeStarts: string;
-        repeatBill: string;
-        repeatFrequency: string;
-        repeatUntil: string;
+        billDate?: string;
+        dueDate?: string;
+        gracePeriod?: string;
+        lateFeeType?: string;
+        lateFeeAmount?: string;
+        lateFeeStarts?: string;
+        repeatBill?: string;
+        repeatFrequency?: string;
+        repeatUntil?: string;
+        status?: string;
       }
     | undefined;
   [REPORTS_SUMMARY_SCREEN]: undefined;
