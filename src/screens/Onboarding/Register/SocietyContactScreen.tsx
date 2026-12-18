@@ -18,13 +18,15 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import InputBox from '../../../components/elements/InputBox';
 import SubmitButton from '../../../components/elements/SubmitButton';
+import VectorIcon from '../../../components/elements/VectorIcon';
 import OnboardingProgressBar from './Components/OnboardingProgressBar';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
+  MAIN_TAB_NAVIGATOR,
+  REGISTRATION_STEPS_SCREEN,
   SOCIETY_CONTACT_SCREEN,
-  SOCIETY_DOCUMENTS_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
@@ -32,6 +34,7 @@ import moment from 'moment';
 import {
   fetchSocietyInfo,
   saveSocietyInfo,
+  updateSocietyInfo,
 } from './Services/SocietyRegister.slices';
 import {
   selectCreatedSocietyId,
@@ -39,16 +42,16 @@ import {
   selectSocietyInfo,
 } from './Services/SocietyRegister.selector';
 import { selectOnboardingProgress } from '../Services/Auth.selector';
+import { fetchOnboardingProgress } from '../Services/Auth.slices';
+import { resolveOnboardingDestination } from '../Services/onboardingProgressHelper';
 import { showToast } from '../../../services/helper';
+import ImagePickerModal, { PickedImage } from '../../../utils/ImagePickerModal';
 
 type SocietyContactRouteProp = RouteProp<
   SCREENPARAMS,
   typeof SOCIETY_CONTACT_SCREEN
 >;
-type SocietyContactNavigationProp = NativeStackNavigationProp<
-  SCREENPARAMS,
-  typeof SOCIETY_DOCUMENTS_SCREEN
->;
+type SocietyContactNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
 const COMMON_OPEN_TIMES = [
   '08:00 AM',
@@ -71,13 +74,6 @@ const COMMON_CLOSE_TIMES = [
 ];
 
 const PHONE_REGEX = /^[6-9]\d{9}$/;
-
-const SAMPLE_LOGOS = [
-  { id: '1', label: 'Green Palm', color: '#10B981', initial: '🌴' },
-  { id: '2', label: 'Grand Residency', color: '#3B82F6', initial: '🏢' },
-  { id: '3', label: 'Sunrise Heights', color: '#F59E0B', initial: '🌅' },
-  { id: '4', label: 'Royal Gardens', color: '#8B5CF6', initial: '🏰' },
-];
 
 const formatTimeTo24Hour = (timeStr: string): string | undefined => {
   const trimmed = timeStr.trim();
@@ -133,7 +129,7 @@ const SocietyContactScreen = () => {
   const [email, setEmail] = useState('');
   const [openTime, setOpenTime] = useState('');
   const [closeTime, setCloseTime] = useState('');
-  const [selectedLogo, setSelectedLogo] = useState<string | null>(null);
+  const [selectedLogo, setSelectedLogo] = useState<PickedImage | null>(null);
 
   useEffect(() => {
     if (societyId) {
@@ -176,6 +172,14 @@ const SocietyContactScreen = () => {
           : societyInfo.officeCloseTime,
       );
     }
+    const existingImages = societyInfo.images ?? societyInfo.societyImages;
+    if (
+      Array.isArray(existingImages) &&
+      existingImages.length > 0 &&
+      existingImages[0]
+    ) {
+      setSelectedLogo({ uri: existingImages[0] });
+    }
   }, [societyInfo]);
 
   // Modals state
@@ -217,7 +221,7 @@ const SocietyContactScreen = () => {
 
   const handleContinue = async () => {
     if (!validate()) {
-      return;
+      return; 
     }
 
     if (!societyId) {
@@ -228,30 +232,58 @@ const SocietyContactScreen = () => {
       return;
     }
 
+    const isEditMode = Boolean(societyInfo?.id || societyInfo?.officePhone);
+    const isLocalLogo =
+      selectedLogo?.uri && !/^https?:\/\//i.test(selectedLogo.uri);
+    const infoPayload = {
+      societyId,
+      officePhone: phone.trim(),
+      societyEmail: email.trim() || undefined,
+      officeOpenTime: formatTimeTo24Hour(openTime),
+      officeCloseTime: formatTimeTo24Hour(closeTime),
+      societyImages: isLocalLogo && selectedLogo ? [selectedLogo] : undefined,
+    };
+
     try {
       const result = await dispatch(
-        saveSocietyInfo({
-          societyId,
-          officePhone: phone.trim(),
-          societyEmail: email.trim() || undefined,
-          officeOpenTime: formatTimeTo24Hour(openTime),
-          officeCloseTime: formatTimeTo24Hour(closeTime),
-        }),
+        isEditMode
+          ? updateSocietyInfo(infoPayload)
+          : saveSocietyInfo(infoPayload),
       ).unwrap();
 
       showToast({
         type: 'success',
-        title: result?.message || 'Society contact info saved successfully',
+        title:
+          result?.message ||
+          (isEditMode
+            ? 'Society information updated successfully'
+            : 'Society contact info saved successfully'),
       });
-      navigation.navigate(
-        SOCIETY_DOCUMENTS_SCREEN,
-        societyId ? { societyId } : undefined,
-      );
+      try {
+        const progress = await dispatch(fetchOnboardingProgress()).unwrap();
+        const { isCompleted, isVerified } =
+          resolveOnboardingDestination(progress);
+        if (isCompleted && isVerified) {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: MAIN_TAB_NAVIGATOR }],
+          });
+          return;
+        }
+      } catch {
+        // Fall through to RegistrationStepsScreen
+      }
+      navigation.reset({
+        index: 0,
+        routes: [{ name: REGISTRATION_STEPS_SCREEN, params: { societyId } }],
+      });
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'
           ? err
-          : 'Failed to save society contact info. Please try again.';
+          : isEditMode
+            ? 'Failed to update society contact info. Please try again.'
+            : 'Failed to save society contact info. Please try again.';
       showToast({
         type: 'error',
         title: errorMessage,
@@ -314,7 +346,7 @@ const SocietyContactScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -343,10 +375,19 @@ const SocietyContactScreen = () => {
               onPress={() => setLogoModalVisible(true)}
             >
               <View style={styles.logoPlaceholder}>
-                {selectedLogo ? (
-                  <Text style={styles.selectedLogoText}>{selectedLogo}</Text>
+                {selectedLogo?.uri ? (
+                  <Image
+                    source={{ uri: selectedLogo.uri }}
+                    style={styles.selectedLogoImage}
+                    resizeMode="cover"
+                  />
                 ) : (
-                  <View style={styles.logoDefaultShape} />
+                  <VectorIcon
+                    type="Feather"
+                    name="camera"
+                    size={vs(24)}
+                    color={COLORS.textSecondary}
+                  />
                 )}
               </View>
               <Text style={styles.logoCardTitle}>
@@ -521,61 +562,16 @@ const SocietyContactScreen = () => {
       </Modal>
 
       {/* Add Society Logo Modal */}
-      <Modal
+      <ImagePickerModal
         visible={logoModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLogoModalVisible(false)}
-      >
-        <Pressable
-          style={styles.modalOverlay}
-          onPress={() => setLogoModalVisible(false)}
-        />
-        <View style={styles.modalCenteredView} pointerEvents="box-none">
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Select Society Logo</Text>
-              <TouchableOpacity
-                onPress={() => setLogoModalVisible(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <Text style={styles.modalCloseIcon}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            <Text style={styles.modalSectionLabel}>
-              Choose a placeholder logo or icon:
-            </Text>
-            <View style={styles.sampleLogosRow}>
-              {SAMPLE_LOGOS.map(item => (
-                <TouchableOpacity
-                  key={item.id}
-                  style={[styles.sampleLogoItem, { borderColor: item.color }]}
-                  onPress={() => {
-                    setSelectedLogo(item.initial);
-                    setLogoModalVisible(false);
-                  }}
-                >
-                  <Text style={styles.sampleLogoEmoji}>{item.initial}</Text>
-                  <Text style={styles.sampleLogoLabel}>{item.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {selectedLogo && (
-              <TouchableOpacity
-                style={styles.removeLogoButton}
-                onPress={() => {
-                  setSelectedLogo(null);
-                  setLogoModalVisible(false);
-                }}
-              >
-                <Text style={styles.removeLogoText}>Remove Logo</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setLogoModalVisible(false)}
+        onImagePicked={image => {
+          setSelectedLogo(image);
+        }}
+        onRemoveImage={() => setSelectedLogo(null)}
+        hasImage={Boolean(selectedLogo)}
+        title="Select Society Logo"
+      />
     </View>
   );
 };
@@ -657,18 +653,14 @@ const styles = StyleSheet.create({
     width: vs(60),
     height: vs(60),
     borderRadius: 14,
-    backgroundColor: '#D1D5DB',
+    backgroundColor: '#F3F4F6',
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
   },
-  logoDefaultShape: {
-    width: vs(60),
-    height: vs(60),
-    borderRadius: 14,
-    backgroundColor: '#D1D5DB',
-  },
-  selectedLogoText: {
-    fontSize: 28,
+  selectedLogoImage: {
+    width: '100%',
+    height: '100%',
   },
   logoCardTitle: {
     fontFamily: FONTS.SEMI_OUTFIT,
@@ -872,38 +864,5 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.minTiny,
     color: COLORS.white,
-  },
-  sampleLogosRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginVertical: vs(10),
-  },
-  sampleLogoItem: {
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderRadius: 12,
-    padding: wp(2.5),
-    width: '22%',
-    backgroundColor: COLORS.lightGrey,
-  },
-  sampleLogoEmoji: {
-    fontSize: 24,
-    marginBottom: vs(4),
-  },
-  sampleLogoLabel: {
-    fontFamily: FONTS.REGULAR_OUTFIT,
-    fontSize: FONTSIZE.vtiny,
-    color: COLORS.darkText,
-    textAlign: 'center',
-  },
-  removeLogoButton: {
-    marginTop: vs(8),
-    alignItems: 'center',
-    paddingVertical: vs(6),
-  },
-  removeLogoText: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.minTiny,
-    color: COLORS.red,
   },
 });

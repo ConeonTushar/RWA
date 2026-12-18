@@ -21,8 +21,8 @@ import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
-  MAIN_TAB_NAVIGATOR,
   REGISTRATION_STEPS_SCREEN,
+  SOCIETY_CONTACT_SCREEN,
   SOCIETY_DOCUMENTS_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
@@ -37,8 +37,6 @@ import {
   selectUploadDocumentsLoading,
 } from './Services/SocietyRegister.selector';
 import { selectOnboardingProgress } from '../Services/Auth.selector';
-import { fetchOnboardingProgress } from '../Services/Auth.slices';
-import { resolveOnboardingDestination } from '../Services/onboardingProgressHelper';
 import { showToast } from '../../../services/helper';
 
 type SocietyDocumentsRouteProp = RouteProp<
@@ -214,24 +212,10 @@ const SocietyDocumentsScreen = () => {
         type: 'success',
         title: result?.message || 'Documents uploaded successfully',
       });
-      try {
-        const progress = await dispatch(fetchOnboardingProgress()).unwrap();
-        const { isCompleted, isVerified } =
-          resolveOnboardingDestination(progress);
-        if (isCompleted && isVerified) {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: MAIN_TAB_NAVIGATOR }],
-          });
-          return;
-        }
-      } catch {
-        // Fall through to RegistrationStepsScreen
-      }
-      navigation.reset({
-        index: 0,
-        routes: [{ name: REGISTRATION_STEPS_SCREEN, params: { societyId } }],
-      });
+      navigation.navigate(
+        SOCIETY_CONTACT_SCREEN,
+        societyId ? { societyId } : undefined,
+      );
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'
@@ -345,7 +329,7 @@ const SocietyDocumentsScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >

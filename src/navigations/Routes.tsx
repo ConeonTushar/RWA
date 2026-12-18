@@ -43,6 +43,9 @@ import {
   EXPENSE_SUMMARY_SCREEN,
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
+  CREATE_BILL_SCREEN,
+  CREATE_BILL_SCHEDULE_SCREEN,
+  BILL_PREVIEW_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   PAYMENT_SUCCESS_SCREEN,
   NOTICES_SCREEN,
@@ -112,6 +115,9 @@ import {
   ExpenseSummaryScreen,
   AddExpenseScreen,
   ExpenseApprovalScreen,
+  CreateBillScreen,
+  CreateBillScheduleScreen,
+  BillPreviewScreen,
   ReportsSummaryScreen,
   PaymentSuccessScreen,
 } from '../screens/Money';
@@ -395,6 +401,21 @@ const Routes = () => {
         <Stack.Screen
           name={EXPENSE_APPROVAL_SCREEN}
           component={ExpenseApprovalScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={CREATE_BILL_SCREEN}
+          component={CreateBillScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={CREATE_BILL_SCHEDULE_SCREEN}
+          component={CreateBillScheduleScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={BILL_PREVIEW_SCREEN}
+          component={BillPreviewScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

@@ -34,6 +34,9 @@ import {
   EXPENSE_SUMMARY_SCREEN,
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
+  CREATE_BILL_SCREEN,
+  CREATE_BILL_SCHEDULE_SCREEN,
+  BILL_PREVIEW_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   PAYMENT_SUCCESS_SCREEN,
   NOTICES_SCREEN,
@@ -140,6 +143,38 @@ export type SCREENPARAMS = {
   [ADD_EXPENSE_SCREEN]: undefined;
   [EXPENSE_APPROVAL_SCREEN]:
     | { expense?: ExpenseRecordItem; expenseId?: number | string }
+    | undefined;
+  [CREATE_BILL_SCREEN]: undefined;
+  [CREATE_BILL_SCHEDULE_SCREEN]:
+    | {
+        billTitle: string;
+        billType: string;
+        amount: string;
+        billingScope: string;
+        block?: string;
+        flatNumber?: string;
+        description?: string;
+      }
+    | undefined;
+  [BILL_PREVIEW_SCREEN]:
+    | {
+        billTitle: string;
+        billType: string;
+        amount: string;
+        billingScope: string;
+        block?: string;
+        flatNumber?: string;
+        description?: string;
+        billDate: string;
+        dueDate: string;
+        gracePeriod: string;
+        lateFeeType: string;
+        lateFeeAmount: string;
+        lateFeeStarts: string;
+        repeatBill: string;
+        repeatFrequency: string;
+        repeatUntil: string;
+      }
     | undefined;
   [REPORTS_SUMMARY_SCREEN]: undefined;
   [PAYMENT_SUCCESS_SCREEN]:

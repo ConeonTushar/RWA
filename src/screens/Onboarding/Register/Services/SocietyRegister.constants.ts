@@ -6,6 +6,8 @@ export const SOCIETY_REGISTER_API_URLS = {
   GET_SOCIETY_DETAILS: (societyId: number | string) => `society/${societyId}`,
   SAVE_SOCIETY_ADDRESS: (societyId: number | string) =>
     `society/${societyId}/address`,
+  UPDATE_SOCIETY_ADDRESS: (societyId: number | string) =>
+    `society/${societyId}/address`,
   GET_SOCIETY_ADDRESS: (societyId: number | string) =>
     `society/${societyId}/address`,
   EXTERNAL_CITIES: 'external/cities',
@@ -17,6 +19,8 @@ export const SOCIETY_REGISTER_API_URLS = {
   GET_SOCIETY_STRUCTURE: (societyId: number | string) =>
     `society/${societyId}/details`,
   SAVE_SOCIETY_INFO: (societyId: number | string) =>
+    `society/${societyId}/info`,
+  UPDATE_SOCIETY_INFO: (societyId: number | string) =>
     `society/${societyId}/info`,
   GET_SOCIETY_INFO: (societyId: number | string) =>
     `society/${societyId}/info`,

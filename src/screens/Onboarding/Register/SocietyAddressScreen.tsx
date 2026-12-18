@@ -21,8 +21,9 @@ import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
+  REGISTRATION_STEPS_SCREEN,
   SOCIETY_ADDRESS_SCREEN,
-  SOCIETY_STRUCTURE_SCREEN,
+  SOCIETY_DOCUMENTS_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
@@ -30,6 +31,7 @@ import {
   fetchSocietyAddress,
   fetchSocietyAddressOptions,
   saveSocietyAddress,
+  updateSocietyAddress,
 } from './Services/SocietyRegister.slices';
 import {
   selectCities,
@@ -47,10 +49,7 @@ type SocietyAddressRouteProp = RouteProp<
   SCREENPARAMS,
   typeof SOCIETY_ADDRESS_SCREEN
 >;
-type SocietyAddressNavigationProp = NativeStackNavigationProp<
-  SCREENPARAMS,
-  typeof SOCIETY_STRUCTURE_SCREEN
->;
+type SocietyAddressNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
 const SocietyAddressScreen = () => {
   const navigation = useNavigation<SocietyAddressNavigationProp>();
@@ -214,34 +213,46 @@ const SocietyAddressScreen = () => {
     }
 
     const resolvedPinCode = getResolvedPinCode();
+    const isEditMode = Boolean(
+      societyAddress?.id || societyAddress?.addressLine1,
+    );
+    const addressPayload = {
+      societyId,
+      addressLine1: addressLine1.trim(),
+      addressLine2: addressLine2.trim() || undefined,
+      landmark: landmark.trim() || undefined,
+      cityId: Number(city),
+      stateId: Number(state),
+      pincode: resolvedPinCode,
+      latitude: latitude ?? 28.4455,
+      longitude: longitude ?? 77.0419,
+    };
 
     try {
       const result = await dispatch(
-        saveSocietyAddress({
-          societyId,
-          addressLine1: addressLine1.trim(),
-          addressLine2: addressLine2.trim() || undefined,
-          landmark: landmark.trim() || undefined,
-          cityId: Number(city),
-          stateId: Number(state),
-          pincode: resolvedPinCode,
-          latitude: latitude ?? 28.4455,
-          longitude: longitude ?? 77.0419,
-        }),
+        isEditMode
+          ? updateSocietyAddress(addressPayload)
+          : saveSocietyAddress(addressPayload),
       ).unwrap();
 
       showToast({
         type: 'success',
-        title: result?.message || 'Society address saved successfully',
+        title:
+          result?.message ||
+          (isEditMode
+            ? 'Society address updated successfully'
+            : 'Society address saved successfully'),
       });
       navigation.navigate(
-        SOCIETY_STRUCTURE_SCREEN,
+        SOCIETY_DOCUMENTS_SCREEN,
         societyId ? { societyId } : undefined,
       );
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'
           ? err
+          : isEditMode
+          ? 'Failed to update society address. Please try again.'
           : 'Failed to save society address. Please try again.';
       showToast({
         type: 'error',
@@ -277,7 +288,7 @@ const SocietyAddressScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >

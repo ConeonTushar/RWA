@@ -21,7 +21,11 @@ import SubmitButton from '../../../components/elements/SubmitButton';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
-import { SOCIETY_ADDRESS_SCREEN, SOCIETY_BASICS_SCREEN } from '../../../navigations/url';
+import {
+  REGISTRATION_STEPS_SCREEN,
+  SOCIETY_BASICS_SCREEN,
+  SOCIETY_STRUCTURE_SCREEN,
+} from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import {
@@ -41,10 +45,7 @@ import { selectOnboardingProgress } from '../Services/Auth.selector';
 import { showToast } from '../../../services/helper';
 import OnboardingProgressBar from './Components/OnboardingProgressBar';
 
-type SocietyBasicsNavigationProp = NativeStackNavigationProp<
-  SCREENPARAMS,
-  typeof SOCIETY_ADDRESS_SCREEN
->;
+type SocietyBasicsNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
 const SOCIETY_TYPES: DropdownItem[] = [
   { id: 'chs', name: 'Cooperative Housing Society (CHS)' },
@@ -114,9 +115,7 @@ const SocietyBasicsScreen = () => {
   const societyTypesData =
     apiSocietyTypes.length > 0 ? apiSocietyTypes : SOCIETY_TYPES;
   const registrationTypesData =
-    apiRegistrationTypes.length > 0
-      ? apiRegistrationTypes
-      : REGISTRATION_TYPES;
+    apiRegistrationTypes.length > 0 ? apiRegistrationTypes : REGISTRATION_TYPES;
   const registeringAuthoritiesData =
     apiRegisteringAuthorities.length > 0
       ? apiRegisteringAuthorities
@@ -211,7 +210,7 @@ const SocietyBasicsScreen = () => {
         result?.society?.id ??
         result?.data?.id;
       navigation.navigate(
-        SOCIETY_ADDRESS_SCREEN,
+        SOCIETY_STRUCTURE_SCREEN,
         createdSocietyId ? { societyId: createdSocietyId } : undefined,
       );
     } catch (err: any) {
@@ -275,7 +274,7 @@ const SocietyBasicsScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -364,11 +363,7 @@ const SocietyBasicsScreen = () => {
         </ScrollView>
 
         {/* Bottom Button */}
-        <View
-          style={[
-            styles.footerContainer,
-          ]}
-        >
+        <View style={[styles.footerContainer]}>
           <SubmitButton
             title="Continue"
             loading={submitting}

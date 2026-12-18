@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { DropdownItem } from '../../../../components/elements/CustomDropdown';
-import { getData, postData } from '../../../../services/httpServices';
+import { getData, patchData, postData } from '../../../../services/httpServices';
 import { SOCIETY_REGISTER_API_URLS } from './SocietyRegister.constants';
 import {
   CreateSocietyPayload,
@@ -13,7 +13,9 @@ import {
   SocietyInfoData,
   SocietyRegisterState,
   SocietyStructureData,
+  UpdateSocietyAddressPayload,
   UpdateSocietyDetailsPayload,
+  UpdateSocietyInfoPayload,
   UploadSocietyDocumentsPayload,
 } from './SocietyRegister.types';
 
@@ -325,36 +327,49 @@ export const createSociety = createAsyncThunk(
   },
 );
 
+const buildSocietyAddressBody = (
+  addressFields: Omit<SaveSocietyAddressPayload, 'societyId'>,
+  stringifyCoords = false,
+): Record<string, any> => {
+  const body: Record<string, any> = {
+    addressLine1: addressFields.addressLine1,
+    cityId: addressFields.cityId,
+    stateId: addressFields.stateId,
+    pincode: addressFields.pincode,
+  };
+
+  if (addressFields.addressLine2) {
+    body.addressLine2 = addressFields.addressLine2;
+  }
+  if (addressFields.landmark) {
+    body.landmark = addressFields.landmark;
+  }
+  if (
+    addressFields.latitude !== undefined &&
+    addressFields.latitude !== null
+  ) {
+    body.latitude = stringifyCoords
+      ? String(addressFields.latitude)
+      : addressFields.latitude;
+  }
+  if (
+    addressFields.longitude !== undefined &&
+    addressFields.longitude !== null
+  ) {
+    body.longitude = stringifyCoords
+      ? String(addressFields.longitude)
+      : addressFields.longitude;
+  }
+
+  return body;
+};
+
 export const saveSocietyAddress = createAsyncThunk(
   'societyRegister/saveSocietyAddress',
   async (payload: SaveSocietyAddressPayload, { rejectWithValue }) => {
     try {
       const { societyId, ...addressFields } = payload;
-      const body: Record<string, any> = {
-        addressLine1: addressFields.addressLine1,
-        cityId: addressFields.cityId,
-        stateId: addressFields.stateId,
-        pincode: addressFields.pincode,
-      };
-
-      if (addressFields.addressLine2) {
-        body.addressLine2 = addressFields.addressLine2;
-      }
-      if (addressFields.landmark) {
-        body.landmark = addressFields.landmark;
-      }
-      if (
-        addressFields.latitude !== undefined &&
-        addressFields.latitude !== null
-      ) {
-        body.latitude = addressFields.latitude;
-      }
-      if (
-        addressFields.longitude !== undefined &&
-        addressFields.longitude !== null
-      ) {
-        body.longitude = addressFields.longitude;
-      }
+      const body = buildSocietyAddressBody(addressFields);
 
       const result: any = await postData({
         url: SOCIETY_REGISTER_API_URLS.SAVE_SOCIETY_ADDRESS(societyId),
@@ -374,6 +389,38 @@ export const saveSocietyAddress = createAsyncThunk(
     } catch (error: any) {
       return rejectWithValue(
         error?.message || 'Failed to save society address',
+      );
+    }
+  },
+);
+
+export const updateSocietyAddress = createAsyncThunk(
+  'societyRegister/updateSocietyAddress',
+  async (payload: UpdateSocietyAddressPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, ...addressFields } = payload;
+      const body = buildSocietyAddressBody(addressFields, true);
+
+      const result: any = await patchData({
+        url: SOCIETY_REGISTER_API_URLS.UPDATE_SOCIETY_ADDRESS(societyId),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to update society address',
+        );
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to update society address',
       );
     }
   },
@@ -414,23 +461,43 @@ export const updateSocietyDetails = createAsyncThunk(
   },
 );
 
+const buildSocietyInfoFormData = (
+  infoFields: Omit<SaveSocietyInfoPayload, 'societyId'>,
+): FormData => {
+  const formData = new FormData();
+  formData.append('officePhone', infoFields.officePhone);
+
+  if (infoFields.societyEmail) {
+    formData.append('societyEmail', infoFields.societyEmail);
+  }
+  if (infoFields.officeOpenTime) {
+    formData.append('officeOpenTime', infoFields.officeOpenTime);
+  }
+  if (infoFields.officeCloseTime) {
+    formData.append('officeCloseTime', infoFields.officeCloseTime);
+  }
+  if (infoFields.societyImages?.length) {
+    infoFields.societyImages.forEach((image, index) => {
+      if (!image?.uri) {
+        return;
+      }
+      formData.append('societyImages', {
+        uri: image.uri,
+        type: image.type || 'image/jpeg',
+        name: image.name || `society_image_${index + 1}.jpg`,
+      } as any);
+    });
+  }
+
+  return formData;
+};
+
 export const saveSocietyInfo = createAsyncThunk(
   'societyRegister/saveSocietyInfo',
   async (payload: SaveSocietyInfoPayload, { rejectWithValue }) => {
     try {
       const { societyId, ...infoFields } = payload;
-      const body: Record<string, any> = {
-        officePhone: infoFields.officePhone,
-      };
-      if (infoFields.societyEmail) {
-        body.societyEmail = infoFields.societyEmail;
-      }
-      if (infoFields.officeOpenTime) {
-        body.officeOpenTime = infoFields.officeOpenTime;
-      }
-      if (infoFields.officeCloseTime) {
-        body.officeCloseTime = infoFields.officeCloseTime;
-      }
+      const body = buildSocietyInfoFormData(infoFields);
 
       const result: any = await postData({
         url: SOCIETY_REGISTER_API_URLS.SAVE_SOCIETY_INFO(societyId),
@@ -449,6 +516,36 @@ export const saveSocietyInfo = createAsyncThunk(
       return result?.data ?? result;
     } catch (error: any) {
       return rejectWithValue(error?.message || 'Failed to save society info');
+    }
+  },
+);
+
+export const updateSocietyInfo = createAsyncThunk(
+  'societyRegister/updateSocietyInfo',
+  async (payload: UpdateSocietyInfoPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, ...infoFields } = payload;
+      const body = buildSocietyInfoFormData(infoFields);
+
+      const result: any = await patchData({
+        url: SOCIETY_REGISTER_API_URLS.UPDATE_SOCIETY_INFO(societyId),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to update society info',
+        );
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to update society info');
     }
   },
 );
@@ -623,6 +720,20 @@ const societyRegisterSlice = createSlice({
         state.error =
           (action.payload as string) || 'Failed to save society address';
       })
+      .addCase(updateSocietyAddress.pending, state => {
+        state.savingAddress = true;
+        state.error = null;
+      })
+      .addCase(updateSocietyAddress.fulfilled, (state, action) => {
+        state.savingAddress = false;
+        state.savedAddress = action.payload;
+        state.societyAddress = action.payload;
+      })
+      .addCase(updateSocietyAddress.rejected, (state, action) => {
+        state.savingAddress = false;
+        state.error =
+          (action.payload as string) || 'Failed to update society address';
+      })
       .addCase(fetchAmenities.fulfilled, (state, action) => {
         state.amenities = action.payload;
       })
@@ -654,6 +765,20 @@ const societyRegisterSlice = createSlice({
         state.savingInfo = false;
         state.error =
           (action.payload as string) || 'Failed to save society info';
+      })
+      .addCase(updateSocietyInfo.pending, state => {
+        state.savingInfo = true;
+        state.error = null;
+      })
+      .addCase(updateSocietyInfo.fulfilled, (state, action) => {
+        state.savingInfo = false;
+        state.savedInfo = action.payload;
+        state.societyInfo = action.payload;
+      })
+      .addCase(updateSocietyInfo.rejected, (state, action) => {
+        state.savingInfo = false;
+        state.error =
+          (action.payload as string) || 'Failed to update society info';
       })
       .addCase(uploadSocietyDocuments.pending, state => {
         state.uploadingDocuments = true;

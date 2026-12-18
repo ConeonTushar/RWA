@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SubmitButton } from '../../components/elements';
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   MoneyHeader,
@@ -23,6 +24,7 @@ import {
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
 import {
+  CREATE_BILL_SCREEN,
   DUES_BY_FLAT_SCREEN,
   EXPENSE_SUMMARY_SCREEN,
   NOTIFICATIONS_SCREEN,
@@ -268,6 +270,12 @@ const MoneyScreen = () => {
           actions={quickActions}
           containerStyle={styles.actionsSpacing}
         />
+
+        <SubmitButton
+          title="Create Bill"
+          onPress={() => navigation.navigate(CREATE_BILL_SCREEN)}
+          containerStyle={styles.createBillBtnSpacing}
+        />
       </ScrollView>
 
       {/* Reporting period month & year picker modal */}
@@ -391,6 +399,9 @@ const styles = StyleSheet.create({
   },
   actionsSpacing: {
     marginTop: hp(3),
+  },
+  createBillBtnSpacing: {
+    paddingTop: hp(2),
   },
   modalOverlay: {
     flex: 1,

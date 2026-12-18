@@ -26,7 +26,8 @@ import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
-  SOCIETY_CONTACT_SCREEN,
+  REGISTRATION_STEPS_SCREEN,
+  SOCIETY_ADDRESS_SCREEN,
   SOCIETY_STRUCTURE_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
@@ -82,7 +83,7 @@ const SocietyStructureScreen = () => {
   const [isIndependentHouses, setIsIndependentHouses] = useState(false);
   const [numberOfTowers, setNumberOfTowers] = useState('');
   const [totalFlats, setTotalFlats] = useState('');
-  const [numberOfGates, setNumberOfGates] = useState('');
+  const [numberOfGates, setNumberOfGates] = useState('1');
   const [gateNames, setGateNames] = useState<string[]>(['Main Gate']);
   const [selectedAmenities, setSelectedAmenities] = useState<DropdownItem[]>(
     [],
@@ -114,7 +115,8 @@ const SocietyStructureScreen = () => {
     }
     if (
       societyStructure.numberOfGates !== null &&
-      societyStructure.numberOfGates !== undefined
+      societyStructure.numberOfGates !== undefined &&
+      Number(societyStructure.numberOfGates) > 0
     ) {
       setNumberOfGates(String(societyStructure.numberOfGates));
     }
@@ -225,7 +227,7 @@ const SocietyStructureScreen = () => {
         title: result?.message || 'Society structure saved successfully',
       });
       navigation.navigate(
-        SOCIETY_CONTACT_SCREEN,
+        SOCIETY_ADDRESS_SCREEN,
         societyId ? { societyId } : undefined,
       );
     } catch (err: any) {
@@ -292,7 +294,7 @@ const SocietyStructureScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >

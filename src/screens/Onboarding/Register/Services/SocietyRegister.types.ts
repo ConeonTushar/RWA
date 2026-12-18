@@ -16,9 +16,11 @@ export interface SaveSocietyAddressPayload {
   cityId: number;
   stateId: number;
   pincode: string;
-  latitude?: number;
-  longitude?: number;
+  latitude?: number | string;
+  longitude?: number | string;
 }
+
+export type UpdateSocietyAddressPayload = SaveSocietyAddressPayload;
 
 export interface SocietyGatePayload {
   gateName: string;
@@ -41,7 +43,10 @@ export interface SaveSocietyInfoPayload {
   societyEmail?: string;
   officeOpenTime?: string;
   officeCloseTime?: string;
+  societyImages?: DocumentFilePayload[];
 }
+
+export type UpdateSocietyInfoPayload = SaveSocietyInfoPayload;
 
 export interface DocumentFilePayload {
   uri: string;
@@ -125,6 +130,8 @@ export interface SocietyInfoData {
   maintenanceContact?: string | null;
   officeOpenTime?: string | null;
   officeCloseTime?: string | null;
+  images?: string[] | null;
+  societyImages?: string[] | null;
 }
 
 export interface SocietyRegisterState {
