@@ -23,6 +23,7 @@ import {
   VERIFICATION_PENDING_SCREEN,
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
+  SOS_ALERTS_LIST_SCREEN,
   SOS_MONITOR_SCREEN,
   APPROVAL_CATEGORY_LIST_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
@@ -87,7 +88,7 @@ import RegistrationStepsScreen from '../screens/Onboarding/Register/Registration
 import VerificationPendingScreen from '../screens/Onboarding/Register/VerificationPendingScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
-import { SosMonitorScreen } from '../screens/SosMonitor';
+import { SosAlertsListScreen, SosMonitorScreen } from '../screens/SosMonitor';
 import {
   ApprovalCategoryListScreen,
   ResidentRequestDetailScreen,
@@ -294,6 +295,11 @@ const Routes = () => {
         <Stack.Screen
           name={NOTIFICATIONS_SCREEN}
           component={NotificationsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={SOS_ALERTS_LIST_SCREEN}
+          component={SosAlertsListScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

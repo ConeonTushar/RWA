@@ -10,6 +10,7 @@ import pollsReducer from '../screens/Polls/Services/PollsSlices';
 import guardsReducer from '../screens/Guards/Services/GuardsSlices';
 import promotionBannerReducer from '../screens/PromotionBanner/Services/PromotionBannerSlices';
 import residentsReducer from '../screens/Residents/Services/ResidentsSlices';
+import sosReducer from '../screens/SosMonitor/Services/SosSlices';
 
 const Store = configureStore({
   reducer: {
@@ -24,6 +25,7 @@ const Store = configureStore({
     guards: guardsReducer,
     promotionBanner: promotionBannerReducer,
     residents: residentsReducer,
+    sos: sosReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

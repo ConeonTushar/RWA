@@ -4,7 +4,9 @@ import { BASE_URL } from '@env';
 import { RWA_USER_TOKEN_KEY } from '../utils/constants';
 import { showToast } from './helper';
 
-export const URL = BASE_URL || 'http://172.21.128.85:3000/api/rwa';
+export const URL = BASE_URL || 'http://172.21.128.73:9090/api/rwa';
+export const ROOT_URL = URL.replace(/\/api\/rwa\/?$/, '');
+export const SOS_BASE_URL = `${ROOT_URL}/api/sos`;
 
 interface CustomHeadersProps {
   [key: string]: string | number | null;
@@ -45,6 +47,7 @@ const handleError = async (error: unknown) => {
 
 const buildUrl = (base: string, path?: string) => {
   if (!path) return base;
+  if (/^https?:\/\//i.test(path)) return path;
   return `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
 };
 

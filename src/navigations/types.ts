@@ -14,6 +14,7 @@ import {
   VERIFICATION_PENDING_SCREEN,
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
+  SOS_ALERTS_LIST_SCREEN,
   SOS_MONITOR_SCREEN,
   APPROVAL_CATEGORY_LIST_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
@@ -110,7 +111,8 @@ export type SCREENPARAMS = {
     | undefined;
   [MAIN_TAB_NAVIGATOR]: undefined;
   [NOTIFICATIONS_SCREEN]: undefined;
-  [SOS_MONITOR_SCREEN]: { alertId?: string } | undefined;
+  [SOS_ALERTS_LIST_SCREEN]: undefined;
+  [SOS_MONITOR_SCREEN]: { alertId?: string | number } | undefined;
   [APPROVAL_CATEGORY_LIST_SCREEN]:
     | {
         category?: 'residents' | 'permissions' | 'vendors';

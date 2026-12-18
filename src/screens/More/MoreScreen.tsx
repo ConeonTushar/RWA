@@ -34,7 +34,7 @@ import {
   PROMOTION_BANNER_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   RESIDENTS_DIRECTORY_SCREEN,
-  SOS_MONITOR_SCREEN,
+  SOS_ALERTS_LIST_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
 import { useAppDispatch } from '../../stores/hooks';
@@ -125,7 +125,7 @@ const MORE_SECTIONS: MoreSectionData[] = [
         label: 'SOS Monitor',
         iconName: 'shield-alert-outline',
         iconType: 'MaterialCommunityIcons',
-        route: SOS_MONITOR_SCREEN,
+        route: SOS_ALERTS_LIST_SCREEN,
         iconColor: COLORS.sosRed,
       },
       {

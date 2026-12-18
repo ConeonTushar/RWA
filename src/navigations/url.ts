@@ -22,6 +22,7 @@ export const MORE_TAB = 'More';
 
 // Notifications & Alert screens
 export const NOTIFICATIONS_SCREEN = 'NotificationsScreen';
+export const SOS_ALERTS_LIST_SCREEN = 'SosAlertsListScreen';
 export const SOS_MONITOR_SCREEN = 'SosMonitorScreen';
 
 // Approvals screens

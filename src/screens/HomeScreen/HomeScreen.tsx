@@ -32,7 +32,7 @@ import {
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
   REGISTRATION_STEPS_SCREEN,
-  SOS_MONITOR_SCREEN,
+  SOS_ALERTS_LIST_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
@@ -60,7 +60,7 @@ const QUICK_ACTION_ICON_MAP: Record<string, string> = {
 };
 
 const SCREEN_ROUTE_MAP: Record<string, string> = {
-  emergency: SOS_MONITOR_SCREEN,
+  emergency: SOS_ALERTS_LIST_SCREEN,
   visitors: VISITOR_LOG_SCREEN,
   members: APPROVAL_TAB,
   flats: APPROVAL_TAB,
@@ -136,7 +136,7 @@ const HomeScreen: React.FC = () => {
   };
 
   const handleSosPress = () => {
-    navigation.navigate(SOS_MONITOR_SCREEN);
+    navigation.navigate(SOS_ALERTS_LIST_SCREEN);
   };
 
   const handleActivityPress = (activity: ActivityItem) => {
