@@ -26,9 +26,6 @@ import {
   APPROVAL_CATEGORY_LIST_SCREEN,
   NOTIFICATIONS_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
-  VENDOR_REQUEST_DETAIL_SCREEN,
-  PERMISSION_REQUEST_DETAIL_SCREEN,
-  BOOKING_APPROVAL_DETAIL_SCREEN,
 } from '../../navigations/url';
 
 // Mock approvals dataset matching the design
@@ -67,65 +64,6 @@ const MOCK_APPROVALS: ApprovalItemData[] = [
     showDetailBullet: true,
     submittedText: 'Submitted 19 Nov · 08:30 AM',
   },
-
-  // Permissions
-  {
-    id: 'perm-1',
-    category: 'permissions',
-    title: 'Renovation request',
-    subtitle: 'Flat C-401 · 22-25 Nov',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Secretary and committee approvals completed',
-    showDetailBullet: false,
-    submittedText: 'Submitted 18 Nov · 04:15 PM',
-  },
-  {
-    id: 'perm-2',
-    category: 'permissions',
-    title: 'Clubhouse booking',
-    subtitle: 'Flat D-105 · 28 Nov, 6 PM - 10 PM',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Payment received · Awaiting final approval',
-    showDetailBullet: false,
-    submittedText: 'Submitted 19 Nov · 11:00 AM',
-  },
-  {
-    id: 'perm-3',
-    category: 'permissions',
-    title: 'EV Charger Installation',
-    subtitle: 'Parking Slot P-12 · Tower B',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Electrical safety clearance submitted',
-    showDetailBullet: false,
-    submittedText: 'Submitted 19 Nov · 02:40 PM',
-  },
-
-  // Vendors
-  {
-    id: 'ven-1',
-    category: 'vendors',
-    title: 'CleanPro Services',
-    subtitle: 'Housekeeping and cleaning · Registered vendor',
-    badgeLabel: 'Waiting 1 day',
-    badgeVariant: 'urgent',
-    detailText: 'Housekeeping pass requested',
-    showDetailBullet: true,
-    submittedText: 'Submitted 18 Nov · 02:00 PM',
-  },
-  {
-    id: 'ven-2',
-    category: 'vendors',
-    title: 'Apex Elevator AMC',
-    subtitle: 'Tower A & B Lift inspection pass',
-    badgeLabel: 'Awaiting approval',
-    badgeVariant: 'warning',
-    detailText: 'Scheduled maintenance visit for 26 Nov',
-    showDetailBullet: false,
-    submittedText: 'Submitted 19 Nov · 09:15 AM',
-  },
 ];
 
 const ApprovalScreen: React.FC = () => {
@@ -137,22 +75,11 @@ const ApprovalScreen: React.FC = () => {
 
   // Dynamic filter tab items with live counts
   const filterTabs: FilterTabItem[] = useMemo(() => {
-    const residentCount = MOCK_APPROVALS.filter(
-      (item) => item.category === 'residents'
-    ).length;
-    const vendorCount = MOCK_APPROVALS.filter(
-      (item) => item.category === 'vendors'
-    ).length;
-    const permissionCount = MOCK_APPROVALS.filter(
-      (item) => item.category === 'permissions'
-    ).length;
-    const totalCount = MOCK_APPROVALS.length;
+    const residentCount = MOCK_APPROVALS.length;
 
     return [
-      { id: 'all', label: 'All', count: totalCount },
+      { id: 'all', label: 'All', count: residentCount },
       { id: 'residents', label: 'Residents', count: residentCount },
-      { id: 'vendors', label: 'Vendors', count: vendorCount },
-      { id: 'permissions', label: 'Permissions', count: permissionCount },
     ];
   }, []);
 
@@ -183,16 +110,6 @@ const ApprovalScreen: React.FC = () => {
     [filteredItems]
   );
 
-  const permissionRequests = useMemo(
-    () => filteredItems.filter((item) => item.category === 'permissions'),
-    [filteredItems]
-  );
-
-  const vendorRequests = useMemo(
-    () => filteredItems.filter((item) => item.category === 'vendors'),
-    [filteredItems]
-  );
-
   const handleNotificationPress = () => {
     navigation.navigate(NOTIFICATIONS_SCREEN);
   };
@@ -207,22 +124,11 @@ const ApprovalScreen: React.FC = () => {
   };
 
   const handleItemPress = (item: ApprovalItemData) => {
-    if (item.category === 'vendors') {
-      navigation.navigate(VENDOR_REQUEST_DETAIL_SCREEN, { item });
-    } else if (item.category === 'permissions') {
-      const lower = item.title.toLowerCase();
-      if (lower.includes('clubhouse') || lower.includes('booking')) {
-        navigation.navigate(BOOKING_APPROVAL_DETAIL_SCREEN, { item });
-      } else {
-        navigation.navigate(PERMISSION_REQUEST_DETAIL_SCREEN, { item });
-      }
-    } else {
-      navigation.navigate(RESIDENT_REQUEST_DETAIL_SCREEN, { item });
-    }
+    navigation.navigate(RESIDENT_REQUEST_DETAIL_SCREEN, { item });
   };
 
   const handleViewAll = (
-    category: 'residents' | 'permissions' | 'vendors',
+    category: 'residents',
     title: string,
     items: ApprovalItemData[],
   ) => {
@@ -292,14 +198,14 @@ const ApprovalScreen: React.FC = () => {
 
         {/* Top Stats Row: Pending approvals & Overdue */}
         <ApprovalStatsSummary
-          pendingCount="08"
+          pendingCount={String(MOCK_APPROVALS.length).padStart(2, '0')}
           overdueCount="02"
           onPendingPress={() => setActiveTab('all')}
           onOverduePress={() => setActiveTab('residents')}
           containerStyle={styles.statsSummary}
         />
 
-        {/* Horizontal Filter Tabs (All, Residents, Vendors, Permissions) */}
+        {/* Horizontal Filter Tabs (All, Residents) */}
         <ApprovalFilterTabs
           tabs={filterTabs}
           activeTab={activeTab}
@@ -320,58 +226,7 @@ const ApprovalScreen: React.FC = () => {
               <ApprovalRequestCard
                 key={item.id}
                 item={item}
-                showDivider={
-                  index < residentRequests.length - 1 ||
-                  permissionRequests.length > 0 ||
-                  vendorRequests.length > 0
-                }
-                onPress={() => handleItemPress(item)}
-              />
-            ))}
-          </View>
-        )}
-
-        {/* Section 2: PERMISSION */}
-        {permissionRequests.length > 0 && (
-          <View style={styles.sectionContainer}>
-            <ApprovalSectionHeader
-              title="PERMISSION"
-              onViewAllPress={() =>
-                handleViewAll(
-                  'permissions',
-                  'Permission requests',
-                  permissionRequests,
-                )
-              }
-            />
-            {permissionRequests.map((item, index) => (
-              <ApprovalRequestCard
-                key={item.id}
-                item={item}
-                showDivider={
-                  index < permissionRequests.length - 1 ||
-                  vendorRequests.length > 0
-                }
-                onPress={() => handleItemPress(item)}
-              />
-            ))}
-          </View>
-        )}
-
-        {/* Section 3: VENDOR REQUESTS */}
-        {vendorRequests.length > 0 && (
-          <View style={styles.sectionContainer}>
-            <ApprovalSectionHeader
-              title="VENDOR REQUESTS"
-              onViewAllPress={() =>
-                handleViewAll('vendors', 'Vendor requests', vendorRequests)
-              }
-            />
-            {vendorRequests.map((item, index) => (
-              <ApprovalRequestCard
-                key={item.id}
-                item={item}
-                showDivider={index < vendorRequests.length - 1}
+                showDivider={index < residentRequests.length - 1}
                 onPress={() => handleItemPress(item)}
               />
             ))}
