@@ -271,13 +271,14 @@ const MoneyScreen = () => {
           actions={quickActions}
           containerStyle={styles.actionsSpacing}
         />
+      </ScrollView>
 
+      <View style={styles.fixedBottomContainer}>
         <SubmitButton
           title="View All Bills"
           onPress={() => navigation.navigate(BILLS_AND_PAYMENTS_SCREEN)}
-          containerStyle={styles.createBillBtnSpacing}
         />
-      </ScrollView>
+      </View>
 
       {/* Reporting period month & year picker modal */}
       <Modal
@@ -378,7 +379,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingTop: hp(1),
-    paddingBottom: hp(13),
+    paddingBottom: hp(2),
   },
   periodCardSpacing: {
     marginTop: hp(1.6),
@@ -401,8 +402,11 @@ const styles = StyleSheet.create({
   actionsSpacing: {
     marginTop: hp(3),
   },
-  createBillBtnSpacing: {
-    paddingTop: hp(2),
+  fixedBottomContainer: {
+    paddingHorizontal: wp(5),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
   },
   modalOverlay: {
     flex: 1,
