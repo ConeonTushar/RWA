@@ -187,6 +187,7 @@ export const performResidentApprovalAction = createAsyncThunk<
   {
     id: number | string;
     action: 'approve' | 'reject' | 'info_requested';
+    verificationStatus?: string;
     message?: string;
   },
   ResidentApprovalActionPayload,
@@ -215,8 +216,9 @@ export const performResidentApprovalAction = createAsyncThunk<
       if (err) return rejectWithValue(err);
 
       return {
-        id,
+        id: result?.data?.id ?? id,
         action,
+        verificationStatus: result?.data?.verificationStatus,
         message: result?.message,
       };
     } catch (error: any) {
@@ -293,12 +295,36 @@ const approvalsSlice = createSlice({
       })
       .addCase(performResidentApprovalAction.fulfilled, (state, action) => {
         state.actionLoading = false;
+        const nextStatus =
+          action.payload.verificationStatus ??
+          (action.payload.action === 'approve'
+            ? 'verified'
+            : action.payload.action === 'reject'
+              ? 'rejected'
+              : 'info_requested');
+
+        if (
+          state.selectedDetail &&
+          String(state.selectedDetail.id) === String(action.payload.id)
+        ) {
+          state.selectedDetail = {
+            ...state.selectedDetail,
+            status: nextStatus,
+          };
+        }
+
         if (
           action.payload.action === 'approve' ||
           action.payload.action === 'reject'
         ) {
           state.residents = state.residents.filter(
             item => String(item.id) !== String(action.payload.id),
+          );
+        } else {
+          state.residents = state.residents.map(item =>
+            String(item.id) === String(action.payload.id)
+              ? { ...item, status: nextStatus }
+              : item,
           );
         }
       })

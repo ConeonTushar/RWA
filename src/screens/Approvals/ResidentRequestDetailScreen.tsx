@@ -190,7 +190,7 @@ const ResidentRequestDetailScreen: React.FC = () => {
     navigation.navigate(REQUEST_MORE_INFO_SCREEN, {
       item,
       mode: 'reject',
-      title: 'Request More Information',
+      title: 'Reject Request',
       buttonLabel: 'Reject',
     });
   };
