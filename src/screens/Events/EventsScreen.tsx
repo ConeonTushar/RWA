@@ -1,5 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -7,6 +14,7 @@ import { hp, wp } from '../../utils/helper';
 import SubmitButton from '../../components/elements/SubmitButton';
 import {
   EventCard,
+  EventDetailModal,
   EventFilterTabs,
   EventHeader,
   EventItemData,
@@ -16,72 +24,156 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   CREATE_EVENT_SCREEN,
+  EVENT_APPROVAL_SCREEN,
   NOTIFICATIONS_SCREEN,
 } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
-
-const INITIAL_EVENTS: EventItemData[] = [
-  {
-    id: 'event-1',
-    name: 'Diwali Celebration',
-    dateTimeLabel: '15 Nov · 6:00 PM',
-    location: 'Central Park',
-    rsvpCount: 45,
-    maxGuests: 100,
-    rsvpOpen: true,
-    status: 'upcoming',
-  },
-  {
-    id: 'event-2',
-    name: 'Independence Day Flag Hoisting',
-    dateTimeLabel: '15 Aug · 8:30 AM',
-    location: 'Clubhouse Lawn',
-    rsvpCount: 120,
-    maxGuests: 120,
-    rsvpOpen: false,
-    status: 'past',
-  },
-];
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  selectEventDetailLoading,
+  selectEventsError,
+  selectEventsList,
+  selectEventsLoading,
+  selectEventsLoadingMore,
+  selectEventsPagination,
+  selectEventsRefreshing,
+  selectSelectedEvent,
+} from './Services/EventsSelectors';
+import {
+  clearSelectedEvent,
+  fetchEventById,
+  fetchEvents,
+} from './Services/EventsSlices';
+import { mapApiEventToCardData } from './Services/EventsHelpers';
 
 const EventSeparator = () => <View style={styles.separator} />;
 
 const EventsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
 
-  const [events, setEvents] = useState<EventItemData[]>(INITIAL_EVENTS);
+  const apiEvents = useAppSelector(selectEventsList);
+  const loading = useAppSelector(selectEventsLoading);
+  const refreshing = useAppSelector(selectEventsRefreshing);
+  const loadingMore = useAppSelector(selectEventsLoadingMore);
+  const error = useAppSelector(selectEventsError);
+  const pagination = useAppSelector(selectEventsPagination);
+  const selectedApiEvent = useAppSelector(selectSelectedEvent);
+  const detailLoading = useAppSelector(selectEventDetailLoading);
+
+  const dashboardHeader = useAppSelector(
+    state => state.homeScreen.dashboard?.header,
+  );
+
   const [activeTab, setActiveTab] = useState<EventStatus>('upcoming');
   const [searchQuery, setSearchQuery] = useState('');
+  const [modalEvent, setModalEvent] = useState<EventItemData | null>(null);
+
+  useEffect(() => {
+    dispatch(fetchEvents({ filter: activeTab, page: 1, limit: 10 }));
+  }, [dispatch, activeTab]);
+
+  const events = useMemo<EventItemData[]>(() => {
+    return apiEvents.map(item => mapApiEventToCardData(item, activeTab));
+  }, [apiEvents, activeTab]);
 
   const filteredEvents = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return events.filter(item => {
-      if (item.status !== activeTab) {
-        return false;
-      }
-      if (!query) {
-        return true;
-      }
-      return (
+    if (!query) {
+      return events;
+    }
+    return events.filter(
+      item =>
         item.name.toLowerCase().includes(query) ||
-        item.location.toLowerCase().includes(query)
-      );
-    });
-  }, [events, activeTab, searchQuery]);
+        item.location.toLowerCase().includes(query),
+    );
+  }, [events, searchQuery]);
+
+  const activeModalEvent = useMemo<EventItemData | null>(() => {
+    if (!modalEvent) {
+      return null;
+    }
+    if (
+      selectedApiEvent &&
+      String(selectedApiEvent.id) === String(modalEvent.id)
+    ) {
+      const mapped = mapApiEventToCardData(selectedApiEvent, activeTab);
+      return {
+        ...modalEvent,
+        ...mapped,
+      };
+    }
+    return modalEvent;
+  }, [modalEvent, selectedApiEvent, activeTab]);
+
+  const handleRefresh = () => {
+    dispatch(
+      fetchEvents({ filter: activeTab, page: 1, limit: 10, isRefresh: true }),
+    );
+  };
+
+  const handleLoadMore = () => {
+    if (
+      loading ||
+      refreshing ||
+      loadingMore ||
+      !pagination ||
+      pagination.page >= pagination.totalPages
+    ) {
+      return;
+    }
+    dispatch(
+      fetchEvents({
+        filter: activeTab,
+        page: pagination.page + 1,
+        limit: pagination.limit,
+      }),
+    );
+  };
 
   const handleCreateEvent = () => {
     navigation.navigate(CREATE_EVENT_SCREEN, {
-      onCreateEvent: (newEvent: EventItemData) => {
-        setEvents(prev => [newEvent, ...prev]);
-        setActiveTab('upcoming');
+      onCreateEvent: () => {
+        if (activeTab === 'upcoming') {
+          dispatch(
+            fetchEvents({
+              filter: 'upcoming',
+              page: 1,
+              limit: 10,
+              isRefresh: true,
+            }),
+          );
+        } else {
+          setActiveTab('upcoming');
+        }
       },
     });
   };
 
   const handleEventPress = (event: EventItemData) => {
-    Alert.alert(
-      event.name,
-      `${event.dateTimeLabel}\nLocation: ${event.location}\nRSVPs: ${event.rsvpCount} / ${event.maxGuests}`,
-    );
+    const currentStatus = (event.eventStatus || event.status || '').toLowerCase();
+    if (currentStatus === 'pending') {
+      navigation.navigate(EVENT_APPROVAL_SCREEN, {
+        event,
+        onActionComplete: handleRefresh,
+      });
+      return;
+    }
+    setModalEvent(event);
+    dispatch(fetchEventById(event.id));
+  };
+
+  const handleCloseModal = () => {
+    setModalEvent(null);
+    dispatch(clearSelectedEvent());
+  };
+
+  const handleEditFromModal = (event: EventItemData) => {
+    handleCloseModal();
+    navigation.navigate(CREATE_EVENT_SCREEN, {
+      eventToEdit: event,
+      onUpdateEvent: handleRefresh,
+    });
   };
 
   return (
@@ -89,7 +181,7 @@ const EventsScreen: React.FC = () => {
       <View style={styles.topContainer}>
         <EventHeader
           title="Events"
-          subtitle="Green Meadows Society"
+          subtitle={dashboardHeader?.subtitle || 'Green Meadows Society'}
           onBackPress={() => navigation.goBack()}
           showNotificationButton
           onNotificationPress={() => navigation.navigate(NOTIFICATIONS_SCREEN)}
@@ -108,37 +200,81 @@ const EventsScreen: React.FC = () => {
         />
       </View>
 
-      <FlatList
-        data={filteredEvents}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ItemSeparatorComponent={EventSeparator}
-        renderItem={({ item }) => (
-          <EventCard event={item} onPress={handleEventPress} />
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="calendar-star"
-              size={wp(9)}
-              color={COLORS.mutedText}
+      {loading && events.length === 0 ? (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      ) : (
+        <FlatList
+          data={filteredEvents}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ItemSeparatorComponent={EventSeparator}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
-            <Text style={styles.emptyTitle}>No events found</Text>
-            <Text style={styles.emptySubtitle}>
-              Tap + Create Event below to schedule a society event.
-            </Text>
-          </View>
-        }
-        ListFooterComponent={
-          <SubmitButton
-            title="+ Create Event"
-            variant="outline"
-            onPress={handleCreateEvent}
-            containerStyle={styles.createBtnContainer}
-          />
-        }
+          }
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
+          renderItem={({ item }) => (
+            <EventCard event={item} onPress={handleEventPress} />
+          )}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="calendar-star"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>
+                {error ? 'Unable to load events' : 'No events found'}
+              </Text>
+              <Text style={styles.emptySubtitle}>
+                {error
+                  ? error
+                  : 'Tap + Create Event below to schedule a society event.'}
+              </Text>
+              {error ? (
+                <SubmitButton
+                  title="Retry"
+                  variant="outline"
+                  onPress={handleRefresh}
+                  containerStyle={styles.retryBtnContainer}
+                  buttonStyle={styles.retryBtn}
+                />
+              ) : null}
+            </View>
+          }
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
+            ) : undefined
+          }
+        />
+      )}
+
+      <View style={styles.footerContainer}>
+        <SubmitButton
+          title="+ Create Event"
+          variant="outline"
+          onPress={handleCreateEvent}
+        />
+      </View>
+
+      <EventDetailModal
+        visible={Boolean(activeModalEvent)}
+        event={activeModalEvent}
+        detailLoading={detailLoading}
+        onClose={handleCloseModal}
+        onEdit={handleEditFromModal}
       />
     </View>
   );
@@ -153,7 +289,6 @@ const styles = StyleSheet.create({
   },
   topContainer: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(0.8),
     backgroundColor: COLORS.white,
   },
   searchSpacing: {
@@ -163,16 +298,30 @@ const styles = StyleSheet.create({
     marginTop: hp(1.6),
     marginBottom: hp(1),
   },
+  loaderContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   listContent: {
     flexGrow: 1,
     paddingHorizontal: wp(5),
-    paddingBottom: hp(4),
+    paddingBottom: hp(2),
   },
   separator: {
     height: hp(1.5),
   },
-  createBtnContainer: {
-    paddingTop: hp(4),
+  footerLoader: {
+    paddingVertical: hp(1.5),
+    alignItems: 'center',
+  },
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.5),
+    paddingBottom: hp(3),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
   },
   emptyState: {
     alignItems: 'center',
@@ -192,5 +341,12 @@ const styles = StyleSheet.create({
     marginTop: hp(0.5),
     textAlign: 'center',
     paddingHorizontal: wp(6),
+  },
+  retryBtnContainer: {
+    marginTop: hp(2),
+    width: wp(36),
+  },
+  retryBtn: {
+    height: hp(4.8),
   },
 });

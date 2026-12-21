@@ -17,6 +17,8 @@ export interface EventHeaderProps {
   onBackPress?: () => void;
   showNotificationButton?: boolean;
   onNotificationPress?: () => void;
+  showEditButton?: boolean;
+  onEditPress?: () => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -26,6 +28,8 @@ const EventHeader: React.FC<EventHeaderProps> = ({
   onBackPress,
   showNotificationButton = false,
   onNotificationPress,
+  showEditButton = false,
+  onEditPress,
   containerStyle,
 }) => {
   return (
@@ -48,27 +52,49 @@ const EventHeader: React.FC<EventHeaderProps> = ({
         </TouchableOpacity>
         <View style={styles.titleBlock}>
           <Text style={styles.titleText}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitleText}>{subtitle}</Text> : null}
+          {subtitle ? (
+            <Text style={styles.subtitleText}>{subtitle}</Text>
+          ) : null}
         </View>
       </View>
 
-      {showNotificationButton ? (
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          activeOpacity={0.7}
-          onPress={onNotificationPress}
-          style={styles.iconBtn}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <VectorIcon
-            type="Feather"
-            name="bell"
-            size={wp(5)}
-            color={COLORS.darkText}
-          />
-        </TouchableOpacity>
-      ) : null}
+      <View style={styles.rightRow}>
+        {showEditButton ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Edit event"
+            activeOpacity={0.7}
+            onPress={onEditPress}
+            style={styles.iconBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <VectorIcon
+              type="Feather"
+              name="edit-2"
+              size={wp(4.8)}
+              color={COLORS.darkText}
+            />
+          </TouchableOpacity>
+        ) : null}
+
+        {showNotificationButton ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Notifications"
+            activeOpacity={0.7}
+            onPress={onNotificationPress}
+            style={styles.iconBtn}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <VectorIcon
+              type="Feather"
+              name="bell"
+              size={wp(5)}
+              color={COLORS.darkText}
+            />
+          </TouchableOpacity>
+        ) : null}
+      </View>
     </View>
   );
 };
@@ -80,7 +106,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: hp(1.2),
     width: '100%',
   },
   leftRow: {
@@ -106,6 +131,10 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xxsmall,
     color: COLORS.textSecondary,
     marginTop: hp(0.15),
+  },
+  rightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   iconBtn: {
     alignItems: 'center',

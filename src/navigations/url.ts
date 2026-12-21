@@ -68,6 +68,7 @@ export const POLL_RESULTS_SCREEN = 'PollResultsScreen';
 // Events & Moderation screens
 export const EVENTS_SCREEN = 'EventsScreen';
 export const CREATE_EVENT_SCREEN = 'CreateEventScreen';
+export const EVENT_APPROVAL_SCREEN = 'EventApprovalScreen';
 export const MODERATION_QUEUE_SCREEN = 'ModerationQueueScreen';
 export const REVIEW_REPORT_SCREEN = 'ReviewReportScreen';
 

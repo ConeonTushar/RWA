@@ -48,6 +48,7 @@ import {
   POLL_RESULTS_SCREEN,
   EVENTS_SCREEN,
   CREATE_EVENT_SCREEN,
+  EVENT_APPROVAL_SCREEN,
   MODERATION_QUEUE_SCREEN,
   REVIEW_REPORT_SCREEN,
   VISITOR_LOG_SCREEN,
@@ -214,8 +215,16 @@ export type SCREENPARAMS = {
     | undefined;
   [EVENTS_SCREEN]: undefined;
   [CREATE_EVENT_SCREEN]:
-    | { onCreateEvent?: (event: EventItemData) => void }
+    | {
+        onCreateEvent?: (event: EventItemData) => void;
+        eventToEdit?: EventItemData;
+        onUpdateEvent?: () => void;
+      }
     | undefined;
+  [EVENT_APPROVAL_SCREEN]: {
+    event: EventItemData;
+    onActionComplete?: () => void;
+  };
   [MODERATION_QUEUE_SCREEN]: undefined;
   [REVIEW_REPORT_SCREEN]:
     | {

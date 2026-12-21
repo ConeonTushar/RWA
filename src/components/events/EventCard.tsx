@@ -29,6 +29,17 @@ const EventCard: React.FC<EventCardProps> = ({
       ? Math.min(100, Math.round((event.rsvpCount / event.maxGuests) * 100))
       : 0;
 
+  const rawStatus = (event.eventStatus || event.status || 'upcoming').toLowerCase();
+  const statusLabel = rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1);
+  const statusStyle =
+    rawStatus === 'pending'
+      ? { bg: COLORS.approvalAmberBg, text: COLORS.approvalAmberText }
+      : rawStatus === 'rejected' || rawStatus === 'cancelled'
+        ? { bg: COLORS.badgeUrgentBg, text: COLORS.badgeUrgentText }
+        : rawStatus === 'past' || rawStatus === 'completed'
+          ? { bg: COLORS.lightGrey, text: COLORS.textSecondary }
+          : { bg: COLORS.badgeGreenBg, text: COLORS.badgeGreenText };
+
   return (
     <TouchableOpacity
       activeOpacity={0.8}
@@ -50,10 +61,29 @@ const EventCard: React.FC<EventCardProps> = ({
         )}
 
         <View style={styles.infoColumn}>
-          <Text style={styles.nameText} numberOfLines={2}>
-            {event.name}
-          </Text>
+          <View style={styles.nameRow}>
+            <Text style={styles.nameText} numberOfLines={2}>
+              {event.name}
+            </Text>
+            <View
+              style={[
+                styles.statusBadge,
+                { backgroundColor: statusStyle.bg },
+              ]}
+            >
+              <Text
+                style={[styles.statusBadgeText, { color: statusStyle.text }]}
+              >
+                {statusLabel}
+              </Text>
+            </View>
+          </View>
           <Text style={styles.dateText}>{event.dateTimeLabel}</Text>
+          {event.subtitle ? (
+            <Text style={styles.subtitleText} numberOfLines={1}>
+              {event.subtitle}
+            </Text>
+          ) : null}
           <Text style={styles.locationText}>{event.location}</Text>
         </View>
       </View>
@@ -109,16 +139,38 @@ const styles = StyleSheet.create({
   infoColumn: {
     flex: 1,
   },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: wp(2),
+  },
   nameText: {
+    flex: 1,
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.small,
     color: COLORS.darkText,
+  },
+  statusBadge: {
+    paddingHorizontal: wp(2.5),
+    paddingVertical: hp(0.35),
+    borderRadius: wp(3),
+  },
+  statusBadgeText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.vtiny,
   },
   dateText: {
     fontFamily: FONTS.REGULAR_OUTFIT,
     fontSize: FONTSIZE.xsmall,
     color: COLORS.textSecondary,
     marginTop: hp(0.5),
+  },
+  subtitleText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xxsmall,
+    color: COLORS.textSecondary,
+    marginTop: hp(0.3),
   },
   locationText: {
     fontFamily: FONTS.REGULAR_OUTFIT,

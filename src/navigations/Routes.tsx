@@ -57,6 +57,7 @@ import {
   POLL_RESULTS_SCREEN,
   EVENTS_SCREEN,
   CREATE_EVENT_SCREEN,
+  EVENT_APPROVAL_SCREEN,
   MODERATION_QUEUE_SCREEN,
   REVIEW_REPORT_SCREEN,
   VISITOR_LOG_SCREEN,
@@ -130,7 +131,11 @@ import {
   CreatePollScreen,
   PollResultsScreen,
 } from '../screens/Polls';
-import { EventsScreen, CreateEventScreen } from '../screens/Events';
+import {
+  EventsScreen,
+  CreateEventScreen,
+  EventApprovalScreen,
+} from '../screens/Events';
 import {
   ModerationQueueScreen,
   ReviewReportScreen,
@@ -473,6 +478,11 @@ const Routes = () => {
         <Stack.Screen
           name={CREATE_EVENT_SCREEN}
           component={CreateEventScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={EVENT_APPROVAL_SCREEN}
+          component={EventApprovalScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
