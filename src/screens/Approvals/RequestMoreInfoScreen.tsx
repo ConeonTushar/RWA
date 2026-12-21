@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   StyleSheet,
   View,
   ScrollView,
   StatusBar,
   Platform,
-  Alert,
   TouchableOpacity,
   Text,
+  ActivityIndicator,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -23,10 +23,21 @@ import InputBox from '../../components/elements/InputBox';
 import VectorIcon from '../../components/elements/VectorIcon';
 import { SCREENPARAMS } from '../../navigations/types';
 import { REQUEST_MORE_INFO_SCREEN } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  fetchApprovalReasons,
+  performResidentApprovalAction,
+} from './Services/ApprovalsSlices';
+import {
+  selectApprovalActionLoading,
+  selectApprovalReasonsByType,
+  selectApprovalReasonsLoading,
+} from './Services/ApprovalsSelectors';
+import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof REQUEST_MORE_INFO_SCREEN>;
 
-const REASON_OPTIONS: DropdownItem[] = [
+const FALLBACK_REASON_OPTIONS: DropdownItem[] = [
   { id: 'incomplete_docs', name: 'Incomplete documentation' },
   { id: 'invalid_id', name: 'Invalid identity proof' },
   { id: 'expired_agreement', name: 'Rental agreement expired' },
@@ -38,19 +49,38 @@ const REASON_OPTIONS: DropdownItem[] = [
 const RequestMoreInfoScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
+  const dispatch = useAppDispatch();
 
   const item = route.params?.item;
   const mode = route.params?.mode || 'request_info';
+  const reasonType = mode === 'reject' ? 'rejected' : 'info_requested';
   const customTitle = route.params?.title || 'Request More Information';
   const buttonLabel =
     route.params?.buttonLabel || (mode === 'reject' ? 'Reject' : 'Send');
 
+  const apiReasons = useAppSelector(selectApprovalReasonsByType(reasonType));
+  const reasonsLoading = useAppSelector(selectApprovalReasonsLoading);
+  const actionLoading = useAppSelector(selectApprovalActionLoading);
+
+  useEffect(() => {
+    dispatch(fetchApprovalReasons(reasonType));
+  }, [dispatch, reasonType]);
+
+  const reasonOptions: DropdownItem[] = useMemo(() => {
+    if (apiReasons && apiReasons.length > 0) {
+      return apiReasons.map(r => ({ id: r.id, name: r.name }));
+    }
+    return FALLBACK_REASON_OPTIONS;
+  }, [apiReasons]);
+
   const applicantName = item?.title || 'Rahul Sharma';
   const roleName =
-    item?.detailText?.replace('Requested role: ', '') || 'Family member';
-  const flatNumber = item?.subtitle
-    ? item.subtitle.split('·')[0].trim()
-    : 'Flat B-204';
+    item?.requestedRole ||
+    item?.detailText?.replace('Requested role: ', '') ||
+    'Family member';
+  const flatNumber =
+    item?.flatNumber ||
+    (item?.subtitle ? item.subtitle.split('·')[0].trim() : 'Flat B-204');
   const itemCategory = item?.category;
   const statusLabel =
     itemCategory === 'permissions'
@@ -69,46 +99,54 @@ const RequestMoreInfoScreen: React.FC = () => {
     navigation.goBack();
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!selectedReason) {
       setError('Please select a reason');
       return;
     }
     setError('');
 
-    const reasonObj = REASON_OPTIONS.find(r => r.id === selectedReason);
+    const reasonObj = reasonOptions.find(r => r.id === selectedReason);
+    const reasonValue = reasonObj?.name || String(selectedReason);
 
-    if (mode === 'reject') {
-      Alert.alert(
-        'Request Rejected',
-        `Request for ${applicantName} has been rejected.\nReason: ${
-          reasonObj?.name
-        }${message.trim() ? `\nMessage: ${message}` : ''}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              // Navigate back to approvals list
-              navigation.popToTop();
-            },
-          },
-        ],
-      );
-    } else {
-      Alert.alert(
-        'Information Requested',
-        `Notification sent to ${applicantName}.\nReason: ${reasonObj?.name}${
-          message.trim() ? `\nMessage: ${message}` : ''
-        }`,
-        [
-          {
-            text: 'OK',
-            onPress: () => {
-              navigation.goBack();
-            },
-          },
-        ],
-      );
+    if (!item?.id) {
+      showToast({
+        type: 'error',
+        title: 'Missing request ID',
+      });
+      return;
+    }
+
+    try {
+      const res = await dispatch(
+        performResidentApprovalAction({
+          id: item.id,
+          action: mode === 'reject' ? 'reject' : 'info_requested',
+          reason: reasonValue,
+          message,
+        }),
+      ).unwrap();
+
+      if (mode === 'reject') {
+        showToast({
+          type: 'success',
+          title:
+            res.message || `Request for ${applicantName} has been rejected.`,
+        });
+        navigation.popToTop();
+      } else {
+        showToast({
+          type: 'success',
+          title: res.message || `Information requested from ${applicantName}.`,
+        });
+        navigation.goBack();
+      }
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title:
+          typeof err === 'string' ? err : 'Failed to submit approval action',
+      });
     }
   };
 
@@ -146,21 +184,27 @@ const RequestMoreInfoScreen: React.FC = () => {
           <CustomDropdown
             label="Select reason"
             required={true}
-            data={REASON_OPTIONS}
+            data={reasonOptions}
             value={selectedReason}
             onChange={val => {
               setSelectedReason(val);
               if (error) setError('');
             }}
-            placeholder="Select reason"
+            placeholder={
+              reasonsLoading ? 'Loading reasons...' : 'Select reason'
+            }
             error={error}
             rightIcon={
-              <VectorIcon
-                type="Feather"
-                name="chevron-down"
-                size={wp(4.8)}
-                color={COLORS.darkText}
-              />
+              reasonsLoading ? (
+                <ActivityIndicator size="small" color={COLORS.greenPrimary} />
+              ) : (
+                <VectorIcon
+                  type="Feather"
+                  name="chevron-down"
+                  size={wp(4.8)}
+                  color={COLORS.darkText}
+                />
+              )
             }
             containerStyle={styles.dropdownContainer}
           />
@@ -184,10 +228,18 @@ const RequestMoreInfoScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={buttonLabel}
             activeOpacity={0.8}
+            disabled={actionLoading}
             onPress={handleSubmit}
-            style={styles.submitButton}
+            style={[
+              styles.submitButton,
+              actionLoading && styles.submitButtonDisabled,
+            ]}
           >
-            <Text style={styles.submitButtonText}>{buttonLabel}</Text>
+            {actionLoading ? (
+              <ActivityIndicator size="small" color={COLORS.white} />
+            ) : (
+              <Text style={styles.submitButtonText}>{buttonLabel}</Text>
+            )}
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -247,6 +299,9 @@ const styles = StyleSheet.create({
     borderRadius: wp(3.5),
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  submitButtonDisabled: {
+    opacity: 0.7,
   },
   submitButtonText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,

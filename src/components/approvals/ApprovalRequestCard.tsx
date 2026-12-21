@@ -6,6 +6,7 @@ import {
   View,
   StyleProp,
   ViewStyle,
+  Image,
 } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -21,6 +22,13 @@ export interface ApprovalItemData {
   detailText?: string;
   showDetailBullet?: boolean;
   submittedText?: string;
+  profileImage?: string;
+  phoneNumber?: string;
+  vehicleNumber?: string;
+  flatNumber?: string;
+  towerName?: string;
+  requestedRole?: string;
+  status?: string;
   onPress?: () => void;
 }
 
@@ -48,8 +56,15 @@ const ApprovalRequestCard: React.FC<ApprovalRequestCardProps> = ({
       >
         {/* Top Info Row */}
         <View style={styles.topRow}>
-          {/* Rounded Square Avatar / Placeholder */}
-          <View style={styles.avatarPlaceholder} />
+          {/* Rounded Square Avatar / Profile Image */}
+          {item.profileImage ? (
+            <Image
+              source={{ uri: item.profileImage }}
+              style={styles.avatarPlaceholder}
+            />
+          ) : (
+            <View style={styles.avatarPlaceholder} />
+          )}
 
           {/* Title and Subtitle */}
           <View style={styles.headerInfo}>

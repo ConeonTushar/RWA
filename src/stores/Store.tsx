@@ -12,6 +12,7 @@ import promotionBannerReducer from '../screens/PromotionBanner/Services/Promotio
 import residentsReducer from '../screens/Residents/Services/ResidentsSlices';
 import sosReducer from '../screens/SosMonitor/Services/SosSlices';
 import eventsReducer from '../screens/Events/Services/EventsSlices';
+import approvalsReducer from '../screens/Approvals/Services/ApprovalsSlices';
 
 const Store = configureStore({
   reducer: {
@@ -28,6 +29,7 @@ const Store = configureStore({
     residents: residentsReducer,
     sos: sosReducer,
     events: eventsReducer,
+    approvals: approvalsReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

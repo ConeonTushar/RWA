@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import {
   StyleSheet,
   View,
@@ -8,8 +8,10 @@ import {
   TextInput,
   TouchableOpacity,
   Text,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import {
@@ -27,65 +29,133 @@ import {
   NOTIFICATIONS_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
+import {
+  fetchResidentApprovals,
+} from './Services/ApprovalsSlices';
+import {
+  selectApprovalsSummary,
+  selectApprovalsTabs,
+  selectResidentApprovals,
+  selectResidentApprovalsLoading,
+} from './Services/ApprovalsSelectors';
+import { ResidentApprovalListItem } from './Services/ApprovalsTypes';
 
-// Mock approvals dataset matching the design
-const MOCK_APPROVALS: ApprovalItemData[] = [
-  // Resident Requests
-  {
-    id: 'res-1',
+const mapResidentToApprovalItem = (
+  item: ResidentApprovalListItem,
+): ApprovalItemData => {
+  const flatPart = item.flatNumber ? `Flat ${item.flatNumber}` : '';
+  const rolePart = item.requestedRole || '';
+  const fallbackSubtitle =
+    flatPart && rolePart ? `${flatPart} · ${rolePart}` : flatPart || rolePart;
+
+  const badgeLabel =
+    item.waitingLabel ||
+    (typeof item.waitingDays === 'number'
+      ? `Waiting ${item.waitingDays} ${item.waitingDays === 1 ? 'day' : 'days'}`
+      : item.status || 'Pending');
+
+  const isUrgent =
+    (typeof item.waitingDays === 'number' && item.waitingDays >= 2) ||
+    (item.status || '').toLowerCase() === 'overdue' ||
+    badgeLabel.toLowerCase().includes('waiting');
+
+  return {
+    id: String(item.id),
     category: 'residents',
-    title: 'Rahul Sharma',
-    subtitle: 'Flat B-204 · Family member',
-    badgeLabel: 'Waiting 2 days',
-    badgeVariant: 'urgent',
-    detailText: 'Requested role: Family member',
+    title: item.fullName || 'Unknown Resident',
+    subtitle: item.subtitle || fallbackSubtitle,
+    badgeLabel,
+    badgeVariant: isUrgent ? 'urgent' : 'warning',
+    detailText: item.requestedRole
+      ? `Requested role: ${item.requestedRole}`
+      : undefined,
     showDetailBullet: true,
-    submittedText: 'Submitted 17 Nov · 10:30 AM',
-  },
-  {
-    id: 'res-2',
-    category: 'residents',
-    title: 'Rahul Sharma',
-    subtitle: 'Flat B-204 · Family member',
-    badgeLabel: 'Waiting 2 days',
-    badgeVariant: 'urgent',
-    detailText: 'Requested role: Family member',
-    showDetailBullet: true,
-    submittedText: 'Submitted 17 Nov · 10:30 AM',
-  },
-  {
-    id: 'res-3',
-    category: 'residents',
-    title: 'Pooja Verma',
-    subtitle: 'Flat A-102 · Tenant',
-    badgeLabel: 'Waiting 2 days',
-    badgeVariant: 'urgent',
-    detailText: 'Requested role: Tenant',
-    showDetailBullet: true,
-    submittedText: 'Submitted 19 Nov · 08:30 AM',
-  },
-];
+    submittedText: item.submittedLabel || item.submittedAt || undefined,
+    profileImage: item.profileImage || undefined,
+    phoneNumber: item.phoneNumber || undefined,
+    vehicleNumber: item.vehicleNumber || undefined,
+    flatNumber: item.flatNumber || undefined,
+    towerName: item.towerName || undefined,
+    requestedRole: item.requestedRole || undefined,
+    status: item.status || undefined,
+  };
+};
 
 const ApprovalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const dispatch = useAppDispatch();
+
+  const societyId = useAppSelector(selectSocietyId);
+  const summary = useAppSelector(selectApprovalsSummary);
+  const tabs = useAppSelector(selectApprovalsTabs);
+  const residentApprovals = useAppSelector(selectResidentApprovals);
+  const listLoading = useAppSelector(selectResidentApprovalsLoading);
 
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSearchVisible, setIsSearchVisible] = useState<boolean>(false);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
 
-  // Dynamic filter tab items with live counts
+  const loadApprovals = useCallback(async () => {
+    await dispatch(fetchResidentApprovals({ societyId, page: 1, limit: 20 }));
+  }, [dispatch, societyId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadApprovals();
+    }, [loadApprovals]),
+  );
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadApprovals();
+    setRefreshing(false);
+  }, [loadApprovals]);
+
+  const approvalItems = useMemo(
+    () => residentApprovals.map(mapResidentToApprovalItem),
+    [residentApprovals],
+  );
+
+  // Dynamic filter tab items with live counts from API
   const filterTabs: FilterTabItem[] = useMemo(() => {
-    const residentCount = MOCK_APPROVALS.length;
+    const residentCount = tabs?.residents ?? approvalItems.length;
+    const vendorsCount = tabs?.vendors ?? 0;
+    const permissionsCount = tabs?.permissions ?? 0;
+    const allCount =
+      tabs?.all ?? residentCount + vendorsCount + permissionsCount;
 
     return [
-      { id: 'all', label: 'All', count: residentCount },
+      { id: 'all', label: 'All', count: allCount },
       { id: 'residents', label: 'Residents', count: residentCount },
+      { id: 'vendors', label: 'Vendors', count: vendorsCount },
+      { id: 'permissions', label: 'Permissions', count: permissionsCount },
     ];
-  }, []);
+  }, [approvalItems.length, tabs]);
+
+  const pendingFormattedCount = useMemo(() => {
+    const pendingItem = summary.find(s => s.id === 'pending_approvals');
+    if (pendingItem?.formattedCount) return pendingItem.formattedCount;
+    if (typeof pendingItem?.count === 'number') {
+      return String(pendingItem.count).padStart(2, '0');
+    }
+    return String(approvalItems.length).padStart(2, '0');
+  }, [summary, approvalItems.length]);
+
+  const overdueFormattedCount = useMemo(() => {
+    const overdueItem = summary.find(s => s.id === 'overdue');
+    if (overdueItem?.formattedCount) return overdueItem.formattedCount;
+    if (typeof overdueItem?.count === 'number') {
+      return String(overdueItem.count).padStart(2, '0');
+    }
+    return '00';
+  }, [summary]);
 
   // Filter items according to active tab and search query
   const filteredItems = useMemo(() => {
-    let items = MOCK_APPROVALS;
+    let items = approvalItems;
 
     if (activeTab !== 'all') {
       items = items.filter((item) => item.category === activeTab);
@@ -97,12 +167,15 @@ const ApprovalScreen: React.FC = () => {
         (item) =>
           item.title.toLowerCase().includes(q) ||
           item.subtitle.toLowerCase().includes(q) ||
-          (item.detailText && item.detailText.toLowerCase().includes(q))
+          (item.detailText && item.detailText.toLowerCase().includes(q)) ||
+          (item.flatNumber && item.flatNumber.toLowerCase().includes(q)) ||
+          (item.phoneNumber && item.phoneNumber.toLowerCase().includes(q)) ||
+          (item.vehicleNumber && item.vehicleNumber.toLowerCase().includes(q)),
       );
     }
 
     return items;
-  }, [activeTab, searchQuery]);
+  }, [approvalItems, activeTab, searchQuery]);
 
   // Separate filtered items into sections
   const residentRequests = useMemo(
@@ -151,6 +224,14 @@ const ApprovalScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[COLORS.greenPrimary]}
+            tintColor={COLORS.greenPrimary}
+          />
+        }
       >
         {/* Top Header */}
         <ApprovalHeader
@@ -198,20 +279,27 @@ const ApprovalScreen: React.FC = () => {
 
         {/* Top Stats Row: Pending approvals & Overdue */}
         <ApprovalStatsSummary
-          pendingCount={String(MOCK_APPROVALS.length).padStart(2, '0')}
-          overdueCount="02"
+          pendingCount={pendingFormattedCount}
+          overdueCount={overdueFormattedCount}
           onPendingPress={() => setActiveTab('all')}
           onOverduePress={() => setActiveTab('residents')}
           containerStyle={styles.statsSummary}
         />
 
-        {/* Horizontal Filter Tabs (All, Residents) */}
+        {/* Horizontal Filter Tabs (All, Residents, Vendors, Permissions) */}
         <ApprovalFilterTabs
           tabs={filterTabs}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
           containerStyle={styles.filterTabs}
         />
+
+        {/* Loading state on initial fetch */}
+        {listLoading && approvalItems.length === 0 && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.greenPrimary} />
+          </View>
+        )}
 
         {/* Section 1: RESIDENT REQUESTS */}
         {residentRequests.length > 0 && (
@@ -234,7 +322,7 @@ const ApprovalScreen: React.FC = () => {
         )}
 
         {/* Empty state when search or tab filter has no results */}
-        {filteredItems.length === 0 && (
+        {!listLoading && filteredItems.length === 0 && (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIconCircle}>
               <VectorIcon
@@ -298,6 +386,11 @@ const styles = StyleSheet.create({
   },
   sectionContainer: {
     marginTop: hp(1.5),
+  },
+  loadingContainer: {
+    paddingVertical: hp(8),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   emptyContainer: {
     alignItems: 'center',
