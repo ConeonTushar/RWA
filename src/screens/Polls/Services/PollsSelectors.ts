@@ -38,3 +38,6 @@ export const selectPollAudienceLoading = (state: RootState) =>
 
 export const selectPollAudienceError = (state: RootState) =>
   state.polls.audienceError;
+
+export const selectUpdatingPollId = (state: RootState) =>
+  state.polls.updatingPollId;

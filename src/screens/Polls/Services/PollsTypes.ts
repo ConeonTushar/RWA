@@ -87,22 +87,37 @@ export interface CreatePollApiResponse {
 }
 
 export interface PollResultOptionApi {
-  option: string;
-  votes: number;
+  id?: number;
+  option?: string;
+  optionText?: string;
+  votes?: number;
+  votesCount?: number;
   percentage: number;
+}
+
+export interface PollVoterApi {
+  userId: number | string;
+  userName: string;
+  tower?: string | null;
+  flat?: string | null;
+  optionId?: number | string;
+  optionText?: string;
+  votedAt?: string;
 }
 
 export interface PollResultsData {
   pollId: number;
   question: string;
-  audience: string;
+  audience?: string;
   pollType: string;
   status: string;
-  resultsVisibility: string;
-  resultsAvailable: boolean;
-  closingDate: string;
+  visibility?: string;
+  resultsVisibility?: string;
+  resultsAvailable?: boolean;
+  closingDate?: string;
   totalVotes: number;
   options: PollResultOptionApi[];
+  voters?: PollVoterApi[];
 }
 
 export interface PollResultsApiResponse {
@@ -124,6 +139,16 @@ export interface PollAudienceOptionsApiResponse {
   data?: PollAudienceOption[];
 }
 
+export interface UpdatePollStatusPayload {
+  id: number | string;
+  status: 'approved' | 'rejected' | 'closed' | 'active';
+}
+
+export interface UpdatePollStatusResponseData {
+  id: number | string;
+  status: string;
+}
+
 export interface PollsState {
   polls: PollApiItem[];
   pollsLoading: boolean;
@@ -139,4 +164,5 @@ export interface PollsState {
   audienceOptions: PollAudienceOption[];
   audienceLoading: boolean;
   audienceError: string | null;
+  updatingPollId: string | null;
 }

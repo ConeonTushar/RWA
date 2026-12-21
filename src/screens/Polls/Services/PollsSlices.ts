@@ -1,5 +1,5 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import { getData, postData } from '../../../services/httpServices';
+import { getData, patchData, postData } from '../../../services/httpServices';
 import { POLLS_API_URLS } from './PollsConstants';
 import {
   CreatePollApiResponse,
@@ -14,6 +14,8 @@ import {
   PollsListApiResponse,
   PollsListData,
   PollsState,
+  UpdatePollStatusPayload,
+  UpdatePollStatusResponseData,
 } from './PollsTypes';
 
 const initialState: PollsState = {
@@ -31,6 +33,7 @@ const initialState: PollsState = {
   audienceOptions: [],
   audienceLoading: false,
   audienceError: null,
+  updatingPollId: null,
 };
 
 export const fetchPolls = createAsyncThunk(
@@ -166,6 +169,40 @@ export const fetchPollAudienceOptions = createAsyncThunk(
   },
 );
 
+export const updatePollStatus = createAsyncThunk<
+  UpdatePollStatusResponseData & { message?: string },
+  UpdatePollStatusPayload,
+  { rejectValue: string }
+>('polls/updatePollStatus', async ({ id, status }, { rejectWithValue }) => {
+  try {
+    const result: any = await patchData({
+      url: POLLS_API_URLS.UPDATE_STATUS(id),
+      body: { status },
+      allowCallWithoutToken: false,
+    });
+
+    if (typeof result === 'string') {
+      return rejectWithValue(result);
+    }
+    if (result?.status === false || result?.success === false) {
+      return rejectWithValue(
+        result?.message || 'Failed to update poll status',
+      );
+    }
+
+    const data = result?.data ?? {};
+    return {
+      id: data.id ?? id,
+      status: data.status ?? status,
+      message: result?.message,
+    };
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.message || 'Failed to update poll status',
+    );
+  }
+});
+
 const pollsSlice = createSlice({
   name: 'polls',
   initialState,
@@ -272,6 +309,20 @@ const pollsSlice = createSlice({
         state.audienceLoading = false;
         state.audienceError =
           (action.payload as string) || 'Failed to fetch audience options';
+      })
+      .addCase(updatePollStatus.pending, (state, action) => {
+        state.updatingPollId = String(action.meta.arg.id);
+      })
+      .addCase(updatePollStatus.fulfilled, (state, action) => {
+        state.updatingPollId = null;
+        state.polls = state.polls.map(item =>
+          String(item.id) === String(action.payload.id)
+            ? { ...item, status: action.payload.status }
+            : item,
+        );
+      })
+      .addCase(updatePollStatus.rejected, state => {
+        state.updatingPollId = null;
       });
   },
 });

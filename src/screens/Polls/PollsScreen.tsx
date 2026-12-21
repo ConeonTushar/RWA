@@ -20,6 +20,7 @@ import {
   PollSegmentedTabs,
   PollStatus,
 } from '../../components/polls';
+import { ApproveRequestModal } from '../../components/approvals';
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   CREATE_POLL_SCREEN,
@@ -35,8 +36,10 @@ import {
   selectPollsLoadingMore,
   selectPollsPagination,
   selectPollsRefreshing,
+  selectUpdatingPollId,
 } from './Services/PollsSelectors';
-import { fetchPolls } from './Services/PollsSlices';
+import { fetchPolls, updatePollStatus } from './Services/PollsSlices';
+import { showToast } from '../../services/helper';
 import {
   formatPollAudience,
   formatPollClosesLabel,
@@ -55,10 +58,15 @@ const PollsScreen: React.FC = () => {
   const loadingMore = useAppSelector(selectPollsLoadingMore);
   const error = useAppSelector(selectPollsError);
   const pagination = useAppSelector(selectPollsPagination);
+  const updatingPollId = useAppSelector(selectUpdatingPollId);
 
   const [activeTab, setActiveTab] = useState<PollStatus>('active');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pendingAction, setPendingAction] = useState<{
+    poll: PollItemData;
+    status: 'approved' | 'rejected';
+  } | null>(null);
 
   useEffect(() => {
     dispatch(fetchPolls({ page: 1, limit: 10 }));
@@ -66,8 +74,15 @@ const PollsScreen: React.FC = () => {
 
   const polls = useMemo<PollItemData[]>(() => {
     return apiPolls.map(item => {
+      const normalizedStatus = (item.status || '').toLowerCase();
       const mappedStatus: PollStatus =
-        item.status === 'closed' ? 'closed' : 'active';
+        normalizedStatus === 'closed' || normalizedStatus === 'rejected'
+          ? 'closed'
+          : normalizedStatus === 'pending' ||
+              normalizedStatus === 'pending_approval' ||
+              normalizedStatus === 'draft'
+            ? 'pending'
+            : 'active';
 
       const totalCount = item.totalParticipants ?? item.totalVotes ?? 0;
 
@@ -78,8 +93,12 @@ const PollsScreen: React.FC = () => {
         audience: formatPollAudience(item.audience),
         participantsCount: totalCount,
         totalVotes: item.totalVotes ?? totalCount,
-        closesLabel: formatPollClosesLabel(item.closingDate, mappedStatus),
+        closesLabel: formatPollClosesLabel(
+          item.closingDate,
+          mappedStatus === 'closed' ? 'closed' : 'active',
+        ),
         status: mappedStatus,
+        rawStatus: normalizedStatus,
         pollType:
           item.pollType === 'multiple_choice' ? 'multiple' : 'single',
         options: (item.options ?? []).map((opt, idx) => {
@@ -105,6 +124,16 @@ const PollsScreen: React.FC = () => {
       };
     });
   }, [apiPolls]);
+
+  const tabCounts = useMemo<Record<PollStatus, number>>(() => {
+    return polls.reduce(
+      (acc, item) => {
+        acc[item.status] = (acc[item.status] || 0) + 1;
+        return acc;
+      },
+      { active: 0, pending: 0, closed: 0 } as Record<PollStatus, number>,
+    );
+  }, [polls]);
 
   const filteredPolls = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -151,6 +180,42 @@ const PollsScreen: React.FC = () => {
     navigation.navigate(POLL_RESULTS_SCREEN, { pollId: poll.id, poll });
   };
 
+  const handleApprovePress = (poll: PollItemData) => {
+    setPendingAction({ poll, status: 'approved' });
+  };
+
+  const handleRejectPress = (poll: PollItemData) => {
+    setPendingAction({ poll, status: 'rejected' });
+  };
+
+  const handleConfirmPollAction = async () => {
+    if (!pendingAction) return;
+    const { poll, status } = pendingAction;
+    try {
+      const res = await dispatch(
+        updatePollStatus({ id: poll.id, status }),
+      ).unwrap();
+      setPendingAction(null);
+      showToast({
+        type: 'success',
+        title:
+          res.message ||
+          (status === 'approved'
+            ? 'Poll approved successfully'
+            : 'Poll rejected successfully'),
+      });
+    } catch (err: any) {
+      setPendingAction(null);
+      showToast({
+        type: 'error',
+        title:
+          typeof err === 'string'
+            ? err
+            : `Failed to ${status === 'approved' ? 'approve' : 'reject'} poll`,
+      });
+    }
+  };
+
   return (
     <View style={styles.screen}>
       <View style={styles.topContainer}>
@@ -182,6 +247,7 @@ const PollsScreen: React.FC = () => {
         <PollSegmentedTabs
           activeTab={activeTab}
           onSelectTab={setActiveTab}
+          counts={tabCounts}
           containerStyle={styles.tabsSpacing}
         />
       </View>
@@ -208,7 +274,13 @@ const PollsScreen: React.FC = () => {
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.4}
           renderItem={({ item }) => (
-            <PollCard poll={item} onViewResults={handleViewResults} />
+            <PollCard
+              poll={item}
+              onViewResults={handleViewResults}
+              onApprove={handleApprovePress}
+              onReject={handleRejectPress}
+              isUpdating={updatingPollId === item.id}
+            />
           )}
           ListFooterComponent={
             loadingMore ? (
@@ -254,6 +326,38 @@ const PollsScreen: React.FC = () => {
           onPress={handleCreatePoll}
         />
       </View>
+
+      <ApproveRequestModal
+        visible={Boolean(pendingAction)}
+        title={
+          pendingAction?.status === 'rejected'
+            ? 'Reject this poll?'
+            : 'Approve this poll?'
+        }
+        description={
+          pendingAction?.status === 'rejected'
+            ? `You are rejecting "${pendingAction?.poll.question || ''}" for ${pendingAction?.poll.audience || 'residents'}.`
+            : `You are approving "${pendingAction?.poll.question || ''}" for ${pendingAction?.poll.audience || 'residents'}.`
+        }
+        subNote={
+          pendingAction?.status === 'rejected'
+            ? 'This poll will be marked as rejected and will not be published.'
+            : 'Once approved, the poll becomes visible and open for resident voting.'
+        }
+        confirmButtonLabel={
+          updatingPollId === pendingAction?.poll.id
+            ? pendingAction?.status === 'rejected'
+              ? 'Rejecting...'
+              : 'Approving...'
+            : pendingAction?.status === 'rejected'
+              ? 'Confirm rejection'
+              : 'Confirm approval'
+        }
+        onConfirm={handleConfirmPollAction}
+        onCancel={() => {
+          if (!updatingPollId) setPendingAction(null);
+        }}
+      />
     </View>
   );
 };
