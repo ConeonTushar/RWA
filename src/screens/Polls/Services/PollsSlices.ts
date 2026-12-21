@@ -53,15 +53,25 @@ export const fetchPolls = createAsyncThunk(
         return rejectWithValue(result?.message || 'Failed to fetch polls');
       }
 
-      const payload = (result as PollsListApiResponse)?.data;
+      const rawData = (result as PollsListApiResponse)?.data;
+      const polls = Array.isArray(rawData)
+        ? rawData
+        : Array.isArray(rawData?.polls)
+          ? rawData.polls
+          : [];
+      const pagination =
+        !Array.isArray(rawData) && rawData?.pagination
+          ? rawData.pagination
+          : {
+              page,
+              limit,
+              totalRecords: polls.length,
+              totalPages: polls.length < limit ? page : page + 1,
+            };
+
       return {
-        polls: Array.isArray(payload?.polls) ? payload.polls : [],
-        pagination: payload?.pagination ?? {
-          page,
-          limit,
-          totalRecords: 0,
-          totalPages: 1,
-        },
+        polls,
+        pagination,
       } as PollsListData;
     } catch (error: any) {
       return rejectWithValue(error?.message || 'Failed to fetch polls');

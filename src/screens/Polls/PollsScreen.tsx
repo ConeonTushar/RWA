@@ -69,27 +69,39 @@ const PollsScreen: React.FC = () => {
       const mappedStatus: PollStatus =
         item.status === 'closed' ? 'closed' : 'active';
 
+      const totalCount = item.totalParticipants ?? item.totalVotes ?? 0;
+
       return {
         id: String(item.id),
         question: item.question,
-        description: item.description,
+        description: item.description ?? undefined,
         audience: formatPollAudience(item.audience),
-        participantsCount: item.totalVotes ?? 0,
-        totalVotes: item.totalVotes ?? 0,
+        participantsCount: totalCount,
+        totalVotes: item.totalVotes ?? totalCount,
         closesLabel: formatPollClosesLabel(item.closingDate, mappedStatus),
         status: mappedStatus,
         pollType:
           item.pollType === 'multiple_choice' ? 'multiple' : 'single',
-        options: (item.options ?? []).map((opt, idx) => ({
-          id: `${item.id}-opt-${idx}`,
-          label:
-            typeof opt === 'string'
+        options: (item.options ?? []).map((opt, idx) => {
+          const isStr = typeof opt === 'string';
+          return {
+            id:
+              !isStr && opt?.id != null
+                ? String(opt.id)
+                : `${item.id}-opt-${idx}`,
+            label: isStr
               ? opt
-              : String((opt as any)?.option ?? (opt as any)?.label ?? ''),
-          votes: 0,
-          percentage: 0,
-          barColor: POLL_BAR_PALETTE[idx % POLL_BAR_PALETTE.length],
-        })),
+              : String(
+                  opt?.optionText ??
+                    (opt as any)?.option ??
+                    (opt as any)?.label ??
+                    '',
+                ),
+            votes: !isStr ? opt?.votesCount ?? 0 : 0,
+            percentage: !isStr ? opt?.percentage ?? 0 : 0,
+            barColor: POLL_BAR_PALETTE[idx % POLL_BAR_PALETTE.length],
+          };
+        }),
       };
     });
   }, [apiPolls]);

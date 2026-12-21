@@ -1,13 +1,27 @@
+export interface PollOptionApiItem {
+  id: number;
+  optionText: string;
+  votesCount?: number;
+  percentage?: number;
+}
+
 export interface PollApiItem {
   id: number;
+  societyId?: number;
+  createdBy?: number;
   question: string;
-  description?: string;
-  options: string[];
-  audience: string;
+  description?: string | null;
+  options: Array<string | PollOptionApiItem>;
+  audience?: string;
+  visibility?: string;
   pollType: string;
   status: string;
-  totalVotes: number;
+  totalVotes?: number;
+  totalParticipants?: number;
+  hasVoted?: boolean;
+  myOptionIds?: number[];
   closingDate: string;
+  createdAt?: string;
 }
 
 export interface PollsPagination {
@@ -26,7 +40,7 @@ export interface PollsListApiResponse {
   status: boolean;
   statusCode: number;
   message: string;
-  data?: PollsListData;
+  data?: PollsListData | PollApiItem[];
 }
 
 export interface FetchPollsParams {
