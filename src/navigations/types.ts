@@ -248,6 +248,7 @@ export type SCREENPARAMS = {
   [INCIDENT_DETAIL_SCREEN]:
     | {
         incident?: IncidentItemData;
+        incidentId?: number | string;
         onCloseIncident?: (id: string, outcome: string, note: string) => void;
       }
     | undefined;

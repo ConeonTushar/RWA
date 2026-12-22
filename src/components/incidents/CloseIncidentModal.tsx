@@ -1,5 +1,14 @@
-import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import InputBox from '../elements/InputBox';
@@ -7,12 +16,14 @@ import SubmitButton from '../elements/SubmitButton';
 
 export interface CloseIncidentModalProps {
   visible: boolean;
+  loading?: boolean;
   onCloseIncident: (outcome: string, note: string) => void;
   onDismiss: () => void;
 }
 
 const CloseIncidentModal: React.FC<CloseIncidentModalProps> = ({
   visible,
+  loading = false,
   onCloseIncident,
   onDismiss,
 }) => {
@@ -20,15 +31,32 @@ const CloseIncidentModal: React.FC<CloseIncidentModalProps> = ({
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (!visible) {
+      setOutcome('');
+      setNote('');
+      setError('');
+    }
+  }, [visible]);
+
   const handleConfirm = () => {
+    if (loading) {
+      return;
+    }
     if (!outcome.trim()) {
       setError('Please enter an incident outcome.');
       return;
     }
     setError('');
     onCloseIncident(outcome.trim(), note.trim());
-    setOutcome('');
-    setNote('');
+  };
+
+  const handleDismiss = () => {
+    if (loading) {
+      return;
+    }
+    setError('');
+    onDismiss();
   };
 
   return (
@@ -36,43 +64,53 @@ const CloseIncidentModal: React.FC<CloseIncidentModalProps> = ({
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onDismiss}
+      onRequestClose={handleDismiss}
     >
-      <View style={styles.backdrop}>
-        <Pressable style={styles.backdropTouch} onPress={onDismiss} />
+      <KeyboardAvoidingView
+        style={styles.backdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <Pressable style={styles.backdropTouch} onPress={handleDismiss} />
         <View style={styles.sheet}>
-          <Text style={styles.titleText}>Close incident</Text>
+          <ScrollView
+            bounces={false}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <Text style={styles.titleText}>Close incident</Text>
 
-          <InputBox
-            label="Outcome"
-            value={outcome}
-            onChangeText={val => {
-              setOutcome(val);
-              setError('');
-            }}
-            placeholder="Enter incident outcome"
-            containerStyle={styles.fieldSpacing}
-          />
+            <InputBox
+              label="Outcome"
+              value={outcome}
+              onChangeText={val => {
+                setOutcome(val);
+                setError('');
+              }}
+              placeholder="Enter incident outcome"
+              containerStyle={styles.fieldSpacing}
+            />
 
-          <InputBox
-            label="Note"
-            multiline
-            numberOfLines={3}
-            value={note}
-            onChangeText={setNote}
-            placeholder="Add details of the action taken..."
-            containerStyle={styles.fieldSpacing}
-          />
+            <InputBox
+              label="Note"
+              multiline
+              numberOfLines={3}
+              value={note}
+              onChangeText={setNote}
+              placeholder="Add details of the action taken..."
+              containerStyle={styles.fieldSpacing}
+            />
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          <SubmitButton
-            title="Close incident"
-            onPress={handleConfirm}
-            containerStyle={styles.submitContainer}
-          />
+            <SubmitButton
+              title="Close incident"
+              loading={loading}
+              onPress={handleConfirm}
+              containerStyle={styles.submitContainer}
+            />
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

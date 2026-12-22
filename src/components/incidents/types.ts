@@ -12,6 +12,10 @@ export interface IncidentItemData {
   description: string;
   guardNotes: string;
   status: IncidentStatus;
+  incidentImages?: string[];
+  dutyStatus?: string;
+  reportedAt?: string;
+  closedAt?: string | null;
   outcome?: string;
   closeNote?: string;
 }
