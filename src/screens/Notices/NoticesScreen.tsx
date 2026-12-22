@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -26,6 +27,7 @@ import {
   NoticeStatus,
 } from '../../components/notices';
 import VectorIcon from '../../components/elements/VectorIcon';
+import SubmitButton from '../../components/elements/SubmitButton';
 import { CREATE_NOTICE_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
@@ -250,12 +252,7 @@ const NoticesScreen: React.FC = () => {
   return (
     <View style={styles.screen}>
       <View style={styles.topContainer}>
-        <NoticeHeader
-          title="Notices"
-          onBackPress={() => navigation.goBack()}
-          showAddButton
-          onAddPress={handleOpenCreateNotice}
-        />
+        <NoticeHeader title="Notices" onBackPress={() => navigation.goBack()} />
 
         <NoticeSearchBar
           value={searchQuery}
@@ -347,6 +344,14 @@ const NoticesScreen: React.FC = () => {
           }
         />
       )}
+
+      <View style={styles.bottomFooter}>
+        <SubmitButton
+          title="Create Notice"
+          onPress={handleOpenCreateNotice}
+          containerStyle={styles.createBtnContainer}
+        />
+      </View>
 
       <NoticeDetailModal
         visible={isDetailModalVisible}
@@ -455,5 +460,16 @@ const styles = StyleSheet.create({
     marginTop: hp(0.5),
     textAlign: 'center',
     paddingHorizontal: wp(6),
+  },
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+  },
+  createBtnContainer: {
+    paddingTop: 0,
   },
 });

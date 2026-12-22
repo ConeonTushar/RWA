@@ -54,7 +54,7 @@ import {
   NOTICES_SCREEN,
   CREATE_NOTICE_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
-  EMERGENCY_BROADCAST_LIST_SCREEN,
+  CREATE_EMERGENCY_BROADCAST_SCREEN,
   POLLS_SCREEN,
   CREATE_POLL_SCREEN,
   POLL_RESULTS_SCREEN,
@@ -131,7 +131,7 @@ import {
 } from '../screens/Money';
 import { NoticesScreen, CreateNoticeScreen } from '../screens/Notices';
 import {
-  EmergencyBroadcastListScreen,
+  CreateEmergencyBroadcastScreen,
   EmergencyBroadcastScreen,
 } from '../screens/EmergencyBroadcast';
 import {
@@ -474,8 +474,8 @@ const Routes = () => {
           options={{ headerShown: false }}
         />
         <Stack.Screen
-          name={EMERGENCY_BROADCAST_LIST_SCREEN}
-          component={EmergencyBroadcastListScreen}
+          name={CREATE_EMERGENCY_BROADCAST_SCREEN}
+          component={CreateEmergencyBroadcastScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

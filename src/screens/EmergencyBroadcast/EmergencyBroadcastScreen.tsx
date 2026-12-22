@@ -1,246 +1,208 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
+  FlatList,
   Platform,
-  ScrollView,
+  RefreshControl,
+  StatusBar,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
-import CustomDropdown, {
-  DropdownItem,
-} from '../../components/elements/CustomDropdown';
-import InputBox from '../../components/elements/InputBox';
+import { NoticeHeader, NoticeSearchBar } from '../../components/notices';
 import SubmitButton from '../../components/elements/SubmitButton';
 import VectorIcon from '../../components/elements/VectorIcon';
-import { NoticeHeader } from '../../components/notices';
-import {
-  BroadcastOptionItem,
-  BroadcastTypeSelector,
-  ConfirmBroadcastModal,
-} from '../../components/emergencyBroadcast';
 import { SCREENPARAMS } from '../../navigations/types';
-import { EMERGENCY_BROADCAST_LIST_SCREEN } from '../../navigations/url';
+import { CREATE_EMERGENCY_BROADCAST_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import {
-  selectBroadcastOptionsLoading,
-  selectBroadcastRecipients,
-  selectBroadcastSendLoading,
-  selectBroadcastTypes,
+  selectBroadcastList,
+  selectBroadcastListLoading,
 } from './Services/EmergencyBroadcastSelectors';
-import {
-  fetchBroadcastOptions,
-  sendEmergencyBroadcast,
-} from './Services/EmergencyBroadcastSlices';
-import { showToast } from '../../services/helper';
+import { fetchBroadcastList } from './Services/EmergencyBroadcastSlices';
+import { EmergencyBroadcastItem } from './Services/EmergencyBroadcastTypes';
+
+const formatBroadcastLabel = (value?: string): string => {
+  if (!value) return '-';
+  return value.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
+};
+
+const formatBroadcastDate = (isoDate?: string): string => {
+  if (!isoDate) return '';
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
 
 const EmergencyBroadcastScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const dispatch = useAppDispatch();
 
-  const broadcastTypes = useAppSelector(selectBroadcastTypes);
-  const recipients = useAppSelector(selectBroadcastRecipients);
-  const optionsLoading = useAppSelector(selectBroadcastOptionsLoading);
-  const sendLoading = useAppSelector(selectBroadcastSendLoading);
+  const broadcasts = useAppSelector(selectBroadcastList);
+  const loading = useAppSelector(selectBroadcastListLoading);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const [selectedType, setSelectedType] = useState<BroadcastOptionItem | null>(
-    null,
-  );
-  const [message, setMessage] = useState('');
-  const [selectedRecipient, setSelectedRecipient] = useState<string | null>(
-    null,
-  );
-  const [isConfirmVisible, setIsConfirmVisible] = useState(false);
+  const filteredBroadcasts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return broadcasts;
+    return broadcasts.filter(item => {
+      const typeLabel = formatBroadcastLabel(item.broadcastType).toLowerCase();
+      const recipientLabel = formatBroadcastLabel(
+        item.recipients,
+      ).toLowerCase();
+      return (
+        typeLabel.includes(q) ||
+        item.broadcastType.toLowerCase().includes(q) ||
+        item.message.toLowerCase().includes(q) ||
+        recipientLabel.includes(q) ||
+        item.deliveryStatus.toLowerCase().includes(q)
+      );
+    });
+  }, [broadcasts, searchQuery]);
 
-  useEffect(() => {
-    dispatch(fetchBroadcastOptions());
+  const loadBroadcasts = useCallback(async () => {
+    await dispatch(fetchBroadcastList());
   }, [dispatch]);
 
-  useEffect(() => {
-    if (!selectedRecipient) {
-      if (recipients.length > 0) {
-        setSelectedRecipient(recipients[0].key);
-      } else {
-        setSelectedRecipient('all_residents');
-      }
-    }
-  }, [recipients, selectedRecipient]);
-
-  const recipientDropdownData = useMemo<DropdownItem[]>(
-    () =>
-      recipients.length > 0
-        ? recipients.map(item => ({ id: item.key, name: item.label }))
-        : [{ id: 'all_residents', name: 'All residents' }],
-    [recipients],
+  useFocusEffect(
+    useCallback(() => {
+      loadBroadcasts();
+    }, [loadBroadcasts]),
   );
 
-  const handleOpenConfirm = () => {
-    if (!selectedType) {
-      showToast({
-        type: 'error',
-        title: 'Please choose a broadcast type.',
-      });
-      return;
-    }
-    if (!message.trim()) {
-      showToast({
-        type: 'error',
-        title: 'Please enter the emergency message.',
-      });
-      return;
-    }
-    if (!selectedRecipient) {
-      showToast({
-        type: 'error',
-        title: 'Please choose a recipient.',
-      });
-      return;
-    }
-    setIsConfirmVisible(true);
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadBroadcasts();
+    setRefreshing(false);
+  }, [loadBroadcasts]);
+
+  const handleCreateBroadcast = () => {
+    navigation.navigate(CREATE_EMERGENCY_BROADCAST_SCREEN);
   };
 
-  const handleConfirmSend = async () => {
-    if (!selectedType || !selectedRecipient) {
-      return;
-    }
+  const renderBroadcastItem = ({ item }: { item: EmergencyBroadcastItem }) => {
+    const isPending = item.deliveryStatus?.toLowerCase() === 'pending';
 
-    try {
-      const response = await dispatch(
-        sendEmergencyBroadcast({
-          broadcastType: selectedType.key,
-          message: message.trim(),
-          recipients: selectedRecipient,
-        }),
-      ).unwrap();
+    return (
+      <View style={styles.card}>
+        <View style={styles.cardTop}>
+          <Text style={styles.typeText}>
+            {formatBroadcastLabel(item.broadcastType)}
+          </Text>
+          <View
+            style={[
+              styles.statusBadge,
+              isPending ? styles.statusBadgePending : styles.statusBadgeSent,
+            ]}
+          >
+            <Text
+              style={[
+                styles.statusBadgeText,
+                isPending
+                  ? styles.statusBadgeTextPending
+                  : styles.statusBadgeTextSent,
+              ]}
+            >
+              {formatBroadcastLabel(item.deliveryStatus)}
+            </Text>
+          </View>
+        </View>
 
-      setIsConfirmVisible(false);
-      Alert.alert(
-        'Emergency Broadcast Sent',
-        response?.message
-          ? `${response.message}. Users will receive the notification.`
-          : 'Emergency broadcast sent. Users will receive the notification.',
-        [{ text: 'OK', onPress: () => navigation.goBack() }],
-      );
-    } catch (error: any) {
-      setIsConfirmVisible(false);
-      showToast({
-        type: 'error',
-        title:
-          typeof error === 'string'
-            ? error
-            : error?.message || 'Unable to send emergency broadcast.',
-      });
-    }
+        <Text style={styles.messageText}>{item.message}</Text>
+
+        <View style={styles.metaRow}>
+          <Text style={styles.metaText}>
+            To: {formatBroadcastLabel(item.recipients)}
+          </Text>
+          {item.createdAt ? (
+            <Text style={styles.metaText}>
+              {formatBroadcastDate(item.createdAt)}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    );
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? hp(1) : 0}
-    >
+    <View style={styles.screen}>
+      <StatusBar
+        barStyle="dark-content"
+        {...(Platform.OS === 'android'
+          ? { backgroundColor: COLORS.white }
+          : {})}
+      />
+
       <View style={styles.headerWrapper}>
         <NoticeHeader
           title="Emergency Broadcast"
           onBackPress={() => navigation.goBack()}
-          rightComponent={
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() =>
-                navigation.navigate(EMERGENCY_BROADCAST_LIST_SCREEN)
-              }
-              style={styles.historyBtn}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
+        />
+
+        <NoticeSearchBar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search broadcasts by type or message"
+          containerStyle={styles.searchSpacing}
+        />
+      </View>
+
+      {loading && broadcasts.length === 0 ? (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color={COLORS.greenPrimary} />
+        </View>
+      ) : (
+        <FlatList
+          data={filteredBroadcasts}
+          keyExtractor={item => String(item.broadcastId)}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.greenPrimary]}
+              tintColor={COLORS.greenPrimary}
+            />
+          }
+          renderItem={renderBroadcastItem}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
               <VectorIcon
                 type="MaterialCommunityIcons"
-                name="history"
-                size={wp(4.4)}
-                color={COLORS.darkText}
+                name="bullhorn-outline"
+                size={wp(10)}
+                color={COLORS.mutedText}
               />
-              <Text style={styles.historyBtnText}>History</Text>
-            </TouchableOpacity>
+              <Text style={styles.emptyTitle}>No Broadcasts Yet</Text>
+              <Text style={styles.emptySubtitle}>
+                Tap Create Broadcast below to send an emergency alert.
+              </Text>
+            </View>
           }
         />
-      </View>
+      )}
 
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View style={styles.bannerBlock}>
-          <View style={styles.bannerTitleRow}>
-            <View style={styles.bannerDot} />
-            <Text style={styles.bannerTitle}>Emergency alert</Text>
-          </View>
-          <Text style={styles.bannerSubtitle}>
-            Send urgent alert to all residents of the society.
-          </Text>
-        </View>
-
-        {optionsLoading ? (
-          <View style={styles.loaderContainer}>
-            <ActivityIndicator size="small" color={COLORS.darkBtn} />
-          </View>
-        ) : (
-          <>
-            <BroadcastTypeSelector
-              types={broadcastTypes}
-              selectedType={selectedType}
-              onSelectType={setSelectedType}
-              containerStyle={styles.sectionSpacing}
-            />
-
-            <InputBox
-              label="Message"
-              required
-              multiline
-              numberOfLines={4}
-              value={message}
-              onChangeText={setMessage}
-              placeholder="Write your notice message here..."
-              containerStyle={styles.sectionSpacing}
-            />
-
-            <CustomDropdown
-              label="Recipient"
-              data={recipientDropdownData}
-              value={selectedRecipient}
-              onChange={val => setSelectedRecipient(val)}
-              placeholder="Select recipient"
-            />
-            <Text style={styles.helperText}>
-              This broadcast will alert everyone in the society.
-            </Text>
-          </>
-        )}
-      </ScrollView>
-
-      <View style={styles.footer}>
+      <View style={styles.bottomFooter}>
         <SubmitButton
-          title="Send to all residents"
-          onPress={handleOpenConfirm}
-          disabled={optionsLoading || sendLoading}
-          containerStyle={styles.sendBtnContainer}
+          title="Create Broadcast"
+          onPress={handleCreateBroadcast}
+          containerStyle={styles.createBtnContainer}
         />
       </View>
-
-      <ConfirmBroadcastModal
-        visible={isConfirmVisible}
-        loading={sendLoading}
-        onSendAlert={handleConfirmSend}
-        onCancel={() => setIsConfirmVisible(false)}
-      />
-    </KeyboardAvoidingView>
+    </View>
   );
 };
 
@@ -256,78 +218,107 @@ const styles = StyleSheet.create({
     paddingTop: hp(0.8),
     backgroundColor: COLORS.white,
   },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: wp(5),
-    paddingTop: hp(1.2),
-    paddingBottom: hp(2),
-  },
-  bannerBlock: {
-    marginBottom: hp(2.4),
-  },
-  bannerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  bannerDot: {
-    width: wp(6.5),
-    height: wp(6.5),
-    borderRadius: wp(3.25),
-    backgroundColor: COLORS.avatarBg,
-    marginRight: wp(2.8),
-  },
-  bannerTitle: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.l2,
-    color: COLORS.darkText,
-  },
-  bannerSubtitle: {
-    fontFamily: FONTS.REGULAR_OUTFIT,
-    fontSize: FONTSIZE.xsmall,
-    color: COLORS.textSecondary,
-    marginTop: hp(0.8),
+  searchSpacing: {
+    marginTop: hp(1),
+    marginBottom: hp(0.4),
   },
   loaderContainer: {
-    paddingVertical: hp(5),
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sectionSpacing: {
-    marginBottom: hp(2),
+  listContent: {
+    flexGrow: 1,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.2),
+    paddingBottom: hp(4),
   },
-  helperText: {
+  card: {
+    backgroundColor: COLORS.lightGrey,
+    borderRadius: wp(3.2),
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+    paddingHorizontal: wp(4),
+    paddingVertical: hp(1.5),
+    marginBottom: hp(1.4),
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: hp(0.7),
+  },
+  typeText: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  statusBadge: {
+    paddingHorizontal: wp(2.8),
+    paddingVertical: hp(0.35),
+    borderRadius: wp(3.5),
+  },
+  statusBadgePending: {
+    backgroundColor: COLORS.approvalAmberBg,
+  },
+  statusBadgeSent: {
+    backgroundColor: COLORS.badgeGreenBg,
+  },
+  statusBadgeText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xxsmall,
+  },
+  statusBadgeTextPending: {
+    color: COLORS.approvalAmberText,
+  },
+  statusBadgeTextSent: {
+    color: COLORS.badgeGreenText,
+  },
+  messageText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.charcoalText,
+    marginBottom: hp(1),
+    lineHeight: hp(2.2),
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  metaText: {
     fontFamily: FONTS.REGULAR_OUTFIT,
     fontSize: FONTSIZE.xxsmall,
     color: COLORS.textSecondary,
-    marginTop: -hp(0.8),
-    marginBottom: hp(2),
   },
-  footer: {
-    paddingHorizontal: wp(5),
-    paddingTop: hp(1),
-    paddingBottom: hp(2.5),
-    backgroundColor: COLORS.white,
-  },
-  sendBtnContainer: {
-    paddingTop: 0,
-  },
-  historyBtn: {
-    flexDirection: 'row',
+  emptyState: {
     alignItems: 'center',
-    backgroundColor: COLORS.lightGrey,
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    borderRadius: wp(4),
-    paddingHorizontal: wp(3),
-    paddingVertical: hp(0.6),
-    gap: wp(1.2),
+    justifyContent: 'center',
+    paddingVertical: hp(12),
   },
-  historyBtnText: {
+  emptyTitle: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.xsmall,
+    fontSize: FONTSIZE.small,
     color: COLORS.darkText,
+    marginTop: hp(1.4),
+  },
+  emptySubtitle: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.textSecondary,
+    marginTop: hp(0.5),
+    textAlign: 'center',
+    paddingHorizontal: wp(6),
+  },
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+  },
+  createBtnContainer: {
+    paddingTop: 0,
   },
 });

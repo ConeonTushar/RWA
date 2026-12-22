@@ -385,34 +385,34 @@ const CreateNoticeScreen: React.FC = () => {
           onRemoveFile={handleRemoveAttachment}
           containerStyle={styles.sectionSpacing}
         />
-
-        <View style={styles.actionsContainer}>
-          {isEditMode ? (
-            <SubmitButton
-              title="Save Changes"
-              loading={submitLoading}
-              disabled={submitLoading}
-              onPress={handleUpdateNotice}
-              containerStyle={styles.noTopPadding}
-            />
-          ) : (
-            publishOptions.map(option => {
-              const isSchedule = option.value === 'schedule';
-              return (
-                <SubmitButton
-                  key={option.id}
-                  title={option.name}
-                  variant={isSchedule ? 'outline' : undefined}
-                  loading={!isSchedule && submitLoading && !isScheduleModalVisible}
-                  disabled={submitLoading}
-                  onPress={isSchedule ? handleOpenSchedule : handlePublishNow}
-                  containerStyle={styles.noTopPadding}
-                />
-              );
-            })
-          )}
-        </View>
       </ScrollView>
+
+      <View style={styles.actionsContainer}>
+        {isEditMode ? (
+          <SubmitButton
+            title="Save Changes"
+            loading={submitLoading}
+            disabled={submitLoading}
+            onPress={handleUpdateNotice}
+            containerStyle={styles.noTopPadding}
+          />
+        ) : (
+          publishOptions.map(option => {
+            const isSchedule = option.value === 'schedule';
+            return (
+              <SubmitButton
+                key={option.id}
+                title={option.name}
+                variant={isSchedule ? 'outline' : undefined}
+                loading={!isSchedule && submitLoading && !isScheduleModalVisible}
+                disabled={submitLoading}
+                onPress={isSchedule ? handleOpenSchedule : handlePublishNow}
+                containerStyle={styles.noTopPadding}
+              />
+            );
+          })
+        )}
+      </View>
 
       <ScheduleNoticeModal
         visible={isScheduleModalVisible}
@@ -462,8 +462,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   actionsContainer: {
-    marginTop: hp(1.5),
-    gap: hp(1.4),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+    gap: hp(1.2),
   },
   noTopPadding: {
     paddingTop: 0,
