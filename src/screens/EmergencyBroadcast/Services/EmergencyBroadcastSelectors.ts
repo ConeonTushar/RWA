@@ -17,3 +17,12 @@ export const selectBroadcastTypes = (state: RootState) =>
 
 export const selectBroadcastRecipients = (state: RootState) =>
   state.emergencyBroadcast.recipients;
+
+export const selectBroadcastList = (state: RootState) =>
+  state.emergencyBroadcast.broadcasts;
+
+export const selectBroadcastListLoading = (state: RootState) =>
+  state.emergencyBroadcast.listLoading;
+
+export const selectBroadcastListError = (state: RootState) =>
+  state.emergencyBroadcast.listError;

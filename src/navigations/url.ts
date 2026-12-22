@@ -63,6 +63,7 @@ export const CREATE_NOTICE_SCREEN = 'CreateNoticeScreen';
 
 // Emergency Broadcast & Polls screens
 export const EMERGENCY_BROADCAST_SCREEN = 'EmergencyBroadcastScreen';
+export const EMERGENCY_BROADCAST_LIST_SCREEN = 'EmergencyBroadcastListScreen';
 export const POLLS_SCREEN = 'PollsScreen';
 export const CREATE_POLL_SCREEN = 'CreatePollScreen';
 export const POLL_RESULTS_SCREEN = 'PollResultsScreen';

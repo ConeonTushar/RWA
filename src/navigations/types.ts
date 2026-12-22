@@ -45,6 +45,7 @@ import {
   NOTICES_SCREEN,
   CREATE_NOTICE_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
+  EMERGENCY_BROADCAST_LIST_SCREEN,
   POLLS_SCREEN,
   CREATE_POLL_SCREEN,
   POLL_RESULTS_SCREEN,
@@ -212,6 +213,7 @@ export type SCREENPARAMS = {
       }
     | undefined;
   [EMERGENCY_BROADCAST_SCREEN]: undefined;
+  [EMERGENCY_BROADCAST_LIST_SCREEN]: undefined;
   [POLLS_SCREEN]: undefined;
   [CREATE_POLL_SCREEN]:
     | { onCreatePoll?: (poll: PollItemData) => void }

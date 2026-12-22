@@ -36,11 +36,35 @@ export interface SendBroadcastApiResponse {
   data?: SendBroadcastResponseData;
 }
 
+export interface EmergencyBroadcastItem {
+  broadcastId: number;
+  societyId?: number;
+  broadcastType: string;
+  message: string;
+  recipients: string;
+  deliveryStatus: string;
+  createdBy?: number;
+  createdAt?: string;
+}
+
+export interface BroadcastListApiResponse {
+  status: boolean;
+  statusCode: number;
+  message: string;
+  data?: {
+    total: number;
+    broadcasts: EmergencyBroadcastItem[];
+  };
+}
+
 export interface EmergencyBroadcastState {
   optionsLoading: boolean;
   optionsError: string | null;
   sendLoading: boolean;
   sendError: string | null;
+  listLoading: boolean;
+  listError: string | null;
   broadcastTypes: BroadcastOptionItem[];
   recipients: BroadcastOptionItem[];
+  broadcasts: EmergencyBroadcastItem[];
 }

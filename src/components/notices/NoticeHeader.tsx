@@ -16,6 +16,7 @@ export interface NoticeHeaderProps {
   onBackPress?: () => void;
   showAddButton?: boolean;
   onAddPress?: () => void;
+  rightComponent?: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -24,6 +25,7 @@ const NoticeHeader: React.FC<NoticeHeaderProps> = ({
   onBackPress,
   showAddButton = false,
   onAddPress,
+  rightComponent,
   containerStyle,
 }) => {
   return (
@@ -47,7 +49,9 @@ const NoticeHeader: React.FC<NoticeHeaderProps> = ({
         <Text style={styles.titleText}>{title}</Text>
       </View>
 
-      {showAddButton ? (
+      {rightComponent ? (
+        rightComponent
+      ) : showAddButton ? (
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Create notice"

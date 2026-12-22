@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -18,6 +19,7 @@ import CustomDropdown, {
 } from '../../components/elements/CustomDropdown';
 import InputBox from '../../components/elements/InputBox';
 import SubmitButton from '../../components/elements/SubmitButton';
+import VectorIcon from '../../components/elements/VectorIcon';
 import { NoticeHeader } from '../../components/notices';
 import {
   BroadcastOptionItem,
@@ -25,6 +27,7 @@ import {
   ConfirmBroadcastModal,
 } from '../../components/emergencyBroadcast';
 import { SCREENPARAMS } from '../../navigations/types';
+import { EMERGENCY_BROADCAST_LIST_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import {
   selectBroadcastOptionsLoading,
@@ -36,6 +39,7 @@ import {
   fetchBroadcastOptions,
   sendEmergencyBroadcast,
 } from './Services/EmergencyBroadcastSlices';
+import { showToast } from '../../services/helper';
 
 const EmergencyBroadcastScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
@@ -46,8 +50,9 @@ const EmergencyBroadcastScreen: React.FC = () => {
   const optionsLoading = useAppSelector(selectBroadcastOptionsLoading);
   const sendLoading = useAppSelector(selectBroadcastSendLoading);
 
-  const [selectedType, setSelectedType] =
-    useState<BroadcastOptionItem | null>(null);
+  const [selectedType, setSelectedType] = useState<BroadcastOptionItem | null>(
+    null,
+  );
   const [message, setMessage] = useState('');
   const [selectedRecipient, setSelectedRecipient] = useState<string | null>(
     null,
@@ -59,27 +64,43 @@ const EmergencyBroadcastScreen: React.FC = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (!selectedRecipient && recipients.length > 0) {
-      setSelectedRecipient(recipients[0].key);
+    if (!selectedRecipient) {
+      if (recipients.length > 0) {
+        setSelectedRecipient(recipients[0].key);
+      } else {
+        setSelectedRecipient('all_residents');
+      }
     }
   }, [recipients, selectedRecipient]);
 
   const recipientDropdownData = useMemo<DropdownItem[]>(
-    () => recipients.map(item => ({ id: item.key, name: item.label })),
+    () =>
+      recipients.length > 0
+        ? recipients.map(item => ({ id: item.key, name: item.label }))
+        : [{ id: 'all_residents', name: 'All residents' }],
     [recipients],
   );
 
   const handleOpenConfirm = () => {
     if (!selectedType) {
-      Alert.alert('Select type', 'Please choose a broadcast type.');
+      showToast({
+        type: 'error',
+        title: 'Please choose a broadcast type.',
+      });
       return;
     }
     if (!message.trim()) {
-      Alert.alert('Missing message', 'Please enter the emergency message.');
+      showToast({
+        type: 'error',
+        title: 'Please enter the emergency message.',
+      });
       return;
     }
     if (!selectedRecipient) {
-      Alert.alert('Select recipient', 'Please choose a recipient.');
+      showToast({
+        type: 'error',
+        title: 'Please choose a recipient.',
+      });
       return;
     }
     setIsConfirmVisible(true);
@@ -101,17 +122,21 @@ const EmergencyBroadcastScreen: React.FC = () => {
 
       setIsConfirmVisible(false);
       Alert.alert(
-        'Emergency alert sent',
-        response?.message || 'Emergency broadcast sent successfully.',
+        'Emergency Broadcast Sent',
+        response?.message
+          ? `${response.message}. Users will receive the notification.`
+          : 'Emergency broadcast sent. Users will receive the notification.',
         [{ text: 'OK', onPress: () => navigation.goBack() }],
       );
     } catch (error: any) {
-      Alert.alert(
-        'Failed to send',
-        typeof error === 'string'
-          ? error
-          : error?.message || 'Unable to send emergency broadcast.',
-      );
+      setIsConfirmVisible(false);
+      showToast({
+        type: 'error',
+        title:
+          typeof error === 'string'
+            ? error
+            : error?.message || 'Unable to send emergency broadcast.',
+      });
     }
   };
 
@@ -125,6 +150,24 @@ const EmergencyBroadcastScreen: React.FC = () => {
         <NoticeHeader
           title="Emergency Broadcast"
           onBackPress={() => navigation.goBack()}
+          rightComponent={
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() =>
+                navigation.navigate(EMERGENCY_BROADCAST_LIST_SCREEN)
+              }
+              style={styles.historyBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="history"
+                size={wp(4.4)}
+                color={COLORS.darkText}
+              />
+              <Text style={styles.historyBtnText}>History</Text>
+            </TouchableOpacity>
+          }
         />
       </View>
 
@@ -270,5 +313,21 @@ const styles = StyleSheet.create({
   },
   sendBtnContainer: {
     paddingTop: 0,
+  },
+  historyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.lightGrey,
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+    borderRadius: wp(4),
+    paddingHorizontal: wp(3),
+    paddingVertical: hp(0.6),
+    gap: wp(1.2),
+  },
+  historyBtnText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.darkText,
   },
 });

@@ -2,8 +2,10 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getData, postData } from '../../../services/httpServices';
 import { EMERGENCY_BROADCAST_API_URLS } from './EmergencyBroadcastConstants';
 import {
+  BroadcastListApiResponse,
   BroadcastOptionsApiResponse,
   BroadcastOptionsData,
+  EmergencyBroadcastItem,
   EmergencyBroadcastState,
   SendBroadcastApiResponse,
   SendBroadcastPayload,
@@ -14,8 +16,11 @@ const initialState: EmergencyBroadcastState = {
   optionsError: null,
   sendLoading: false,
   sendError: null,
+  listLoading: false,
+  listError: null,
   broadcastTypes: [],
   recipients: [],
+  broadcasts: [],
 };
 
 export const fetchBroadcastOptions = createAsyncThunk(
@@ -81,6 +86,35 @@ export const sendEmergencyBroadcast = createAsyncThunk(
   },
 );
 
+export const fetchBroadcastList = createAsyncThunk<
+  EmergencyBroadcastItem[],
+  void,
+  { rejectValue: string }
+>('emergencyBroadcast/fetchBroadcastList', async (_, { rejectWithValue }) => {
+  try {
+    const result: any = await getData({
+      url: EMERGENCY_BROADCAST_API_URLS.LIST,
+      allowCallWithoutToken: false,
+    });
+
+    if (typeof result === 'string') {
+      return rejectWithValue(result);
+    }
+    if (result?.status === false || result?.success === false) {
+      return rejectWithValue(
+        result?.message || 'Failed to fetch emergency broadcast list',
+      );
+    }
+
+    const payload = (result as BroadcastListApiResponse)?.data;
+    return Array.isArray(payload?.broadcasts) ? payload.broadcasts : [];
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.message || 'Failed to fetch emergency broadcast list',
+    );
+  }
+});
+
 const emergencyBroadcastSlice = createSlice({
   name: 'emergencyBroadcast',
   initialState,
@@ -117,6 +151,20 @@ const emergencyBroadcastSlice = createSlice({
         state.sendLoading = false;
         state.sendError =
           (action.payload as string) || 'Failed to send emergency broadcast';
+      })
+      .addCase(fetchBroadcastList.pending, state => {
+        state.listLoading = true;
+        state.listError = null;
+      })
+      .addCase(fetchBroadcastList.fulfilled, (state, action) => {
+        state.listLoading = false;
+        state.broadcasts = action.payload;
+      })
+      .addCase(fetchBroadcastList.rejected, (state, action) => {
+        state.listLoading = false;
+        state.listError =
+          (action.payload as string) ||
+          'Failed to fetch emergency broadcast list';
       });
   },
 });
