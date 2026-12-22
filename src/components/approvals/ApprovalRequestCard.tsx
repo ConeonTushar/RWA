@@ -29,6 +29,11 @@ export interface ApprovalItemData {
   towerName?: string;
   requestedRole?: string;
   status?: string;
+  merchantId?: number | string;
+  merchantCode?: string;
+  businessType?: string;
+  serviceType?: string;
+  shopName?: string;
   onPress?: () => void;
 }
 

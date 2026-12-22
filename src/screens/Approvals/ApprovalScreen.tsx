@@ -29,19 +29,22 @@ import {
   LOCAL_BUSINESSES_SCREEN,
   NOTIFICATIONS_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
+  VENDOR_REQUEST_DETAIL_SCREEN,
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
-import {
-  fetchResidentApprovals,
-} from './Services/ApprovalsSlices';
+import { fetchResidentApprovals } from './Services/ApprovalsSlices';
 import {
   selectApprovalsSummary,
   selectApprovalsTabs,
   selectResidentApprovals,
   selectResidentApprovalsLoading,
+  selectVendorApprovals,
 } from './Services/ApprovalsSelectors';
-import { ResidentApprovalListItem } from './Services/ApprovalsTypes';
+import {
+  ResidentApprovalListItem,
+  VendorApprovalListItem,
+} from './Services/ApprovalsTypes';
 
 const mapResidentToApprovalItem = (
   item: ResidentApprovalListItem,
@@ -84,6 +87,49 @@ const mapResidentToApprovalItem = (
   };
 };
 
+const mapVendorToApprovalItem = (
+  item: VendorApprovalListItem,
+): ApprovalItemData => {
+  const badgeLabel =
+    item.waitingLabel ||
+    (typeof item.waitingDays === 'number'
+      ? `Waiting ${item.waitingDays} ${item.waitingDays === 1 ? 'day' : 'days'}`
+      : item.status || 'Pending');
+
+  const isUrgent =
+    (typeof item.waitingDays === 'number' && item.waitingDays >= 2) ||
+    (item.status || '').toLowerCase() === 'overdue';
+
+  const serviceLabel = item.serviceType || item.businessType || '';
+  const detailText =
+    item.requestNote ||
+    (item.merchantCode
+      ? `Merchant ID: ${item.merchantCode}`
+      : serviceLabel
+      ? `Service: ${serviceLabel}`
+      : undefined);
+
+  return {
+    id: `vendor-${item.merchantId}`,
+    category: 'vendors',
+    title: item.shopName || item.fullName || 'Unknown Vendor',
+    subtitle: item.subtitle || serviceLabel,
+    badgeLabel,
+    badgeVariant: isUrgent ? 'urgent' : 'warning',
+    detailText,
+    showDetailBullet: Boolean(detailText),
+    submittedText: item.submittedLabel || item.submittedAt || undefined,
+    profileImage: item.profileImage || undefined,
+    phoneNumber: item.phoneNumber || undefined,
+    status: item.status || undefined,
+    merchantId: item.merchantId,
+    merchantCode: item.merchantCode || undefined,
+    businessType: item.businessType || undefined,
+    serviceType: item.serviceType || undefined,
+    shopName: item.shopName || undefined,
+  };
+};
+
 const ApprovalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const dispatch = useAppDispatch();
@@ -92,6 +138,7 @@ const ApprovalScreen: React.FC = () => {
   const summary = useAppSelector(selectApprovalsSummary);
   const tabs = useAppSelector(selectApprovalsTabs);
   const residentApprovals = useAppSelector(selectResidentApprovals);
+  const vendorApprovals = useAppSelector(selectVendorApprovals);
   const listLoading = useAppSelector(selectResidentApprovalsLoading);
 
   const [activeTab, setActiveTab] = useState<string>('all');
@@ -115,15 +162,25 @@ const ApprovalScreen: React.FC = () => {
     setRefreshing(false);
   }, [loadApprovals]);
 
-  const approvalItems = useMemo(
+  const residentItems = useMemo(
     () => residentApprovals.map(mapResidentToApprovalItem),
     [residentApprovals],
   );
 
+  const vendorItems = useMemo(
+    () => vendorApprovals.map(mapVendorToApprovalItem),
+    [vendorApprovals],
+  );
+
+  const approvalItems = useMemo(
+    () => [...residentItems, ...vendorItems],
+    [residentItems, vendorItems],
+  );
+
   // Dynamic filter tab items with live counts from API
   const filterTabs: FilterTabItem[] = useMemo(() => {
-    const residentCount = tabs?.residents ?? approvalItems.length;
-    const vendorsCount = tabs?.vendors ?? 0;
+    const residentCount = tabs?.residents ?? residentItems.length;
+    const vendorsCount = tabs?.vendors ?? vendorItems.length;
     const permissionsCount = tabs?.permissions ?? 0;
     const allCount =
       tabs?.all ?? residentCount + vendorsCount + permissionsCount;
@@ -134,7 +191,7 @@ const ApprovalScreen: React.FC = () => {
       { id: 'vendors', label: 'Vendors', count: vendorsCount },
       { id: 'permissions', label: 'Permissions', count: permissionsCount },
     ];
-  }, [approvalItems.length, tabs]);
+  }, [residentItems.length, tabs, vendorItems.length]);
 
   const pendingFormattedCount = useMemo(() => {
     const pendingItem = summary.find(s => s.id === 'pending_approvals');
@@ -159,19 +216,21 @@ const ApprovalScreen: React.FC = () => {
     let items = approvalItems;
 
     if (activeTab !== 'all') {
-      items = items.filter((item) => item.category === activeTab);
+      items = items.filter(item => item.category === activeTab);
     }
 
     if (searchQuery.trim().length > 0) {
       const q = searchQuery.toLowerCase().trim();
       items = items.filter(
-        (item) =>
+        item =>
           item.title.toLowerCase().includes(q) ||
           item.subtitle.toLowerCase().includes(q) ||
           (item.detailText && item.detailText.toLowerCase().includes(q)) ||
           (item.flatNumber && item.flatNumber.toLowerCase().includes(q)) ||
           (item.phoneNumber && item.phoneNumber.toLowerCase().includes(q)) ||
-          (item.vehicleNumber && item.vehicleNumber.toLowerCase().includes(q)),
+          (item.vehicleNumber &&
+            item.vehicleNumber.toLowerCase().includes(q)) ||
+          (item.merchantCode && item.merchantCode.toLowerCase().includes(q)),
       );
     }
 
@@ -180,8 +239,13 @@ const ApprovalScreen: React.FC = () => {
 
   // Separate filtered items into sections
   const residentRequests = useMemo(
-    () => filteredItems.filter((item) => item.category === 'residents'),
-    [filteredItems]
+    () => filteredItems.filter(item => item.category === 'residents'),
+    [filteredItems],
+  );
+
+  const vendorRequests = useMemo(
+    () => filteredItems.filter(item => item.category === 'vendors'),
+    [filteredItems],
   );
 
   const handleNotificationPress = () => {
@@ -193,7 +257,7 @@ const ApprovalScreen: React.FC = () => {
   };
 
   const handleToggleSearch = () => {
-    setIsSearchVisible((prev) => {
+    setIsSearchVisible(prev => {
       if (prev) {
         setSearchQuery('');
       }
@@ -202,11 +266,15 @@ const ApprovalScreen: React.FC = () => {
   };
 
   const handleItemPress = (item: ApprovalItemData) => {
+    if (item.category === 'vendors') {
+      navigation.navigate(VENDOR_REQUEST_DETAIL_SCREEN, { item });
+      return;
+    }
     navigation.navigate(RESIDENT_REQUEST_DETAIL_SCREEN, { item });
   };
 
   const handleViewAll = (
-    category: 'residents',
+    category: 'residents' | 'vendors',
     title: string,
     items: ApprovalItemData[],
   ) => {
@@ -342,7 +410,11 @@ const ApprovalScreen: React.FC = () => {
             <ApprovalSectionHeader
               title="RESIDENT REQUESTS"
               onViewAllPress={() =>
-                handleViewAll('residents', 'Resident requests', residentRequests)
+                handleViewAll(
+                  'residents',
+                  'Resident requests',
+                  residentRequests,
+                )
               }
             />
             {residentRequests.map((item, index) => (
@@ -350,6 +422,26 @@ const ApprovalScreen: React.FC = () => {
                 key={item.id}
                 item={item}
                 showDivider={index < residentRequests.length - 1}
+                onPress={() => handleItemPress(item)}
+              />
+            ))}
+          </View>
+        )}
+
+        {/* Section 2: VENDOR REQUESTS */}
+        {vendorRequests.length > 0 && (
+          <View style={styles.sectionContainer}>
+            <ApprovalSectionHeader
+              title="VENDOR REQUESTS"
+              onViewAllPress={() =>
+                handleViewAll('vendors', 'Vendor requests', vendorRequests)
+              }
+            />
+            {vendorRequests.map((item, index) => (
+              <ApprovalRequestCard
+                key={item.id}
+                item={item}
+                showDivider={index < vendorRequests.length - 1}
                 onPress={() => handleItemPress(item)}
               />
             ))}

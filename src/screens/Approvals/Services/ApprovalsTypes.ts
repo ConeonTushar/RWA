@@ -30,6 +30,25 @@ export interface ResidentApprovalListItem {
   submittedLabel?: string | null;
 }
 
+export interface VendorApprovalListItem {
+  merchantId: number | string;
+  merchantCode?: string | null;
+  societyId?: number | string;
+  fullName: string;
+  shopName?: string | null;
+  phoneNumber?: string | null;
+  profileImage?: string | null;
+  businessType?: string | null;
+  serviceType?: string | null;
+  subtitle?: string | null;
+  requestNote?: string | null;
+  status?: string | null;
+  waitingDays?: number | null;
+  waitingLabel?: string | null;
+  submittedAt?: string | null;
+  submittedLabel?: string | null;
+}
+
 export interface ApprovalsPagination {
   page: number;
   limit: number;
@@ -148,6 +167,7 @@ export interface ApprovalsState {
   tabs: ApprovalsTabsCount | null;
 
   residents: ResidentApprovalListItem[];
+  vendors: VendorApprovalListItem[];
   pagination: ApprovalsPagination | null;
   listLoading: boolean;
   listError: string | null;

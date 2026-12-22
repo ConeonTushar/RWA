@@ -15,6 +15,7 @@ import {
   ResidentApprovalDetail,
   ResidentApprovalListItem,
   UpdateBusinessPayload,
+  VendorApprovalListItem,
 } from './ApprovalsTypes';
 
 const initialState: ApprovalsState = {
@@ -22,6 +23,7 @@ const initialState: ApprovalsState = {
   tabs: null,
 
   residents: [],
+  vendors: [],
   pagination: null,
   listLoading: false,
   listError: null,
@@ -67,6 +69,7 @@ export const fetchResidentApprovals = createAsyncThunk<
     summary: ApprovalsSummaryItem[];
     tabs: ApprovalsTabsCount | null;
     residents: ResidentApprovalListItem[];
+    vendors: VendorApprovalListItem[];
     pagination: ApprovalsPagination | null;
   },
   FetchResidentApprovalsParams,
@@ -109,9 +112,13 @@ export const fetchResidentApprovals = createAsyncThunk<
               ? data
               : [];
 
+      const vendors: VendorApprovalListItem[] = Array.isArray(data?.vendors)
+        ? data.vendors
+        : [];
+
       const pagination = data?.pagination ?? result?.pagination ?? null;
 
-      return { summary, tabs, residents: list, pagination };
+      return { summary, tabs, residents: list, vendors, pagination };
     } catch (error: any) {
       return rejectWithValue(
         error?.message || 'Failed to fetch resident approvals',
@@ -401,6 +408,7 @@ const approvalsSlice = createSlice({
         state.summary = action.payload.summary;
         state.tabs = action.payload.tabs;
         state.residents = action.payload.residents;
+        state.vendors = action.payload.vendors;
         state.pagination = action.payload.pagination;
       })
       .addCase(fetchResidentApprovals.rejected, (state, action) => {

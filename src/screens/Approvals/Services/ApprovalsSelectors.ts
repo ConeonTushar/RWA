@@ -8,6 +8,9 @@ export const selectApprovalsTabs = (state: RootState) => state.approvals.tabs;
 export const selectResidentApprovals = (state: RootState) =>
   state.approvals.residents;
 
+export const selectVendorApprovals = (state: RootState) =>
+  state.approvals.vendors;
+
 export const selectResidentApprovalsPagination = (state: RootState) =>
   state.approvals.pagination;
 
