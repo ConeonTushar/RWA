@@ -52,11 +52,7 @@ const VisitorEntryCard: React.FC<VisitorEntryCardProps> = ({
     <TouchableOpacity
       activeOpacity={0.75}
       onPress={() => onPress?.(visitor)}
-      style={[
-        styles.card,
-        showDivider && styles.dashedDivider,
-        containerStyle,
-      ]}
+      style={[styles.card, showDivider && styles.dashedDivider, containerStyle]}
     >
       <View style={styles.topRow}>
         <View style={styles.avatarCircle} />
@@ -73,7 +69,7 @@ const VisitorEntryCard: React.FC<VisitorEntryCardProps> = ({
         </View>
       </View>
 
-      <Text style={styles.guardText}>Guard: {visitor.guardName}</Text>
+      {/* <Text style={styles.guardText}>Guard: {visitor.guardName}</Text> */}
 
       <View style={styles.timeRow}>
         <Text style={styles.timeText}>Entry: {visitor.entryTime}</Text>

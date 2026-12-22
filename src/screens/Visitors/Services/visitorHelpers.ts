@@ -70,6 +70,21 @@ const normalizeStatusAndTab = (
   }
 };
 
+const formatDurationMinutes = (minutes?: number | null): string | undefined => {
+  if (typeof minutes !== 'number' || Number.isNaN(minutes) || minutes < 0) {
+    return undefined;
+  }
+  const hrs = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+  if (hrs > 0 && mins > 0) {
+    return `${hrs}h ${mins}m`;
+  }
+  if (hrs > 0) {
+    return `${hrs}h`;
+  }
+  return `${mins}m`;
+};
+
 const resolveFlatLabel = (item: ApiVisitorItem): string => {
   if (typeof item.flat === 'string' && item.flat.trim()) {
     return item.flat.trim();
@@ -83,15 +98,19 @@ const resolveFlatLabel = (item: ApiVisitorItem): string => {
       return num;
     }
   }
-  if (item.flatNumber && item.towerName) {
-    return `${item.towerName}-${item.flatNumber}`;
+  const tower = item.tower || item.towerName;
+  const flatNo = item.flatNo || item.flatNumber || item.unitNumber;
+  if (tower && flatNo) {
+    return `${tower} - ${flatNo}`;
   }
-  return item.flatNumber || item.unitNumber || '-';
+  return flatNo || tower || '-';
 };
 
 const resolveGuardName = (item: ApiVisitorItem): string => {
-  if (item.guardName && item.guardName.trim()) {
-    return item.guardName.trim();
+  const direct =
+    item.guardName || item.checkedInGuardName || item.checkedOutGuardName;
+  if (direct && direct.trim()) {
+    return direct.trim();
   }
   if (typeof item.guard === 'string' && item.guard.trim()) {
     return item.guard.trim();
@@ -115,34 +134,47 @@ export const mapApiVisitorToItem = (
     item.entryTime ||
     item.enteredAt ||
     item.checkInTime ||
+    item.expectedArrival ||
     item.expectedTime ||
-    item.createdAt;
-  const rawExit = item.exitTime || item.exitedAt || item.checkOutTime;
+    item.createdAt ||
+    undefined;
+  const rawExit =
+    item.exitTime || item.exitedAt || item.checkOutTime || undefined;
 
   return {
     id: String(
       item.visitLogId ??
         item.id ??
         item.visitorId ??
-        `${item.name || 'visitor'}-${rawEntry || ''}`,
+        `${item.name || item.visitorName || 'visitor'}-${rawEntry || ''}`,
     ),
-    visitLogId: item.visitLogId ?? item.id ?? item.visitorId,
+    visitLogId: item.visitLogId ?? item.id ?? item.visitorId ?? undefined,
     name: item.name || item.visitorName || item.fullName || 'Unknown Visitor',
     flat: resolveFlatLabel(item),
     visitorType: normalizeVisitorType(
-      item.visitorType || item.type || item.category || item.purpose,
+      item.visitorType || item.type || item.category || item.purpose || undefined,
     ),
     guardName: resolveGuardName(item),
     entryTime: formatTimeValue(rawEntry),
     exitTime: rawExit ? formatTimeValue(rawExit) : undefined,
-    timeInside: item.timeInside || item.duration || undefined,
+    timeInside:
+      item.timeInside ||
+      item.duration ||
+      formatDurationMinutes(item.durationMinutes),
     status,
     logTab,
     avatarUrl:
+      item.visitorPhoto ||
       item.avatarUrl ||
       item.photoUrl ||
       item.profilePhotoUrl ||
       item.image ||
       undefined,
+    mobileNumber: item.mobileNumber || undefined,
+    purpose: item.purpose || undefined,
+    vehicleNumber: item.vehicleNumber || undefined,
+    vehicleType: item.vehicleType || undefined,
+    notes: item.notes || undefined,
+    approvalStatus: item.approvalStatus || undefined,
   };
 };

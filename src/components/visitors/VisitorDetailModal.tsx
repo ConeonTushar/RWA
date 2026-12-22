@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   Modal,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -38,9 +39,29 @@ const VisitorDetailModal: React.FC<VisitorDetailModalProps> = ({
     ? [
         { label: 'Flat number', value: visitor.flat },
         { label: 'Visitor type', value: visitor.visitorType },
+        ...(visitor.mobileNumber
+          ? [{ label: 'Mobile', value: visitor.mobileNumber }]
+          : []),
+        ...(visitor.purpose
+          ? [{ label: 'Purpose', value: visitor.purpose }]
+          : []),
         { label: 'Entry time', value: visitor.entryTime },
+        ...(visitor.exitTime
+          ? [{ label: 'Exit time', value: visitor.exitTime }]
+          : []),
         { label: 'Time inside', value: visitor.timeInside || '-' },
-        { label: 'Guard', value: visitor.guardName },
+        // { label: 'Guard', value: visitor.guardName },
+        ...(visitor.vehicleNumber
+          ? [
+              {
+                label: 'Vehicle',
+                value: visitor.vehicleType
+                  ? `${visitor.vehicleNumber} (${visitor.vehicleType})`
+                  : visitor.vehicleNumber,
+              },
+            ]
+          : []),
+        ...(visitor.notes ? [{ label: 'Notes', value: visitor.notes }] : []),
       ]
     : [];
 
@@ -110,14 +131,17 @@ const VisitorDetailModal: React.FC<VisitorDetailModalProps> = ({
                 <Text style={styles.visitorName}>{visitor.name}</Text>
               </View>
 
-              <View style={styles.detailsList}>
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.detailsList}
+              >
                 {rows.map(row => (
                   <View key={row.label} style={styles.detailRow}>
                     <Text style={styles.detailLabel}>{row.label}</Text>
                     <Text style={styles.detailValue}>{row.value}</Text>
                   </View>
                 ))}
-              </View>
+              </ScrollView>
             </>
           ) : null}
         </View>
@@ -136,6 +160,7 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: '100%',
+    maxHeight: '85%',
     backgroundColor: COLORS.white,
     borderTopLeftRadius: wp(7),
     borderTopRightRadius: wp(7),
@@ -221,5 +246,8 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MEDIUM_OUTFIT,
     fontSize: FONTSIZE.small,
     color: COLORS.darkText,
+    flexShrink: 1,
+    textAlign: 'right',
+    marginLeft: wp(4),
   },
 });

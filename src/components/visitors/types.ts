@@ -17,4 +17,10 @@ export interface VisitorItemData {
   status: VisitorBadgeStatus;
   logTab: VisitorLogTab;
   avatarUrl?: string;
+  mobileNumber?: string;
+  purpose?: string;
+  vehicleNumber?: string;
+  vehicleType?: string;
+  notes?: string;
+  approvalStatus?: string;
 }
