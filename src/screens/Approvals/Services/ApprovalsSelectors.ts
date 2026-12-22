@@ -32,3 +32,20 @@ export const selectApprovalReasonsLoading = (state: RootState) =>
 
 export const selectApprovalActionLoading = (state: RootState) =>
   state.approvals.actionLoading;
+
+export const selectBusinesses = (state: RootState) => state.approvals.businesses;
+
+export const selectBusinessesLoading = (state: RootState) =>
+  state.approvals.businessesLoading;
+
+export const selectBusinessesError = (state: RootState) =>
+  state.approvals.businessesError;
+
+export const selectSelectedBusiness = (state: RootState) =>
+  state.approvals.selectedBusiness;
+
+export const selectBusinessDetailLoading = (state: RootState) =>
+  state.approvals.businessDetailLoading;
+
+export const selectBusinessActionLoading = (state: RootState) =>
+  state.approvals.businessActionLoading;

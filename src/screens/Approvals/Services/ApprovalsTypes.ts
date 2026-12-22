@@ -97,6 +97,52 @@ export interface ResidentApprovalActionPayload {
   message?: string;
 }
 
+export type BusinessStatus = 'pending' | 'approved' | 'rejected' | 'all';
+
+export interface LocalBusinessItem {
+  id: number | string;
+  societyId?: number | string;
+  userId?: number | string;
+  businessName: string;
+  category?: string | null;
+  subcategory?: string | null;
+  description?: string | null;
+  logoUrl?: string | null;
+  coverImageUrl?: string | null;
+  ownerName?: string | null;
+  mobileNumber?: string | null;
+  whatsappNumber?: string | null;
+  businessType?: string | null;
+  towerFlat?: string | null;
+  timings?: any[];
+  rating?: number;
+  reviewsCount?: number;
+  profileViews?: number;
+  enquiriesCount?: number;
+  isVerified?: boolean;
+  status?: string | null;
+  createdAt?: string | null;
+  items?: any[];
+}
+
+export interface FetchBusinessesParams {
+  status?: BusinessStatus;
+  search?: string;
+  societyId?: number | string;
+}
+
+export interface FetchBusinessByIdParams {
+  id: number | string;
+  societyId?: number | string;
+}
+
+export interface UpdateBusinessPayload {
+  id: number | string;
+  status?: 'pending' | 'approved' | 'rejected';
+  isVerified?: boolean;
+  societyId?: number | string;
+}
+
 export interface ApprovalsState {
   summary: ApprovalsSummaryItem[];
   tabs: ApprovalsTabsCount | null;
@@ -119,4 +165,15 @@ export interface ApprovalsState {
 
   actionLoading: boolean;
   actionError: string | null;
+
+  businesses: LocalBusinessItem[];
+  businessesLoading: boolean;
+  businessesError: string | null;
+
+  selectedBusiness: LocalBusinessItem | null;
+  businessDetailLoading: boolean;
+  businessDetailError: string | null;
+
+  businessActionLoading: boolean;
+  businessActionError: string | null;
 }

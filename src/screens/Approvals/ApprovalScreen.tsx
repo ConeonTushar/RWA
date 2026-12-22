@@ -26,6 +26,7 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   APPROVAL_CATEGORY_LIST_SCREEN,
+  LOCAL_BUSINESSES_SCREEN,
   NOTIFICATIONS_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
 } from '../../navigations/url';
@@ -187,6 +188,10 @@ const ApprovalScreen: React.FC = () => {
     navigation.navigate(NOTIFICATIONS_SCREEN);
   };
 
+  const handleLocalBusinessesPress = () => {
+    navigation.navigate(LOCAL_BUSINESSES_SCREEN);
+  };
+
   const handleToggleSearch = () => {
     setIsSearchVisible((prev) => {
       if (prev) {
@@ -241,6 +246,36 @@ const ApprovalScreen: React.FC = () => {
           onNotificationPress={handleNotificationPress}
           hasUnreadNotification={true}
         />
+
+        {/* Local Businesses Button */}
+        <TouchableOpacity
+          style={styles.localBusinessButton}
+          activeOpacity={0.75}
+          onPress={handleLocalBusinessesPress}
+        >
+          <View style={styles.localBusinessLeft}>
+            <View style={styles.localBusinessIconBox}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="storefront-outline"
+                size={wp(5)}
+                color={COLORS.greenPrimary}
+              />
+            </View>
+            <View style={styles.localBusinessTextBox}>
+              <Text style={styles.localBusinessTitle}>Local Businesses</Text>
+              <Text style={styles.localBusinessSubtitle}>
+                Review and manage local business listings
+              </Text>
+            </View>
+          </View>
+          <VectorIcon
+            type="Feather"
+            name="chevron-right"
+            size={wp(4.8)}
+            color={COLORS.textSecondary}
+          />
+        </TouchableOpacity>
 
         {/* Collapsible Search Bar */}
         {isSearchVisible && (
@@ -379,6 +414,47 @@ const styles = StyleSheet.create({
   },
   statsSummary: {
     marginTop: hp(1.8),
+  },
+  localBusinessButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.white,
+    borderRadius: wp(3.5),
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+    paddingHorizontal: wp(3.5),
+    paddingVertical: hp(1.3),
+    marginTop: hp(1.6),
+  },
+  localBusinessLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: wp(2),
+  },
+  localBusinessIconBox: {
+    width: wp(10),
+    height: wp(10),
+    borderRadius: wp(2.5),
+    backgroundColor: COLORS.badgeGreenBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: wp(3),
+  },
+  localBusinessTextBox: {
+    flex: 1,
+  },
+  localBusinessTitle: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  localBusinessSubtitle: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.textSecondary,
+    marginTop: hp(0.2),
   },
   filterTabs: {
     marginTop: hp(2.2),

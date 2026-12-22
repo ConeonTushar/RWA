@@ -32,6 +32,8 @@ export const REQUEST_MORE_INFO_SCREEN = 'RequestMoreInfoScreen';
 export const VENDOR_REQUEST_DETAIL_SCREEN = 'VendorRequestDetailScreen';
 export const PERMISSION_REQUEST_DETAIL_SCREEN = 'PermissionRequestDetailScreen';
 export const BOOKING_APPROVAL_DETAIL_SCREEN = 'BookingApprovalDetailScreen';
+export const LOCAL_BUSINESSES_SCREEN = 'LocalBusinessesScreen';
+export const LOCAL_BUSINESS_DETAIL_SCREEN = 'LocalBusinessDetailScreen';
 
 // Complaints screens
 export const COMPLAINT_DETAIL_SCREEN = 'ComplaintDetailScreen';

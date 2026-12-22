@@ -31,6 +31,8 @@ import {
   VENDOR_REQUEST_DETAIL_SCREEN,
   PERMISSION_REQUEST_DETAIL_SCREEN,
   BOOKING_APPROVAL_DETAIL_SCREEN,
+  LOCAL_BUSINESSES_SCREEN,
+  LOCAL_BUSINESS_DETAIL_SCREEN,
   COMPLAINT_DETAIL_SCREEN,
   ASSIGN_COMPLAINT_SCREEN,
   UPDATE_COMPLAINT_SCREEN,
@@ -101,6 +103,8 @@ import {
   VendorRequestDetailScreen,
   PermissionRequestDetailScreen,
   BookingApprovalDetailScreen,
+  LocalBusinessesScreen,
+  LocalBusinessDetailScreen,
 } from '../screens/Approvals';
 import {
   ComplaintDetailScreen,
@@ -348,6 +352,16 @@ const Routes = () => {
         <Stack.Screen
           name={BOOKING_APPROVAL_DETAIL_SCREEN}
           component={BookingApprovalDetailScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={LOCAL_BUSINESSES_SCREEN}
+          component={LocalBusinessesScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={LOCAL_BUSINESS_DETAIL_SCREEN}
+          component={LocalBusinessDetailScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

@@ -7,10 +7,14 @@ import {
   ApprovalsState,
   ApprovalsSummaryItem,
   ApprovalsTabsCount,
+  FetchBusinessByIdParams,
+  FetchBusinessesParams,
   FetchResidentApprovalsParams,
+  LocalBusinessItem,
   ResidentApprovalActionPayload,
   ResidentApprovalDetail,
   ResidentApprovalListItem,
+  UpdateBusinessPayload,
 } from './ApprovalsTypes';
 
 const initialState: ApprovalsState = {
@@ -35,6 +39,17 @@ const initialState: ApprovalsState = {
 
   actionLoading: false,
   actionError: null,
+
+  businesses: [],
+  businessesLoading: false,
+  businessesError: null,
+
+  selectedBusiness: null,
+  businessDetailLoading: false,
+  businessDetailError: null,
+
+  businessActionLoading: false,
+  businessActionError: null,
 };
 
 const isErrorResponse = (result: any): string | null => {
@@ -229,6 +244,138 @@ export const performResidentApprovalAction = createAsyncThunk<
   },
 );
 
+export const fetchBusinesses = createAsyncThunk<
+  LocalBusinessItem[],
+  FetchBusinessesParams | undefined,
+  { rejectValue: string }
+>(
+  'approvals/fetchBusinesses',
+  async (paramsInput = {}, { rejectWithValue }) => {
+    try {
+      const { status, search, societyId } = paramsInput;
+      const params: Record<string, any> = {};
+      if (status) params.status = status;
+      if (search && search.trim()) params.search = search.trim();
+      if (societyId !== undefined && societyId !== null && societyId !== '') {
+        params.societyId = societyId;
+      }
+
+      const result: any = await getData({
+        url: APPROVALS_API_URLS.BUSINESSES_LIST,
+        params,
+        allowCallWithoutToken: false,
+      });
+
+      const err = isErrorResponse(result);
+      if (err) return rejectWithValue(err);
+
+      const data = result?.data ?? result;
+      if (Array.isArray(data)) {
+        return data as LocalBusinessItem[];
+      }
+
+      const yourBusinesses: LocalBusinessItem[] = Array.isArray(
+        data?.yourBusinesses,
+      )
+        ? data.yourBusinesses
+        : [];
+      const otherBusinesses: LocalBusinessItem[] = Array.isArray(
+        data?.otherBusinesses,
+      )
+        ? data.otherBusinesses
+        : [];
+
+      if (yourBusinesses.length > 0 || otherBusinesses.length > 0) {
+        return [...yourBusinesses, ...otherBusinesses];
+      }
+
+      const fallbackList = data?.items ?? data?.businesses ?? data?.rows ?? [];
+      return Array.isArray(fallbackList)
+        ? (fallbackList as LocalBusinessItem[])
+        : [];
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch local businesses',
+      );
+    }
+  },
+);
+
+export const fetchBusinessById = createAsyncThunk<
+  LocalBusinessItem,
+  FetchBusinessByIdParams,
+  { rejectValue: string }
+>(
+  'approvals/fetchBusinessById',
+  async ({ id, societyId }, { rejectWithValue }) => {
+    try {
+      const params: Record<string, any> = {};
+      if (societyId !== undefined && societyId !== null && societyId !== '') {
+        params.societyId = societyId;
+      }
+
+      const result: any = await getData({
+        url: APPROVALS_API_URLS.BUSINESS_DETAIL(id),
+        params,
+        allowCallWithoutToken: false,
+      });
+
+      const err = isErrorResponse(result);
+      if (err) return rejectWithValue(err);
+
+      const detail = result?.data ?? result;
+      return detail as LocalBusinessItem;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch business details',
+      );
+    }
+  },
+);
+
+export const updateBusinessStatus = createAsyncThunk<
+  {
+    id: number | string;
+    status?: string;
+    isVerified?: boolean;
+    message?: string;
+  },
+  UpdateBusinessPayload,
+  { rejectValue: string }
+>(
+  'approvals/updateBusinessStatus',
+  async ({ id, status, isVerified, societyId }, { rejectWithValue }) => {
+    try {
+      const body: Record<string, any> = {};
+      if (status !== undefined) body.status = status;
+      if (isVerified !== undefined) body.isVerified = isVerified;
+      if (societyId !== undefined && societyId !== null && societyId !== '') {
+        body.societyId = societyId;
+      }
+
+      const result: any = await patchData({
+        url: APPROVALS_API_URLS.UPDATE_BUSINESS(id),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      const err = isErrorResponse(result);
+      if (err) return rejectWithValue(err);
+
+      return {
+        id,
+        status,
+        isVerified,
+        message: result?.message || 'Business updated successfully',
+      };
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to update business status',
+      );
+    }
+  },
+);
+
 const approvalsSlice = createSlice({
   name: 'approvals',
   initialState,
@@ -236,6 +383,10 @@ const approvalsSlice = createSlice({
     clearSelectedApprovalDetail: state => {
       state.selectedDetail = null;
       state.detailError = null;
+    },
+    clearSelectedBusinessDetail: state => {
+      state.selectedBusiness = null;
+      state.businessDetailError = null;
     },
   },
   extraReducers: builder => {
@@ -332,9 +483,82 @@ const approvalsSlice = createSlice({
         state.actionLoading = false;
         state.actionError =
           action.payload || action.error.message || 'Failed to submit action';
+      })
+
+      // Local Businesses List
+      .addCase(fetchBusinesses.pending, state => {
+        state.businessesLoading = true;
+        state.businessesError = null;
+      })
+      .addCase(fetchBusinesses.fulfilled, (state, action) => {
+        state.businessesLoading = false;
+        state.businesses = action.payload;
+      })
+      .addCase(fetchBusinesses.rejected, (state, action) => {
+        state.businessesLoading = false;
+        state.businessesError =
+          action.payload ||
+          action.error.message ||
+          'Failed to fetch local businesses';
+      })
+
+      // Local Business Detail
+      .addCase(fetchBusinessById.pending, state => {
+        state.businessDetailLoading = true;
+        state.businessDetailError = null;
+      })
+      .addCase(fetchBusinessById.fulfilled, (state, action) => {
+        state.businessDetailLoading = false;
+        state.selectedBusiness = action.payload;
+      })
+      .addCase(fetchBusinessById.rejected, (state, action) => {
+        state.businessDetailLoading = false;
+        state.businessDetailError =
+          action.payload ||
+          action.error.message ||
+          'Failed to fetch business details';
+      })
+
+      // Update Business Status
+      .addCase(updateBusinessStatus.pending, state => {
+        state.businessActionLoading = true;
+        state.businessActionError = null;
+      })
+      .addCase(updateBusinessStatus.fulfilled, (state, action) => {
+        state.businessActionLoading = false;
+        const { id, status, isVerified } = action.payload;
+
+        if (
+          state.selectedBusiness &&
+          String(state.selectedBusiness.id) === String(id)
+        ) {
+          state.selectedBusiness = {
+            ...state.selectedBusiness,
+            ...(status !== undefined ? { status } : {}),
+            ...(isVerified !== undefined ? { isVerified } : {}),
+          };
+        }
+
+        state.businesses = state.businesses.map(item =>
+          String(item.id) === String(id)
+            ? {
+                ...item,
+                ...(status !== undefined ? { status } : {}),
+                ...(isVerified !== undefined ? { isVerified } : {}),
+              }
+            : item,
+        );
+      })
+      .addCase(updateBusinessStatus.rejected, (state, action) => {
+        state.businessActionLoading = false;
+        state.businessActionError =
+          action.payload ||
+          action.error.message ||
+          'Failed to update business status';
       });
   },
 });
 
-export const { clearSelectedApprovalDetail } = approvalsSlice.actions;
+export const { clearSelectedApprovalDetail, clearSelectedBusinessDetail } =
+  approvalsSlice.actions;
 export default approvalsSlice.reducer;

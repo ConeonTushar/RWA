@@ -22,6 +22,8 @@ import {
   VENDOR_REQUEST_DETAIL_SCREEN,
   PERMISSION_REQUEST_DETAIL_SCREEN,
   BOOKING_APPROVAL_DETAIL_SCREEN,
+  LOCAL_BUSINESSES_SCREEN,
+  LOCAL_BUSINESS_DETAIL_SCREEN,
   COMPLAINT_DETAIL_SCREEN,
   ASSIGN_COMPLAINT_SCREEN,
   UPDATE_COMPLAINT_SCREEN,
@@ -134,6 +136,10 @@ export type SCREENPARAMS = {
   [VENDOR_REQUEST_DETAIL_SCREEN]: { item?: ApprovalItemData } | undefined;
   [PERMISSION_REQUEST_DETAIL_SCREEN]: { item?: ApprovalItemData } | undefined;
   [BOOKING_APPROVAL_DETAIL_SCREEN]: { item?: ApprovalItemData } | undefined;
+  [LOCAL_BUSINESSES_SCREEN]: undefined;
+  [LOCAL_BUSINESS_DETAIL_SCREEN]:
+    | { businessId: number | string; business?: any }
+    | undefined;
   [COMPLAINT_DETAIL_SCREEN]: { item?: ComplaintItemData } | undefined;
   [ASSIGN_COMPLAINT_SCREEN]: { item?: ComplaintItemData } | undefined;
   [UPDATE_COMPLAINT_SCREEN]: { item?: ComplaintItemData } | undefined;
