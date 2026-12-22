@@ -1,16 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import moment from 'moment';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -26,155 +29,151 @@ import {
   HELPER_APPLICATION_SCREEN,
 } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { showToast } from '../../services/helper';
+import {
+  fetchDailyHelpers,
+  updateDailyHelperStatus,
+} from './Services/DailyHelpSlices';
+import {
+  selectDailyHelpers,
+  selectDailyHelpListLoading,
+  selectDailyHelpSummary,
+} from './Services/DailyHelpSelectors';
+import {
+  DailyHelpApiItem,
+  DailyHelpApiStatus,
+} from './Services/DailyHelpTypes';
 
-const INITIAL_HELPERS: DailyHelpItemData[] = [
-  {
-    id: 'dh-1',
-    applicationCode: 'DH-0012',
-    name: 'Sunita Devi',
-    role: 'Housekeeping',
-    flats: 'B-102, B-204, B-402',
-    mobile: '+91 98765 43210',
-    submittedBy: 'Flat B-402',
-    submittedDate: '20 Nov 2026',
-    status: 'pending',
-    documentName: 'Identity document.pdf',
-    documentType: 'Aadhaar Card',
-  },
-  {
-    id: 'dh-2',
-    applicationCode: 'DH-0013',
-    name: 'Sunita Devi',
-    role: 'Housekeeping',
-    flats: 'B-102, B-204, B-402',
-    mobile: '+91 98111 22334',
-    submittedBy: 'Flat B-204',
-    submittedDate: '19 Nov 2026',
-    status: 'approved',
-    documentName: 'Identity document.pdf',
-    documentType: 'Aadhaar Card',
-  },
-  {
-    id: 'dh-3',
-    applicationCode: 'DH-0014',
-    name: 'Ramesh Kumar',
-    role: 'Driver',
-    flats: 'A-301, C-104',
-    mobile: '+91 98220 55667',
-    submittedBy: 'Flat A-301',
-    submittedDate: '18 Nov 2026',
-    status: 'pending',
-    documentName: 'Driving License.pdf',
-    documentType: 'Driving License',
-  },
-  {
-    id: 'dh-4',
-    applicationCode: 'DH-0015',
-    name: 'Lakshmi Nair',
-    role: 'Cook',
-    flats: 'A-102, B-305',
-    mobile: '+91 98450 67890',
-    submittedBy: 'Flat A-102',
-    submittedDate: '17 Nov 2026',
-    status: 'approved',
-    documentName: 'Identity document.pdf',
-    documentType: 'PAN Card',
-  },
-  {
-    id: 'dh-5',
-    applicationCode: 'DH-0016',
-    name: 'Manoj Yadav',
-    role: 'Gardener',
-    flats: 'Common Area, Tower C',
-    mobile: '+91 97654 32109',
-    submittedBy: 'Society Admin',
-    submittedDate: '15 Nov 2026',
-    status: 'rejected',
-    documentName: 'Identity document.pdf',
-    documentType: 'Aadhaar Card',
-  },
-  {
-    id: 'dh-6',
-    applicationCode: 'DH-0017',
-    name: 'Kiran Patel',
-    role: 'Cook',
-    flats: 'C-402',
-    mobile: '+91 99001 44556',
-    submittedBy: 'Flat C-402',
-    submittedDate: '12 Nov 2026',
-    status: 'suspended',
-    documentName: 'Identity document.pdf',
-    documentType: 'Voter ID',
-  },
-];
-
-const ROLE_FILTERS = ['All', 'Housekeeping', 'Cook', 'Driver', 'Gardener'] as const;
+const ROLE_FILTERS = ['All', 'Maid', 'Cook', 'Driver', 'Gardener'] as const;
 
 const formatCount = (count: number): string =>
   count < 10 ? `0${count}` : String(count);
 
+const formatWorkType = (workType?: string | null): string => {
+  if (!workType) return 'Helper';
+  return workType.charAt(0).toUpperCase() + workType.slice(1);
+};
+
+const mapApiStatusToCardStatus = (
+  status?: DailyHelpApiStatus | string,
+): DailyHelpStatus => {
+  if (status === 'approved') return 'approved';
+  if (status === 'rejected') return 'rejected';
+  if (status === 'paused' || status === 'removed') return 'suspended';
+  return 'pending';
+};
+
+const mapTabToApiStatus = (tab: DailyHelpStatus): DailyHelpApiStatus => {
+  if (tab === 'suspended') return 'paused';
+  return tab;
+};
+
+const mapApiItemToCardData = (item: DailyHelpApiItem): DailyHelpItemData => ({
+  id: String(item.assignmentId),
+  assignmentId: item.assignmentId,
+  helperId: item.helperId,
+  societyId: item.societyId,
+  societyName: item.societyName,
+  flatId: item.flatId,
+  residentMemberId: item.residentMemberId,
+  applicationCode: `DH-${item.assignmentId}`,
+  name: item.helperName,
+  role: formatWorkType(item.workType),
+  flats: item.flatId ? `Flat ${item.flatId}` : '-',
+  mobile: item.mobile ? `+91 ${item.mobile}` : '-',
+  submittedBy: item.flatId ? `Flat ${item.flatId}` : item.societyName || 'RWA',
+  submittedDate: item.createdAt
+    ? moment(item.createdAt).format('DD MMM YYYY')
+    : '-',
+  status: mapApiStatusToCardStatus(item.assignmentStatus),
+  documentName: 'Identity document',
+  documentType: 'Aadhaar',
+  profileImage: item.profileImage || undefined,
+  workingDays: item.workingDays,
+  arrivalTime: item.arrivalTime,
+});
+
 const DailyHelpScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
 
-  const [helpers, setHelpers] = useState<DailyHelpItemData[]>(INITIAL_HELPERS);
+  const apiHelpers = useAppSelector(selectDailyHelpers);
+  const summary = useAppSelector(selectDailyHelpSummary);
+  const listLoading = useAppSelector(selectDailyHelpListLoading);
+
   const [activeTab, setActiveTab] = useState<DailyHelpStatus>('pending');
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedRole, setSelectedRole] = useState<string>('All');
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const tabCounts = useMemo(() => {
-    const counts: Record<DailyHelpStatus, number> = {
-      pending: 0,
-      approved: 0,
-      rejected: 0,
-      suspended: 0,
-    };
-    helpers.forEach(item => {
-      counts[item.status] += 1;
-    });
-    return counts;
-  }, [helpers]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const loadHelpers = useCallback(async () => {
+    await dispatch(
+      fetchDailyHelpers({
+        page: 1,
+        limit: 50,
+        status: mapTabToApiStatus(activeTab),
+        search: debouncedSearch || undefined,
+        workType:
+          selectedRole !== 'All' ? selectedRole.toLowerCase() : undefined,
+      }),
+    );
+  }, [dispatch, activeTab, debouncedSearch, selectedRole]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadHelpers();
+    }, [loadHelpers]),
+  );
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadHelpers();
+    setRefreshing(false);
+  }, [loadHelpers]);
+
+  const helpers = useMemo(
+    () => apiHelpers.map(mapApiItemToCardData),
+    [apiHelpers],
+  );
 
   const filterTabs: Array<{ id: DailyHelpStatus; label: string }> = useMemo(
     () => [
-      { id: 'pending', label: `Pending ${formatCount(tabCounts.pending)}` },
-      { id: 'approved', label: `Approved ${formatCount(tabCounts.approved)}` },
-      { id: 'rejected', label: `Rejected ${formatCount(tabCounts.rejected)}` },
+      { id: 'pending', label: `Pending ${formatCount(summary.pending ?? 0)}` },
+      {
+        id: 'approved',
+        label: `Approved ${formatCount(summary.approved ?? 0)}`,
+      },
+      {
+        id: 'rejected',
+        label: `Rejected ${formatCount(summary.rejected ?? 0)}`,
+      },
       {
         id: 'suspended',
-        label: `Suspended ${formatCount(tabCounts.suspended)}`,
+        label: `Paused ${formatCount(summary.paused ?? 0)}`,
       },
     ],
-    [tabCounts],
+    [summary],
   );
-
-  const filteredHelpers = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return helpers.filter(item => {
-      if (item.status !== activeTab) {
-        return false;
-      }
-      if (selectedRole !== 'All' && item.role !== selectedRole) {
-        return false;
-      }
-      if (!query) {
-        return true;
-      }
-      return (
-        item.name.toLowerCase().includes(query) ||
-        item.role.toLowerCase().includes(query) ||
-        item.flats.toLowerCase().includes(query)
-      );
-    });
-  }, [helpers, activeTab, selectedRole, searchQuery]);
 
   const handleOpenDetails = (helper: DailyHelpItemData) => {
     const mappedStatus: 'pending' | 'approved' | 'rejected' =
       helper.status === 'suspended' ? 'rejected' : helper.status;
 
     navigation.navigate(HELPER_APPLICATION_SCREEN, {
+      assignmentId: helper.assignmentId ?? helper.id,
       application: {
         id: helper.id,
+        assignmentId: helper.assignmentId,
         applicationCode: helper.applicationCode,
         name: helper.name,
         submittedBy: helper.submittedBy,
@@ -185,17 +184,36 @@ const DailyHelpScreen: React.FC = () => {
         status: mappedStatus,
         documentName: helper.documentName,
         documentType: helper.documentType,
+        profileImage: helper.profileImage,
+        societyName: helper.societyName,
+        workingDays: helper.workingDays,
       },
     });
   };
 
-  const handleApprove = (helper: DailyHelpItemData) => {
-    setHelpers(prev =>
-      prev.map(item =>
-        item.id === helper.id ? { ...item, status: 'approved' } : item,
-      ),
+  const handleApprove = async (helper: DailyHelpItemData) => {
+    const targetId = helper.assignmentId ?? helper.id;
+    const result = await dispatch(
+      updateDailyHelperStatus({
+        assignmentId: targetId,
+        action: 'approve',
+        remarks: 'Approved by RWA',
+      }),
     );
-    Alert.alert('Helper approved', `${helper.name} has been approved.`);
+
+    if (updateDailyHelperStatus.fulfilled.match(result)) {
+      showToast({
+        type: 'success',
+        title: 'Helper approved',
+        message: `${helper.name} has been approved.`,
+      });
+      loadHelpers();
+    } else {
+      Alert.alert(
+        'Error',
+        (result.payload as string) || 'Failed to approve helper.',
+      );
+    }
   };
 
   const handleReject = (helper: DailyHelpItemData) => {
@@ -204,12 +222,29 @@ const DailyHelpScreen: React.FC = () => {
       {
         text: 'Reject',
         style: 'destructive',
-        onPress: () => {
-          setHelpers(prev =>
-            prev.map(item =>
-              item.id === helper.id ? { ...item, status: 'rejected' } : item,
-            ),
+        onPress: async () => {
+          const targetId = helper.assignmentId ?? helper.id;
+          const result = await dispatch(
+            updateDailyHelperStatus({
+              assignmentId: targetId,
+              action: 'reject',
+              remarks: 'Rejected by RWA',
+            }),
           );
+
+          if (updateDailyHelperStatus.fulfilled.match(result)) {
+            showToast({
+              type: 'success',
+              title: 'Application rejected',
+              message: `${helper.name}'s application has been rejected.`,
+            });
+            loadHelpers();
+          } else {
+            Alert.alert(
+              'Error',
+              (result.payload as string) || 'Failed to reject helper.',
+            );
+          }
         },
       },
     ]);
@@ -246,8 +281,8 @@ const DailyHelpScreen: React.FC = () => {
               activeOpacity={0.7}
               onPress={() =>
                 navigation.navigate(ADD_DAILY_HELP_SCREEN, {
-                  onAddHelper: newHelper => {
-                    setHelpers(prev => [newHelper, ...prev]);
+                  onAddHelper: () => {
+                    loadHelpers();
                   },
                 })
               }
@@ -281,7 +316,7 @@ const DailyHelpScreen: React.FC = () => {
         <NoticeSearchBar
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search helper name or role"
+          placeholder="Search helper name or mobile"
           onFilterPress={() => setIsFilterModalVisible(true)}
           isFilterActive={selectedRole !== 'All'}
           containerStyle={styles.searchSpacing}
@@ -319,40 +354,53 @@ const DailyHelpScreen: React.FC = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>HELPER DIRECTORY</Text>
-          <Text style={styles.countText}>{filteredHelpers.length}</Text>
+          <Text style={styles.countText}>{helpers.length}</Text>
         </View>
       </View>
 
-      <FlatList
-        data={filteredHelpers}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        renderItem={({ item, index }) => (
-          <DailyHelpCard
-            helper={item}
-            onPress={handleOpenDetails}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            showDivider={index < filteredHelpers.length - 1}
-          />
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="account-hard-hat-outline"
-              size={wp(9)}
-              color={COLORS.mutedText}
+      {listLoading && !refreshing && helpers.length === 0 ? (
+        <View style={styles.loaderContainer}>
+          <ActivityIndicator size="large" color={COLORS.darkBtn} />
+        </View>
+      ) : (
+        <FlatList
+          data={helpers}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.darkBtn]}
             />
-            <Text style={styles.emptyTitle}>No helpers found</Text>
-            <Text style={styles.emptySubtitle}>
-              Try adjusting your search or filter criteria.
-            </Text>
-          </View>
-        }
-      />
+          }
+          renderItem={({ item, index }) => (
+            <DailyHelpCard
+              helper={item}
+              onPress={handleOpenDetails}
+              onApprove={handleApprove}
+              onReject={handleReject}
+              showDivider={index < helpers.length - 1}
+            />
+          )}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="account-hard-hat-outline"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>No helpers found</Text>
+              <Text style={styles.emptySubtitle}>
+                Try adjusting your search or filter criteria.
+              </Text>
+            </View>
+          }
+        />
+      )}
 
       <Modal
         visible={isFilterModalVisible}
@@ -516,6 +564,12 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingBottom: hp(4),
+  },
+  loaderContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: hp(8),
   },
   emptyState: {
     alignItems: 'center',

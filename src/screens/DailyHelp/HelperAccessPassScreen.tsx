@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
+  ActivityIndicator,
   Image,
   Platform,
   ScrollView,
@@ -21,6 +22,15 @@ import {
   HELPER_APPLICATION_SCREEN,
 } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  clearDailyHelperPass,
+  fetchDailyHelperPass,
+} from './Services/DailyHelpSlices';
+import {
+  selectDailyHelperPass,
+  selectDailyHelperPassLoading,
+} from './Services/DailyHelpSelectors';
 
 type PassRouteProp = RouteProp<SCREENPARAMS, typeof HELPER_ACCESS_PASS_SCREEN>;
 
@@ -69,19 +79,68 @@ const buildQrMatrix = (seedText: string): boolean[][] => {
 const HelperAccessPassScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route = useRoute<PassRouteProp>();
+  const dispatch = useAppDispatch();
 
-  const passData = route.params?.passData ?? {
-    name: 'Ramesh Kumar',
-    role: 'Maid',
-    helperId: 'CH-10245',
-    societyName: 'Omaxe Palm Residences',
-    workingDays: 'Mon – Sat',
-    statusText: 'Pass Active',
-  };
+  const apiPass = useAppSelector(selectDailyHelperPass);
+  const passLoading = useAppSelector(selectDailyHelperPassLoading);
+
+  const assignmentId = route.params?.assignmentId;
+
+  useEffect(() => {
+    if (assignmentId) {
+      dispatch(fetchDailyHelperPass(assignmentId));
+    }
+    return () => {
+      dispatch(clearDailyHelperPass());
+    };
+  }, [dispatch, assignmentId]);
+
+  const paramPass = route.params?.passData;
+
+  const passData = useMemo(() => {
+    if (apiPass) {
+      const role = apiPass.workType
+        ? apiPass.workType.charAt(0).toUpperCase() + apiPass.workType.slice(1)
+        : paramPass?.role || 'Helper';
+      return {
+        name: apiPass.helperName,
+        role,
+        helperId: apiPass.passNumber || `DH-${apiPass.assignmentId}`,
+        societyName: apiPass.societyName || paramPass?.societyName || '-',
+        workingDays:
+          Array.isArray(apiPass.workingDays) && apiPass.workingDays.length > 0
+            ? apiPass.workingDays.join(', ')
+            : paramPass?.workingDays || '-',
+        statusText:
+          apiPass.passStatus === 'active'
+            ? 'Pass Active'
+            : apiPass.passStatus
+            ? `Pass ${apiPass.passStatus.charAt(0).toUpperCase()}${apiPass.passStatus.slice(1)}`
+            : 'Pass Inactive',
+        profileImage: apiPass.profileImage || paramPass?.profileImage,
+        qrToken: apiPass.qrToken,
+        application: paramPass?.application,
+      };
+    }
+
+    return (
+      paramPass ?? {
+        name: '-',
+        role: '-',
+        helperId: '-',
+        societyName: '-',
+        workingDays: '-',
+        statusText: 'Pass Active',
+      }
+    );
+  }, [apiPass, paramPass]);
 
   const qrMatrix = useMemo(
-    () => buildQrMatrix(`${passData.helperId}-${passData.name}`),
-    [passData.helperId, passData.name],
+    () =>
+      buildQrMatrix(
+        passData.qrToken || `${passData.helperId}-${passData.name}`,
+      ),
+    [passData.qrToken, passData.helperId, passData.name],
   );
 
   const handleSharePass = async () => {
@@ -95,22 +154,29 @@ const HelperAccessPassScreen: React.FC = () => {
   };
 
   const handleViewDetails = () => {
-    navigation.navigate(HELPER_APPLICATION_SCREEN, {
-      application: passData.application ?? {
-        id: passData.helperId,
-        applicationCode: passData.helperId,
-        name: passData.name,
-        submittedBy: 'Flat B-402',
-        mobile: '98XXX 12345',
-        role: passData.role,
-        flatsServed: 'B-402',
-        submittedDate: '20 Nov 2026',
-        status: 'approved',
-        documentName: 'Identity document.pdf',
-        documentType: 'Aadhaar Card',
-      },
-    });
+    if (assignmentId || passData.application) {
+      navigation.navigate(HELPER_APPLICATION_SCREEN, {
+        assignmentId: assignmentId ?? passData.application?.assignmentId,
+        application: passData.application,
+      });
+    } else {
+      navigation.goBack();
+    }
   };
+
+  if (passLoading && !paramPass && !apiPass) {
+    return (
+      <View style={styles.screen}>
+        <StatusBar
+          barStyle="light-content"
+          {...(Platform.OS === 'android' ? { backgroundColor: '#121216' } : {})}
+        />
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator size="large" color={COLORS.white} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

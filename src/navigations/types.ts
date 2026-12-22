@@ -256,7 +256,10 @@ export type SCREENPARAMS = {
     | { onAddEntry?: (entry: BlocklistEntryData) => void }
     | undefined;
   [HELPER_APPLICATION_SCREEN]:
-    | { application?: HelperApplicationData }
+    | {
+        assignmentId?: number | string;
+        application?: HelperApplicationData;
+      }
     | undefined;
   [RESIDENTS_DIRECTORY_SCREEN]: undefined;
   [RESIDENT_DETAIL_SCREEN]: { resident?: ResidentItemData } | undefined;
@@ -266,6 +269,7 @@ export type SCREENPARAMS = {
     | undefined;
   [HELPER_ACCESS_PASS_SCREEN]:
     | {
+        assignmentId?: number | string;
         passData?: {
           name: string;
           role: string;
@@ -274,6 +278,8 @@ export type SCREENPARAMS = {
           workingDays: string;
           statusText?: string;
           profileImage?: string;
+          qrToken?: string | null;
+          passNumber?: string;
           application?: HelperApplicationData;
         };
       }

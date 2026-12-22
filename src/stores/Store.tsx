@@ -13,6 +13,7 @@ import residentsReducer from '../screens/Residents/Services/ResidentsSlices';
 import sosReducer from '../screens/SosMonitor/Services/SosSlices';
 import eventsReducer from '../screens/Events/Services/EventsSlices';
 import approvalsReducer from '../screens/Approvals/Services/ApprovalsSlices';
+import dailyHelpReducer from '../screens/DailyHelp/Services/DailyHelpSlices';
 
 const Store = configureStore({
   reducer: {
@@ -30,6 +31,7 @@ const Store = configureStore({
     sos: sosReducer,
     events: eventsReducer,
     approvals: approvalsReducer,
+    dailyHelp: dailyHelpReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -35,16 +35,28 @@ import {
   HELPER_ACCESS_PASS_SCREEN,
 } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { showToast } from '../../services/helper';
+import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
+import { fetchResidentUsers } from '../Residents/Services/ResidentsSlices';
+import { selectResidentUsers } from '../Residents/Services/ResidentsSelectors';
+import {
+  checkExistingDailyHelper,
+  createDailyHelper,
+} from './Services/DailyHelpSlices';
+import {
+  selectCheckingExistingDailyHelper,
+  selectCreatingDailyHelper,
+} from './Services/DailyHelpSelectors';
+import { DailyHelpPassData } from './Services/DailyHelpTypes';
 
 const WORKING_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const WORK_TYPES: DropdownItem[] = [
-  { id: 'Housekeeping', name: 'Housekeeping' },
-  { id: 'Maid', name: 'Maid' },
-  { id: 'Cook', name: 'Cook' },
-  { id: 'Driver', name: 'Driver' },
-  { id: 'Gardener', name: 'Gardener' },
-  { id: 'Nanny', name: 'Nanny' },
+  { id: 'maid', name: 'Maid' },
+  { id: 'cook', name: 'Cook' },
+  { id: 'driver', name: 'Driver' },
+  { id: 'gardener', name: 'Gardener' },
 ];
 
 const ARRIVAL_TIMES = [
@@ -53,20 +65,14 @@ const ARRIVAL_TIMES = [
   '09:00 AM',
   '10:00 AM',
   '11:00 AM',
+  '12:00 PM',
   '04:00 PM',
   '06:00 PM',
 ];
 
-// Mock registry of existing community helpers by mobile number
-const EXISTING_COMMUNITY_HELPERS: Record<string, ExistingHelperInfo> = {
-  '9876543210': {
-    name: 'Ramesh Kumar',
-    role: 'Maid',
-  },
-  '9822055667': {
-    name: 'Ramesh Kumar',
-    role: 'Driver',
-  },
+const formatWorkType = (workType?: string | null): string => {
+  if (!workType) return 'Helper';
+  return workType.charAt(0).toUpperCase() + workType.slice(1);
 };
 
 const formatWorkingDaysLabel = (days: string[]): string => {
@@ -90,10 +96,19 @@ const AddDailyHelpScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof ADD_DAILY_HELP_SCREEN>>();
+  const dispatch = useAppDispatch();
+
+  const societyId = useAppSelector(selectSocietyId);
+  const residentUsers = useAppSelector(selectResidentUsers);
+  const checkingExisting = useAppSelector(selectCheckingExistingDailyHelper);
+  const creating = useAppSelector(selectCreatingDailyHelper);
 
   const [mobile, setMobile] = useState('');
   const [fullName, setFullName] = useState('');
   const [workType, setWorkType] = useState<string | null>(null);
+  const [selectedResidentId, setSelectedResidentId] = useState<string | null>(
+    null,
+  );
   const [workingDays, setWorkingDays] = useState<string[]>([
     'Mon',
     'Tue',
@@ -110,6 +125,36 @@ const AddDailyHelpScreen: React.FC = () => {
   >(null);
   const [existingHelper, setExistingHelper] =
     useState<ExistingHelperInfo | null>(null);
+  const [existingHelperId, setExistingHelperId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (societyId && residentUsers.length === 0) {
+      dispatch(fetchResidentUsers({ societyId, page: 1, limit: 100 }));
+    }
+  }, [dispatch, societyId, residentUsers.length]);
+
+  const flatResidentOptions: DropdownItem[] = useMemo(() => {
+    return residentUsers
+      .filter(u => u.flatId !== null && u.flatId !== undefined)
+      .map(u => {
+        const flatLabel = u.flatNumber
+          ? u.towerName
+            ? `${u.towerName}-${u.flatNumber}`
+            : u.flatNumber
+          : `Flat ${u.flatId}`;
+        return {
+          id: String(u.id),
+          name: `${flatLabel} · ${u.name}`,
+        };
+      });
+  }, [residentUsers]);
+
+  const selectedResident = useMemo(
+    () =>
+      residentUsers.find(u => String(u.id) === String(selectedResidentId)) ??
+      null,
+    [residentUsers, selectedResidentId],
+  );
 
   const allDaysSelected = useMemo(
     () => workingDays.length === WORKING_DAYS.length,
@@ -126,42 +171,53 @@ const AddDailyHelpScreen: React.FC = () => {
     setWorkingDays(allDaysSelected ? [] : [...WORKING_DAYS]);
   };
 
-  const completeAndOpenPass = (
-    helperName: string,
-    helperRole: string,
-    helperImage?: string,
-  ) => {
-    const cleanMobile = mobile.replace(/\D/g, '').slice(-10) || '9876543210';
-    const helperCode = `CH-${Math.floor(10000 + Math.random() * 89999)}`;
-
+  const navigateToPass = (created: DailyHelpPassData) => {
+    const roleLabel = formatWorkType(created.workType);
     const newHelper: DailyHelpItemData = {
-      id: `dh-${Date.now()}`,
-      applicationCode: helperCode,
-      name: helperName,
-      role: helperRole,
-      flats: 'B-402',
-      mobile: `+91 ${cleanMobile.slice(0, 5)} ${cleanMobile.slice(5)}`,
-      submittedBy: 'Flat B-402',
-      submittedDate: moment().format('DD MMM YYYY'),
+      id: String(created.assignmentId),
+      assignmentId: created.assignmentId,
+      helperId: created.helperId,
+      societyId: created.societyId,
+      societyName: created.societyName,
+      flatId: created.flatId,
+      residentMemberId: created.residentMemberId,
+      applicationCode: created.passNumber || `DH-${created.assignmentId}`,
+      name: created.helperName,
+      role: roleLabel,
+      flats: created.flatId ? `Flat ${created.flatId}` : '-',
+      mobile: created.mobile ? `+91 ${created.mobile}` : '-',
+      submittedBy: created.flatId ? `Flat ${created.flatId}` : 'RWA',
+      submittedDate: created.createdAt
+        ? moment(created.createdAt).format('DD MMM YYYY')
+        : moment().format('DD MMM YYYY'),
       status: 'approved',
-      documentName: identityProof?.name || 'Identity document.pdf',
-      documentType: 'Aadhaar Card',
-      profileImage: helperImage || profileImage?.uri,
+      documentName: identityProof?.name || 'Identity document',
+      documentType: 'Aadhaar',
+      profileImage: created.profileImage || profileImage?.uri,
+      workingDays: created.workingDays,
+      arrivalTime: created.arrivalTime,
     };
 
     route.params?.onAddHelper?.(newHelper);
 
     navigation.replace(HELPER_ACCESS_PASS_SCREEN, {
+      assignmentId: created.assignmentId,
       passData: {
-        name: newHelper.name,
-        role: newHelper.role,
-        helperId: newHelper.applicationCode,
-        societyName: 'Omaxe Palm Residences',
-        workingDays: formatWorkingDaysLabel(workingDays),
-        statusText: 'Pass Active',
-        profileImage: newHelper.profileImage,
+        name: created.helperName,
+        role: roleLabel,
+        helperId: created.passNumber || `DH-${created.assignmentId}`,
+        societyName: created.societyName || '-',
+        workingDays: formatWorkingDaysLabel(
+          created.workingDays?.length ? created.workingDays : workingDays,
+        ),
+        statusText:
+          created.passStatus === 'active' ? 'Pass Active' : 'Pass Inactive',
+        profileImage: created.profileImage || profileImage?.uri,
+        qrToken: created.qrToken,
+        passNumber: created.passNumber,
         application: {
           id: newHelper.id,
+          assignmentId: created.assignmentId,
           applicationCode: newHelper.applicationCode,
           name: newHelper.name,
           submittedBy: newHelper.submittedBy,
@@ -172,21 +228,127 @@ const AddDailyHelpScreen: React.FC = () => {
           status: 'approved',
           documentName: newHelper.documentName,
           documentType: newHelper.documentType,
+          profileImage: newHelper.profileImage,
+          societyName: created.societyName,
+          workingDays: created.workingDays,
         },
       },
     });
   };
 
-  const handleSaveAndCreatePass = () => {
-    const cleanMobile = mobile.replace(/\D/g, '');
-    if (cleanMobile.length !== 10) {
-      Alert.alert('Invalid mobile', 'Please enter a valid 10-digit mobile number.');
+  const submitHelperCreation = async (helperIdToAssign?: number) => {
+    if (!selectedResident?.flatId) {
+      Alert.alert('Missing flat', 'Please select a flat / resident.');
       return;
     }
-    const foundExisting = EXISTING_COMMUNITY_HELPERS[cleanMobile];
-    if (foundExisting) {
-      setExistingHelper(foundExisting);
+    if (workingDays.length === 0) {
+      Alert.alert(
+        'Missing working days',
+        'Please select at least one working day.',
+      );
       return;
+    }
+
+    const formattedArrivalTime = arrivalTime
+      ? moment(arrivalTime, 'hh:mm A').format('HH:mm:ss')
+      : undefined;
+
+    const cleanMobile = mobile.replace(/\D/g, '').slice(-10);
+
+    const payload = helperIdToAssign
+      ? {
+          helperId: helperIdToAssign,
+          flatId: Number(selectedResident.flatId),
+          residentMemberId: Number(selectedResident.id),
+          workingDays,
+          ...(formattedArrivalTime ? { arrivalTime: formattedArrivalTime } : {}),
+          entryRule: 'auto_entry',
+          notifyOnEntry: true,
+          notifyOnExit: true,
+        }
+      : {
+          helperName: fullName.trim(),
+          mobile: cleanMobile,
+          workType: workType || 'maid',
+          profileImage: profileImage?.uri || null,
+          identityProofType: 'aadhaar',
+          identityProof: identityProof?.uri || null,
+          flatId: Number(selectedResident.flatId),
+          residentMemberId: Number(selectedResident.id),
+          workingDays,
+          ...(formattedArrivalTime ? { arrivalTime: formattedArrivalTime } : {}),
+          entryRule: 'auto_entry',
+          notifyOnEntry: true,
+          notifyOnExit: true,
+          validFrom: moment().format('YYYY-MM-DD'),
+          validUntil: moment().add(1, 'year').format('YYYY-MM-DD'),
+        };
+
+    const result = await dispatch(createDailyHelper(payload));
+
+    if (createDailyHelper.fulfilled.match(result)) {
+      showToast({
+        type: 'success',
+        title: 'Daily helper added',
+        message: `${result.payload.helperName} has been added and pass created.`,
+      });
+      navigateToPass(result.payload);
+    } else {
+      Alert.alert(
+        'Failed to Add Helper',
+        (result.payload as string) || 'Something went wrong.',
+      );
+    }
+  };
+
+  const handleSaveAndCreatePass = async () => {
+    const cleanMobile = mobile.replace(/\D/g, '');
+    if (cleanMobile.length !== 10) {
+      Alert.alert(
+        'Invalid mobile',
+        'Please enter a valid 10-digit mobile number.',
+      );
+      return;
+    }
+
+    if (!selectedResident?.flatId) {
+      Alert.alert('Missing flat', 'Please select a flat / resident.');
+      return;
+    }
+
+    if (workingDays.length === 0) {
+      Alert.alert(
+        'Missing working days',
+        'Please select at least one working day.',
+      );
+      return;
+    }
+
+    const checkResult = await dispatch(
+      checkExistingDailyHelper({
+        mobile: cleanMobile,
+        flatId: Number(selectedResident.flatId),
+      }),
+    );
+
+    if (checkExistingDailyHelper.fulfilled.match(checkResult)) {
+      const { exists, helper, assignment } = checkResult.payload;
+      if (exists && helper) {
+        if (assignment) {
+          Alert.alert(
+            'Already Assigned',
+            `${helper.helperName} is already assigned to this flat (Status: ${assignment.status}).`,
+          );
+          return;
+        }
+        setExistingHelperId(helper.helperId);
+        setExistingHelper({
+          name: helper.helperName,
+          role: formatWorkType(helper.workType),
+          profileImage: helper.profileImage || undefined,
+        });
+        return;
+      }
     }
 
     if (!fullName.trim()) {
@@ -197,12 +359,8 @@ const AddDailyHelpScreen: React.FC = () => {
       Alert.alert('Missing work type', 'Please select a work type.');
       return;
     }
-    if (workingDays.length === 0) {
-      Alert.alert('Missing working days', 'Please select at least one working day.');
-      return;
-    }
 
-    completeAndOpenPass(fullName.trim(), workType);
+    await submitHelperCreation();
   };
 
   return (
@@ -268,6 +426,16 @@ const AddDailyHelpScreen: React.FC = () => {
           value={workType}
           onChange={val => setWorkType(String(val))}
           placeholder="Select work type"
+          containerStyle={styles.dropdownSpacing}
+        />
+
+        <CustomDropdown
+          label="Flat / Resident"
+          required
+          data={flatResidentOptions}
+          value={selectedResidentId}
+          onChange={val => setSelectedResidentId(String(val))}
+          placeholder="Select flat & resident"
           containerStyle={styles.dropdownSpacing}
         />
 
@@ -353,6 +521,8 @@ const AddDailyHelpScreen: React.FC = () => {
         <SubmitButton
           title="Save & Create Pass"
           onPress={handleSaveAndCreatePass}
+          loading={checkingExisting || creating}
+          disabled={checkingExisting || creating}
           containerStyle={styles.submitContainer}
           buttonStyle={styles.submitBtn}
         />
@@ -405,16 +575,16 @@ const AddDailyHelpScreen: React.FC = () => {
       <ExistingHelperModal
         visible={existingHelper !== null}
         helper={existingHelper}
-        onCancel={() => setExistingHelper(null)}
-        onAddHelper={() => {
-          const selected = existingHelper;
+        onCancel={() => {
           setExistingHelper(null);
-          if (selected) {
-            completeAndOpenPass(
-              selected.name,
-              selected.role,
-              selected.profileImage,
-            );
+          setExistingHelperId(null);
+        }}
+        onAddHelper={() => {
+          const helperIdToUse = existingHelperId;
+          setExistingHelper(null);
+          setExistingHelperId(null);
+          if (helperIdToUse) {
+            submitHelperCreation(helperIdToUse);
           }
         }}
       />
