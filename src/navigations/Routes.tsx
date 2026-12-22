@@ -64,7 +64,6 @@ import {
   MODERATION_QUEUE_SCREEN,
   REVIEW_REPORT_SCREEN,
   VISITOR_LOG_SCREEN,
-  INSIDE_NOW_SCREEN,
   GUARDS_SCREEN,
   ADD_GUARD_SCREEN,
   GUARD_DETAIL_SCREEN,
@@ -148,7 +147,7 @@ import {
   ModerationQueueScreen,
   ReviewReportScreen,
 } from '../screens/Moderation';
-import { VisitorLogScreen, InsideNowScreen } from '../screens/Visitors';
+import { VisitorLogScreen } from '../screens/Visitors';
 import {
   ResidentsDirectoryScreen,
   ResidentDetailScreen,
@@ -521,11 +520,6 @@ const Routes = () => {
         <Stack.Screen
           name={VISITOR_LOG_SCREEN}
           component={VisitorLogScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name={INSIDE_NOW_SCREEN}
-          component={InsideNowScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen

@@ -6,6 +6,7 @@ export type VisitorBadgeStatus = 'Inside' | 'Exited' | 'Expected' | 'Waiting';
 
 export interface VisitorItemData {
   id: string;
+  visitLogId?: number | string;
   name: string;
   flat: string;
   visitorType: 'Guest' | 'Delivery' | 'Daily help';

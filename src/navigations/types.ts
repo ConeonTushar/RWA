@@ -55,7 +55,6 @@ import {
   MODERATION_QUEUE_SCREEN,
   REVIEW_REPORT_SCREEN,
   VISITOR_LOG_SCREEN,
-  INSIDE_NOW_SCREEN,
   GUARDS_SCREEN,
   ADD_GUARD_SCREEN,
   GUARD_DETAIL_SCREEN,
@@ -241,7 +240,6 @@ export type SCREENPARAMS = {
       }
     | undefined;
   [VISITOR_LOG_SCREEN]: undefined;
-  [INSIDE_NOW_SCREEN]: undefined;
   [GUARDS_SCREEN]: undefined;
   [ADD_GUARD_SCREEN]:
     | {

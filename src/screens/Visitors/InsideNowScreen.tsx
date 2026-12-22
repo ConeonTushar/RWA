@@ -158,9 +158,7 @@ const InsideNowScreen: React.FC = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>CURRENTLY INSIDE</Text>
-          <Text style={styles.countText}>
-            {filteredPeople.length} PEOPLE
-          </Text>
+          <Text style={styles.countText}>{filteredPeople.length} PEOPLE</Text>
         </View>
       </View>
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  ActivityIndicator,
   Image,
   Modal,
   StyleSheet,
@@ -15,25 +16,33 @@ import { VisitorItemData } from './types';
 export interface VisitorDetailModalProps {
   visible: boolean;
   visitor: VisitorItemData | null;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onClose: () => void;
 }
 
 const VisitorDetailModal: React.FC<VisitorDetailModalProps> = ({
   visible,
   visitor,
+  loading = false,
+  error = null,
+  onRetry,
   onClose,
 }) => {
-  if (!visitor) {
+  if (!visible) {
     return null;
   }
 
-  const rows = [
-    { label: 'Flat number', value: visitor.flat },
-    { label: 'Visitor type', value: visitor.visitorType },
-    { label: 'Entry time', value: visitor.entryTime },
-    { label: 'Time inside', value: visitor.timeInside || '1h 20m' },
-    { label: 'Guard', value: visitor.guardName },
-  ];
+  const rows = visitor
+    ? [
+        { label: 'Flat number', value: visitor.flat },
+        { label: 'Visitor type', value: visitor.visitorType },
+        { label: 'Entry time', value: visitor.entryTime },
+        { label: 'Time inside', value: visitor.timeInside || '-' },
+        { label: 'Guard', value: visitor.guardName },
+      ]
+    : [];
 
   return (
     <Modal
@@ -63,33 +72,54 @@ const VisitorDetailModal: React.FC<VisitorDetailModalProps> = ({
             <Text style={styles.headerTitle}>Visitor</Text>
           </View>
 
-          <View style={styles.profileCenter}>
-            {visitor.avatarUrl ? (
-              <Image
-                source={{ uri: visitor.avatarUrl }}
-                style={styles.avatarImage}
-              />
-            ) : (
-              <View style={styles.avatarFallback}>
-                <VectorIcon
-                  type="Feather"
-                  name="user"
-                  size={wp(10)}
-                  color={COLORS.textSecondary}
-                />
+          {loading ? (
+            <View style={styles.loaderBox}>
+              <ActivityIndicator size="large" color={COLORS.primary} />
+            </View>
+          ) : error && !visitor ? (
+            <View style={styles.loaderBox}>
+              <Text style={styles.errorText}>{error}</Text>
+              {onRetry ? (
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={onRetry}
+                  style={styles.retryButton}
+                >
+                  <Text style={styles.retryText}>Retry</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : visitor ? (
+            <>
+              <View style={styles.profileCenter}>
+                {visitor.avatarUrl ? (
+                  <Image
+                    source={{ uri: visitor.avatarUrl }}
+                    style={styles.avatarImage}
+                  />
+                ) : (
+                  <View style={styles.avatarFallback}>
+                    <VectorIcon
+                      type="Feather"
+                      name="user"
+                      size={wp(10)}
+                      color={COLORS.textSecondary}
+                    />
+                  </View>
+                )}
+                <Text style={styles.visitorName}>{visitor.name}</Text>
               </View>
-            )}
-            <Text style={styles.visitorName}>{visitor.name}</Text>
-          </View>
 
-          <View style={styles.detailsList}>
-            {rows.map(row => (
-              <View key={row.label} style={styles.detailRow}>
-                <Text style={styles.detailLabel}>{row.label}</Text>
-                <Text style={styles.detailValue}>{row.value}</Text>
+              <View style={styles.detailsList}>
+                {rows.map(row => (
+                  <View key={row.label} style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>{row.label}</Text>
+                    <Text style={styles.detailValue}>{row.value}</Text>
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -124,6 +154,29 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.l2,
     color: COLORS.darkText,
+  },
+  loaderBox: {
+    paddingVertical: hp(8),
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.red,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: hp(1.8),
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(0.9),
+    borderRadius: wp(5),
+    backgroundColor: COLORS.primary,
+  },
+  retryText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.white,
   },
   profileCenter: {
     alignItems: 'center',
