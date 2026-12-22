@@ -70,6 +70,11 @@ import {
   HELPER_ACCESS_PASS_SCREEN,
   PROMOTION_BANNER_SCREEN,
   ADD_PROMOTION_BANNER_SCREEN,
+  PROFILE_HUB_SCREEN,
+  MY_PROFILE_SCREEN,
+  SOCIETY_DETAILS_SCREEN,
+  PROFILE_SOCIETY_STRUCTURE_SCREEN,
+  DOCUMENTS_VERIFICATION_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
@@ -298,6 +303,11 @@ export type SCREENPARAMS = {
         onAddBanner?: (banner: PromotionBannerItem) => void;
       }
     | undefined;
+  [PROFILE_HUB_SCREEN]: undefined;
+  [MY_PROFILE_SCREEN]: undefined;
+  [SOCIETY_DETAILS_SCREEN]: undefined;
+  [PROFILE_SOCIETY_STRUCTURE_SCREEN]: undefined;
+  [DOCUMENTS_VERIFICATION_SCREEN]: undefined;
 };
 
 export const navigationRef: any = React.createRef();

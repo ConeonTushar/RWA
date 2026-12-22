@@ -79,6 +79,11 @@ import {
   BLOCKLIST_SCREEN,
   ADD_TO_BLOCKLIST_SCREEN,
   HELPER_APPLICATION_SCREEN,
+  PROFILE_HUB_SCREEN,
+  MY_PROFILE_SCREEN,
+  SOCIETY_DETAILS_SCREEN,
+  PROFILE_SOCIETY_STRUCTURE_SCREEN,
+  DOCUMENTS_VERIFICATION_SCREEN,
 } from './url';
 import { SCREENPARAMS } from './types';
 import SplashScreen from '../screens/SplashScreen/SplashScreen';
@@ -175,6 +180,13 @@ import {
   AddToBlocklistScreen,
   HelperApplicationScreen,
 } from '../screens/Blocklist';
+import {
+  ProfileHubScreen,
+  MyProfileScreen,
+  SocietyDetailsScreen,
+  ProfileSocietyStructureScreen,
+  DocumentsVerificationScreen,
+} from '../screens/Profile';
 
 const Stack = createNativeStackNavigator<SCREENPARAMS>();
 const Routes = () => {
@@ -595,6 +607,31 @@ const Routes = () => {
         <Stack.Screen
           name={ADD_PROMOTION_BANNER_SCREEN}
           component={AddPromotionBannerScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={PROFILE_HUB_SCREEN}
+          component={ProfileHubScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={MY_PROFILE_SCREEN}
+          component={MyProfileScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={SOCIETY_DETAILS_SCREEN}
+          component={SocietyDetailsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={PROFILE_SOCIETY_STRUCTURE_SCREEN}
+          component={ProfileSocietyStructureScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={DOCUMENTS_VERIFICATION_SCREEN}
+          component={DocumentsVerificationScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>

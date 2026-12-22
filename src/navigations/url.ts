@@ -102,4 +102,11 @@ export const HELPER_ACCESS_PASS_SCREEN = 'HelperAccessPassScreen';
 export const PROMOTION_BANNER_SCREEN = 'PromotionBannerScreen';
 export const ADD_PROMOTION_BANNER_SCREEN = 'AddPromotionBannerScreen';
 
+// Profile screens
+export const PROFILE_HUB_SCREEN = 'ProfileHubScreen';
+export const MY_PROFILE_SCREEN = 'MyProfileScreen';
+export const SOCIETY_DETAILS_SCREEN = 'SocietyDetailsScreen';
+export const PROFILE_SOCIETY_STRUCTURE_SCREEN = 'ProfileSocietyStructureScreen';
+export const DOCUMENTS_VERIFICATION_SCREEN = 'DocumentsVerificationScreen';
+
 

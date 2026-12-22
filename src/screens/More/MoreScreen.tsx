@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -31,14 +31,16 @@ import {
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
   POLLS_SCREEN,
+  PROFILE_HUB_SCREEN,
   PROMOTION_BANNER_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   RESIDENTS_DIRECTORY_SCREEN,
   SOS_ALERTS_LIST_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
-import { useAppDispatch } from '../../stores/hooks';
-import { logout, logoutUser } from '../Onboarding/Services/Auth.slices';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { fetchProfile, logout, logoutUser } from '../Onboarding/Services/Auth.slices';
+import { selectProfile } from '../Onboarding/Services/Auth.selector';
 import asyncStorageService from '../../services/asyncStorage';
 import { RWA_USER_TOKEN_KEY } from '../../utils/constants';
 
@@ -261,7 +263,14 @@ const MORE_SECTIONS: MoreSectionData[] = [
 const MoreScreen = () => {
   const navigation = useNavigation<any>();
   const dispatch = useAppDispatch();
+  const profile = useAppSelector(selectProfile);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (!profile) {
+      dispatch(fetchProfile());
+    }
+  }, [dispatch, profile]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -339,6 +348,8 @@ const MoreScreen = () => {
           isSearchActive={isSearchOpen}
           onSearchPress={handleToggleSearch}
           onNotificationPress={() => navigation.navigate(NOTIFICATIONS_SCREEN)}
+          onProfilePress={() => navigation.navigate(PROFILE_HUB_SCREEN)}
+          profileImage={profile?.profileImage}
         />
 
         {isSearchOpen && (
