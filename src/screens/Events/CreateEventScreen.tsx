@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -32,6 +33,8 @@ import {
 import { createEvent, updateEvent } from './Services/EventsSlices';
 import { formatEventDateTimeLabel } from './Services/EventsHelpers';
 import { showToast } from '../../services/helper';
+import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
+import { useS3Upload } from '../../hooks/useS3Upload';
 
 type PickerField = 'eventDate' | 'startTime' | 'endTime';
 
@@ -61,13 +64,19 @@ const CreateEventScreen: React.FC = () => {
 
   const createLoading = useAppSelector(selectCreateEventLoading);
   const updateLoading = useAppSelector(selectUpdateEventLoading);
-  const submitting = isEditMode ? updateLoading : createLoading;
+  const { uploadToS3, uploadLoading } = useS3Upload();
+  const submitting = (isEditMode ? updateLoading : createLoading) || uploadLoading;
 
   const [eventName, setEventName] = useState(eventToEdit?.name ?? '');
   const [subtitle, setSubtitle] = useState(eventToEdit?.subtitle ?? '');
   const [description, setDescription] = useState(
     eventToEdit?.description ?? '',
   );
+  const [eventImage, setEventImage] = useState<PickedImage | null>(null);
+  const [existingImageUrl, setExistingImageUrl] = useState<string | null>(
+    eventToEdit?.imageUrl ?? null,
+  );
+  const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [venue, setVenue] = useState(eventToEdit?.location ?? '');
   const [eventDate, setEventDate] = useState<Date | null>(() =>
     parseDateValue(eventToEdit?.eventDate),
@@ -173,6 +182,27 @@ const CreateEventScreen: React.FC = () => {
     const parsedFee = parseFloat(feePerPerson);
     const isFree = !Number.isFinite(parsedFee) || parsedFee <= 0;
 
+    let uploadedBannerUrl = existingImageUrl || undefined;
+    if (eventImage?.uri) {
+      try {
+        const s3Url = await uploadToS3({
+          image: eventImage.uri,
+          type: eventImage.type,
+          fileName: eventImage.name,
+        });
+        if (s3Url) {
+          uploadedBannerUrl = s3Url;
+        }
+      } catch (uploadErr: any) {
+        showToast({
+          type: 'error',
+          title: 'Image upload failed',
+          message: uploadErr?.message || 'Failed to upload event image.',
+        });
+        return;
+      }
+    }
+
     if (isEditMode && eventToEdit) {
       try {
         const res = await dispatch(
@@ -181,6 +211,7 @@ const CreateEventScreen: React.FC = () => {
             title: eventName.trim(),
             ...(subtitle.trim() ? { subtitle: subtitle.trim() } : {}),
             ...(description.trim() ? { description: description.trim() } : {}),
+            ...(uploadedBannerUrl ? { bannerUrl: uploadedBannerUrl } : {}),
             eventDate: formattedDate,
             startTime: formattedStartTime,
             ...(formattedEndTime ? { endTime: formattedEndTime } : {}),
@@ -216,6 +247,7 @@ const CreateEventScreen: React.FC = () => {
           title: eventName.trim(),
           ...(subtitle.trim() ? { subtitle: subtitle.trim() } : {}),
           ...(description.trim() ? { description: description.trim() } : {}),
+          ...(uploadedBannerUrl ? { bannerUrl: uploadedBannerUrl } : {}),
           eventDate: formattedDate,
           startTime: formattedStartTime,
           venue: venue.trim(),
@@ -233,6 +265,7 @@ const CreateEventScreen: React.FC = () => {
         name: result.data.title || eventName.trim(),
         subtitle: subtitle.trim() || undefined,
         description: description.trim() || undefined,
+        imageUrl: uploadedBannerUrl,
         dateTimeLabel: formatEventDateTimeLabel(
           formattedDate,
           formattedStartTime,
@@ -337,6 +370,49 @@ const CreateEventScreen: React.FC = () => {
           multiline
           containerStyle={styles.fieldSpacing}
         />
+
+        <View style={styles.fieldSpacing}>
+          <Text style={styles.fieldLabel}>Event Image (optional)</Text>
+          {eventImage?.uri || existingImageUrl ? (
+            <View style={styles.imagePreviewContainer}>
+              <Image
+                source={{ uri: eventImage?.uri || existingImageUrl || '' }}
+                style={styles.imagePreview}
+                resizeMode="cover"
+              />
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setImagePickerVisible(true)}
+                style={styles.changeImageButton}
+              >
+                <VectorIcon
+                  type="Feather"
+                  name="edit-2"
+                  size={wp(4)}
+                  color={COLORS.white}
+                />
+                <Text style={styles.changeImageText}>Change</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => setImagePickerVisible(true)}
+              style={styles.imageUploadBox}
+            >
+              <VectorIcon
+                type="Feather"
+                name="image"
+                size={wp(6)}
+                color={COLORS.primary}
+              />
+              <Text style={styles.imageUploadTitle}>Upload event image</Text>
+              <Text style={styles.imageUploadSubtitle}>
+                Tap to take a photo or choose from gallery
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
 
         <View style={styles.fieldSpacing}>
           <Text style={styles.fieldLabel}>
@@ -487,6 +563,21 @@ const CreateEventScreen: React.FC = () => {
           onChange={handlePickerChange}
         />
       )}
+
+      <ImagePickerModal
+        visible={imagePickerVisible}
+        onClose={() => setImagePickerVisible(false)}
+        onImagePicked={image => {
+          setEventImage(image);
+          setExistingImageUrl(null);
+        }}
+        onRemoveImage={() => {
+          setEventImage(null);
+          setExistingImageUrl(null);
+        }}
+        hasImage={Boolean(eventImage || existingImageUrl)}
+        title="Upload Event Image"
+      />
     </KeyboardAvoidingView>
   );
 };
@@ -579,5 +670,56 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.small,
     color: COLORS.primary,
+  },
+  imageUploadBox: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: COLORS.inputBorder,
+    borderRadius: wp(2.5),
+    paddingVertical: hp(2.4),
+    paddingHorizontal: wp(4),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.white,
+  },
+  imageUploadTitle: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.darkText,
+    marginTop: hp(0.8),
+  },
+  imageUploadSubtitle: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xxsmall,
+    color: COLORS.textSecondary,
+    marginTop: hp(0.3),
+  },
+  imagePreviewContainer: {
+    position: 'relative',
+    borderRadius: wp(2.5),
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.inputBorder,
+  },
+  imagePreview: {
+    width: '100%',
+    height: hp(20),
+  },
+  changeImageButton: {
+    position: 'absolute',
+    right: wp(3),
+    bottom: hp(1.2),
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    paddingHorizontal: wp(3),
+    paddingVertical: hp(0.6),
+    borderRadius: wp(2),
+    gap: wp(1.5),
+  },
+  changeImageText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xxsmall,
+    color: COLORS.white,
   },
 });

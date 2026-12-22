@@ -82,13 +82,13 @@ const MORE_SECTIONS: MoreSectionData[] = [
         iconType: 'MaterialCommunityIcons',
         route: PROMOTION_BANNER_SCREEN,
       },
-      {
-        id: 'moderation-queue',
-        label: 'Moderation Queue',
-        iconName: 'shield-check-outline',
-        iconType: 'MaterialCommunityIcons',
-        route: MODERATION_QUEUE_SCREEN,
-      },
+      // {
+      //   id: 'moderation-queue',
+      //   label: 'Moderation Queue',
+      //   iconName: 'shield-check-outline',
+      //   iconType: 'MaterialCommunityIcons',
+      //   route: MODERATION_QUEUE_SCREEN,
+      // },
     ],
   },
   {
@@ -342,10 +342,7 @@ const MoreScreen = () => {
         />
 
         {isSearchOpen && (
-          <MoreSearchBar
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
+          <MoreSearchBar value={searchQuery} onChangeText={setSearchQuery} />
         )}
 
         {filteredSections.length > 0 ? (

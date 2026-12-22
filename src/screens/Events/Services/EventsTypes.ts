@@ -60,6 +60,7 @@ export interface CreateEventPayload {
   title: string;
   subtitle?: string;
   description?: string;
+  bannerUrl?: string;
   eventDate: string;
   startTime: string;
   venue: string;
@@ -96,6 +97,7 @@ export interface UpdateEventPayload {
   title?: string;
   subtitle?: string;
   description?: string;
+  bannerUrl?: string;
   eventDate?: string;
   startTime?: string;
   endTime?: string;
