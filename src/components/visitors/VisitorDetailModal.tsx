@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   Modal,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -72,8 +73,8 @@ const VisitorDetailModal: React.FC<VisitorDetailModalProps> = ({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View style={styles.backdrop}>
-        <View style={styles.sheet}>
+      <Pressable style={styles.backdrop} onPress={onClose}>
+        <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.headerRow}>
             <TouchableOpacity
               accessibilityRole="button"
@@ -144,8 +145,8 @@ const VisitorDetailModal: React.FC<VisitorDetailModalProps> = ({
               </ScrollView>
             </>
           ) : null}
-        </View>
-      </View>
+        </Pressable>
+      </Pressable>
     </Modal>
   );
 };
