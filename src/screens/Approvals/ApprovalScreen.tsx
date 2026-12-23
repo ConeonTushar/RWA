@@ -412,36 +412,6 @@ const ApprovalScreen: React.FC = () => {
           hasUnreadNotification={true}
         />
 
-        {/* Local Businesses Button */}
-        <TouchableOpacity
-          style={styles.localBusinessButton}
-          activeOpacity={0.75}
-          onPress={handleLocalBusinessesPress}
-        >
-          <View style={styles.localBusinessLeft}>
-            <View style={styles.localBusinessIconBox}>
-              <VectorIcon
-                type="MaterialCommunityIcons"
-                name="storefront-outline"
-                size={wp(5)}
-                color={COLORS.greenPrimary}
-              />
-            </View>
-            <View style={styles.localBusinessTextBox}>
-              <Text style={styles.localBusinessTitle}>Local Businesses</Text>
-              <Text style={styles.localBusinessSubtitle}>
-                Review and manage local business listings
-              </Text>
-            </View>
-          </View>
-          <VectorIcon
-            type="Feather"
-            name="chevron-right"
-            size={wp(4.8)}
-            color={COLORS.textSecondary}
-          />
-        </TouchableOpacity>
-
         {/* Collapsible Search Bar */}
         {isSearchVisible && (
           <View style={styles.searchBarContainer}>
