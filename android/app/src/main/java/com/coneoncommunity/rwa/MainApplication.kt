@@ -1,4 +1,4 @@
-package com.rwa
+package com.coneoncommunity.rwa
 
 import android.app.Application
 import com.facebook.react.PackageList

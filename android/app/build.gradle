@@ -78,9 +78,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.rwa"
+    namespace "com.coneoncommunity.rwa"
     defaultConfig {
-        applicationId "com.rwa"
+        applicationId "com.coneoncommunity.rwa"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
