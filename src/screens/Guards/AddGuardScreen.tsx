@@ -383,7 +383,8 @@ const AddGuardScreen: React.FC = () => {
   return (
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
     >
       <View style={styles.headerWrapper}>
         <NoticeHeader
@@ -600,7 +601,9 @@ const AddGuardScreen: React.FC = () => {
             Upload a valid government-issued identity document.
           </Text>
         </TouchableOpacity>
+      </ScrollView>
 
+      <View style={styles.bottomFooter}>
         <SubmitButton
           title={isEditMode ? 'Update Guard' : 'Save Guard'}
           onPress={handleSaveGuard}
@@ -608,7 +611,7 @@ const AddGuardScreen: React.FC = () => {
           disabled={isSubmitting}
           containerStyle={styles.saveBtnContainer}
         />
-      </ScrollView>
+      </View>
 
       <ImagePickerModal
         visible={pickerTarget !== null}
@@ -766,7 +769,15 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: hp(0.4),
   },
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+  },
   saveBtnContainer: {
-    paddingTop: hp(1.5),
+    paddingTop: 0,
   },
 });

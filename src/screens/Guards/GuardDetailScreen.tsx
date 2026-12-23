@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Image,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -229,16 +230,18 @@ const GuardDetailScreen: React.FC = () => {
           ) : (
             <Text style={styles.emptyDocText}>No identity document uploaded</Text>
           )}
-
-          {guardDetail ? (
-            <SubmitButton
-              title="Edit guard"
-              onPress={handleEditPress}
-              containerStyle={styles.editButtonContainer}
-            />
-          ) : null}
         </ScrollView>
       )}
+
+      {guardDetail ? (
+        <View style={styles.bottomFooter}>
+          <SubmitButton
+            title="Edit guard"
+            onPress={handleEditPress}
+            containerStyle={styles.editButtonContainer}
+          />
+        </View>
+      ) : null}
 
       <Modal
         visible={previewVisible}
@@ -434,8 +437,16 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xsmall,
     color: COLORS.textSecondary,
   },
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+  },
   editButtonContainer: {
-    marginTop: hp(3.5),
+    paddingTop: 0,
   },
   modalBackdrop: {
     flex: 1,

@@ -363,7 +363,7 @@ const SocietyDocumentsScreen = () => {
               {/* Card 2: Society bylaws */}
               {renderUploadCard(
                 'bylaws',
-                'Society bylaws',
+                'Society by laws',
                 'Upload an accepted ownership document as defined by society.',
               )}
 
