@@ -1,7 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { AuthState, RoleOption, UserProfile } from './Auth.types';
 import { AUTH_API_URLS } from './Auth.constants';
-import { postData, deleteData, getData } from '../../../services/httpServices';
+import {
+  postData,
+  patchData,
+  deleteData,
+  getData,
+} from '../../../services/httpServices';
 import asyncStorageService from '../../../services/asyncStorage';
 import { RWA_USER_TOKEN_KEY } from '../../../utils/constants';
 
@@ -103,28 +108,34 @@ export interface SignupPayload {
   } | null;
 }
 
+const buildUserFormData = (userData: SignupPayload | FormData): FormData => {
+  if (userData instanceof FormData) {
+    return userData;
+  }
+  const body = new FormData();
+  body.append('fullName', userData.fullName);
+  body.append('email', userData.email ?? '');
+  if (userData.role !== null && userData.role !== undefined) {
+    body.append('role', String(userData.role));
+  }
+  if (userData.profileImage?.uri) {
+    const rawType = userData.profileImage.type || 'image/jpeg';
+    const normalizedType =
+      rawType.toLowerCase() === 'image/jpg' ? 'image/jpeg' : rawType;
+    body.append('profileImage', {
+      uri: userData.profileImage.uri,
+      type: normalizedType,
+      name: userData.profileImage.name || 'profile.jpg',
+    } as any);
+  }
+  return body;
+};
+
 export const registerUser = createAsyncThunk(
   'auth/registerUser',
   async (userData: SignupPayload | FormData, { rejectWithValue }) => {
     try {
-      let body: FormData;
-      if (userData instanceof FormData) {
-        body = userData;
-      } else {
-        body = new FormData();
-        body.append('fullName', userData.fullName);
-        body.append('email', userData.email ?? '');
-        if (userData.role !== null && userData.role !== undefined) {
-          body.append('role', String(userData.role));
-        }
-        if (userData.profileImage?.uri) {
-          body.append('profileImage', {
-            uri: userData.profileImage.uri,
-            type: userData.profileImage.type || 'image/jpeg',
-            name: userData.profileImage.name || 'profile.jpg',
-          } as any);
-        }
-      }
+      const body = buildUserFormData(userData);
 
       const result: any = await postData({
         url: AUTH_API_URLS.SIGNUP,
@@ -139,6 +150,34 @@ export const registerUser = createAsyncThunk(
         return rejectWithValue(result?.message || 'Error registering user');
       }
       return result.data || result;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Something went wrong');
+    }
+  },
+);
+
+export const updateUserProfile = createAsyncThunk(
+  'auth/updateUserProfile',
+  async (userData: SignupPayload | FormData, { rejectWithValue }) => {
+    try {
+      const body = buildUserFormData(userData);
+      console.log('updateUserProfile FormData:', (body as any)?._parts ?? body);
+
+      const result: any = await patchData({
+        url: AUTH_API_URLS.SIGNUP,
+        body,
+        customHeaders: {
+          'Content-Type': 'multipart/form-data',
+        },
+        allowCallWithoutToken: false,
+      });
+      if (typeof result === 'string') return rejectWithValue(result);
+      if (!result?.status) {
+        return rejectWithValue(result?.message || 'Error updating profile');
+      }
+      return result.data
+        ? { ...result.data, message: result?.message }
+        : result;
     } catch (error: any) {
       return rejectWithValue(error.message || 'Something went wrong');
     }
@@ -288,6 +327,24 @@ const authSlice = createSlice({
         state.loading = false;
       })
       .addCase(registerUser.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      .addCase(updateUserProfile.pending, state => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        state.loading = false;
+        if (action.payload && typeof action.payload === 'object') {
+          state.profile = {
+            ...(state.profile || {}),
+            ...action.payload,
+          };
+        }
+      })
+      .addCase(updateUserProfile.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       })

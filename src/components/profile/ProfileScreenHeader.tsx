@@ -86,8 +86,8 @@ const styles = StyleSheet.create({
     paddingVertical: hp(0.4),
   },
   title: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.l1,
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.l2,
     color: COLORS.darkText,
     flexShrink: 1,
   },
@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
     borderRadius: wp(5),
   },
   editBtnText: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.tiny,
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.minTiny,
     color: COLORS.white,
   },
 });

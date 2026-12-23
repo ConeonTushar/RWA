@@ -16,6 +16,7 @@ import {
   UpdateSocietyAddressPayload,
   UpdateSocietyDetailsPayload,
   UpdateSocietyInfoPayload,
+  UpdateSocietyPayload,
   UploadSocietyDocumentsPayload,
 } from './SocietyRegister.types';
 
@@ -327,6 +328,48 @@ export const createSociety = createAsyncThunk(
   },
 );
 
+export const updateSociety = createAsyncThunk(
+  'societyRegister/updateSociety',
+  async (payload: UpdateSocietyPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, ...fields } = payload;
+      const body: Record<string, any> = {
+        societyName: fields.societyName,
+        societyType: fields.societyType,
+        registrationType: fields.registrationType,
+      };
+      if (fields.registeringAuthority) {
+        body.registeringAuthority = fields.registeringAuthority;
+      }
+      if (
+        fields.formationYear !== null &&
+        fields.formationYear !== undefined &&
+        !Number.isNaN(fields.formationYear)
+      ) {
+        body.formationYear = Number(fields.formationYear);
+      }
+
+      const result: any = await patchData({
+        url: SOCIETY_REGISTER_API_URLS.UPDATE_SOCIETY(societyId),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(result?.message || 'Failed to update society');
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to update society');
+    }
+  },
+);
+
 const buildSocietyAddressBody = (
   addressFields: Omit<SaveSocietyAddressPayload, 'societyId'>,
   stringifyCoords = false,
@@ -453,6 +496,43 @@ export const updateSocietyDetails = createAsyncThunk(
         );
       }
       return result?.data ?? result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to update society details',
+      );
+    }
+  },
+);
+
+export const patchSocietyDetails = createAsyncThunk(
+  'societyRegister/patchSocietyDetails',
+  async (payload: UpdateSocietyDetailsPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, ...details } = payload;
+      const result: any = await patchData({
+        url: SOCIETY_REGISTER_API_URLS.UPDATE_SOCIETY_DETAILS(societyId),
+        body: {
+          isIndependentHouses: details.isIndependentHouses,
+          numberOfTowersBlocks: details.numberOfTowersBlocks,
+          totalFlatsHouses: details.totalFlatsHouses,
+          numberOfGates: details.numberOfGates,
+          gates: details.gates,
+          amenityIds: details.amenityIds,
+        },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to update society details',
+        );
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
     } catch (error: any) {
       return rejectWithValue(
         error?.message || 'Failed to update society details',
@@ -707,6 +787,19 @@ const societyRegisterSlice = createSlice({
         state.error =
           (action.payload as string) || 'Failed to create society';
       })
+      .addCase(updateSociety.pending, state => {
+        state.submitting = true;
+        state.error = null;
+      })
+      .addCase(updateSociety.fulfilled, (state, action) => {
+        state.submitting = false;
+        state.societyDetails = action.payload;
+      })
+      .addCase(updateSociety.rejected, (state, action) => {
+        state.submitting = false;
+        state.error =
+          (action.payload as string) || 'Failed to update society';
+      })
       .addCase(saveSocietyAddress.pending, state => {
         state.savingAddress = true;
         state.error = null;
@@ -747,8 +840,23 @@ const societyRegisterSlice = createSlice({
       .addCase(updateSocietyDetails.fulfilled, (state, action) => {
         state.savingDetails = false;
         state.savedDetails = action.payload;
+        state.societyStructure = action.payload;
       })
       .addCase(updateSocietyDetails.rejected, (state, action) => {
+        state.savingDetails = false;
+        state.error =
+          (action.payload as string) || 'Failed to update society details';
+      })
+      .addCase(patchSocietyDetails.pending, state => {
+        state.savingDetails = true;
+        state.error = null;
+      })
+      .addCase(patchSocietyDetails.fulfilled, (state, action) => {
+        state.savingDetails = false;
+        state.savedDetails = action.payload;
+        state.societyStructure = action.payload;
+      })
+      .addCase(patchSocietyDetails.rejected, (state, action) => {
         state.savingDetails = false;
         state.error =
           (action.payload as string) || 'Failed to update society details';

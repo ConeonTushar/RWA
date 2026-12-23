@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import InputBox from '../../components/elements/InputBox';
@@ -25,10 +25,11 @@ import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { wp, textScale, vs } from '../../utils/helper';
 import { IMAGES } from '../../assets/Images';
 import { SCREENPARAMS } from '../../navigations/types';
-import { SOCIETY_BASICS_SCREEN } from '../../navigations/url';
+import { PROFILE_SCREEN, SOCIETY_BASICS_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import {
   registerUser,
+  updateUserProfile,
   clearAuthError,
   fetchRoles,
   fetchProfile,
@@ -44,6 +45,8 @@ type ProfileScreenNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
+  const route = useRoute<RouteProp<SCREENPARAMS, typeof PROFILE_SCREEN>>();
+  const isFromProfile = Boolean(route.params?.fromProfile);
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const loading = useAppSelector(selectAuthLoading);
@@ -153,20 +156,28 @@ const ProfileScreen = () => {
       return;
     }
 
+    const isEditMode = Boolean(isFromProfile || profile?.isProfileCompleted);
+    const payload = {
+      fullName: fullName.trim(),
+      email: email.trim(),
+      role: role,
+      profileImage,
+    };
+
     try {
       const result = await dispatch(
-        registerUser({
-          fullName: fullName.trim(),
-          email: email.trim(),
-          role: role,
-          profileImage,
-        }),
+        isEditMode ? updateUserProfile(payload) : registerUser(payload),
       ).unwrap();
 
       showToast({
         type: 'success',
         title: result?.message || 'Profile updated successfully',
       });
+      if (isFromProfile) {
+        dispatch(fetchProfile());
+        navigation.goBack();
+        return;
+      }
       navigation.navigate(SOCIETY_BASICS_SCREEN);
     } catch (err: any) {
       const errorMessage =
@@ -223,7 +234,7 @@ const ProfileScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <OnboardingProgressBar />
+            {!isFromProfile && <OnboardingProgressBar />}
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>
@@ -310,7 +321,11 @@ const ProfileScreen = () => {
             { paddingBottom: Math.max(insets.bottom, vs(16)) },
           ]}
         >
-          <SubmitButton onPress={handleContinue} loading={loading} />
+          <SubmitButton
+            title={isFromProfile ? 'Save' : undefined}
+            onPress={handleContinue}
+            loading={loading}
+          />
         </View>
       </KeyboardAvoidingView>
 

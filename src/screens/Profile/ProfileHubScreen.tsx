@@ -352,13 +352,13 @@ const styles = StyleSheet.create({
     marginRight: wp(2),
   },
   profileName: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.l1,
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.l2,
     color: COLORS.darkText,
   },
   profileSubtitle: {
     fontFamily: FONTS.REGULAR_OUTFIT,
-    fontSize: FONTSIZE.tiny,
+    fontSize: FONTSIZE.minTiny,
     color: COLORS.textSecondary,
     marginTop: hp(0.35),
   },
@@ -394,12 +394,12 @@ const styles = StyleSheet.create({
     marginRight: wp(3.2),
   },
   menuLabel: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.small,
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.minSmall,
     color: COLORS.darkText,
   },
   sectionHeader: {
-    fontFamily: FONTS.SEMI_OUTFIT,
+    fontFamily: FONTS.MEDIUM_OUTFIT,
     fontSize: FONTSIZE.xsmall,
     color: COLORS.textSecondary,
     letterSpacing: 0.8,
@@ -417,8 +417,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.badgeUrgentBg,
   },
   logoutLabel: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.small,
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.minSmall,
     color: COLORS.red,
   },
 });

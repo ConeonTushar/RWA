@@ -114,11 +114,19 @@ export type SCREENPARAMS = {
   [LOGIN_SCREEN]: undefined;
   [OTP_SCREEN]: { mobile: string; otp?: string | number };
   [SELECT_SOCIETY_SCREEN]: undefined;
-  [PROFILE_SCREEN]: undefined;
-  [SOCIETY_BASICS_SCREEN]: { societyId?: number | string } | undefined;
-  [SOCIETY_ADDRESS_SCREEN]: { societyId?: number | string } | undefined;
-  [SOCIETY_STRUCTURE_SCREEN]: { societyId?: number | string } | undefined;
-  [SOCIETY_CONTACT_SCREEN]: { societyId?: number | string } | undefined;
+  [PROFILE_SCREEN]: { fromProfile?: boolean } | undefined;
+  [SOCIETY_BASICS_SCREEN]:
+    | { societyId?: number | string; fromProfile?: boolean }
+    | undefined;
+  [SOCIETY_ADDRESS_SCREEN]:
+    | { societyId?: number | string; fromProfile?: boolean }
+    | undefined;
+  [SOCIETY_STRUCTURE_SCREEN]:
+    | { societyId?: number | string; fromProfile?: boolean }
+    | undefined;
+  [SOCIETY_CONTACT_SCREEN]:
+    | { societyId?: number | string; fromProfile?: boolean }
+    | undefined;
   [SOCIETY_DOCUMENTS_SCREEN]: { societyId?: number | string } | undefined;
   [REGISTRATION_STEPS_SCREEN]:
     | { societyId?: number | string; viewSteps?: boolean }

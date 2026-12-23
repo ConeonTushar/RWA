@@ -8,6 +8,10 @@ export interface CreateSocietyPayload {
   formationYear?: number | null;
 }
 
+export interface UpdateSocietyPayload extends CreateSocietyPayload {
+  societyId: number | string;
+}
+
 export interface SaveSocietyAddressPayload {
   societyId: number | string;
   addressLine1: string;
@@ -63,13 +67,20 @@ export interface UploadSocietyDocumentsPayload {
 }
 
 export interface SocietyDetailsData {
-  id: number;
+  id?: number;
+  societyId?: number;
   societyName: string;
   societyType: string;
+  societyTypeId?: number;
+  societyTypeLabel?: string | null;
   registrationType: string;
+  registrationTypeId?: number;
+  registrationTypeLabel?: string | null;
   registeringAuthority: string | null;
+  registeringAuthorityId?: number;
+  registeringAuthorityLabel?: string | null;
   formationYear: number | null;
-  isVerified: boolean;
+  isVerified: boolean | number;
 }
 
 export interface SocietyAddressData {
@@ -82,6 +93,8 @@ export interface SocietyAddressData {
   cityId?: number;
   state?: string;
   city?: string;
+  stateName?: string;
+  cityName?: string;
   country?: string;
   pincode: string;
   latitude?: string | number | null;

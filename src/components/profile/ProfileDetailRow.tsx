@@ -39,14 +39,14 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: FONTS.REGULAR_OUTFIT,
-    fontSize: FONTSIZE.small,
+    fontSize: FONTSIZE.minSmall,
     color: COLORS.textSecondary,
     flexShrink: 0,
     maxWidth: '46%',
   },
   value: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.small,
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.minSmall,
     color: COLORS.darkText,
     flex: 1,
     textAlign: 'right',

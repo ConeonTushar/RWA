@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import {
   ProfileDetailRow,
   ProfileScreenHeader,
 } from '../../components/profile';
+import { SCREENPARAMS } from '../../navigations/types';
+import { SOCIETY_STRUCTURE_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
 import {
@@ -20,7 +23,7 @@ import {
 } from '../Onboarding/Register/Services/SocietyRegister.selector';
 
 const ProfileSocietyStructureScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const dispatch = useAppDispatch();
   const societyId = useAppSelector(selectSocietyId);
   const structure = useAppSelector(selectSocietyStructure);
@@ -80,7 +83,12 @@ const ProfileSocietyStructureScreen: React.FC = () => {
       <ProfileScreenHeader
         title="Society Structure"
         onBackPress={() => navigation.goBack()}
-        onEditPress={() => {}}
+        onEditPress={() =>
+          navigation.navigate(SOCIETY_STRUCTURE_SCREEN, {
+            societyId: societyId ?? undefined,
+            fromProfile: true,
+          })
+        }
       />
 
       {fetchingStructure && !structure ? (

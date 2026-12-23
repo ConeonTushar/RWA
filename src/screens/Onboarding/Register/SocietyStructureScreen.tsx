@@ -35,6 +35,7 @@ import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import {
   fetchAmenities,
   fetchSocietyStructure,
+  patchSocietyDetails,
   updateSocietyDetails,
 } from './Services/SocietyRegister.slices';
 import {
@@ -201,6 +202,13 @@ const SocietyStructureScreen = () => {
       return;
     }
 
+    const isEditMode = Boolean(
+      route.params?.fromProfile ||
+        societyStructure?.id ||
+        societyStructure?.numberOfTowersBlocks !== undefined ||
+        societyStructure?.totalFlatsHouses !== undefined,
+    );
+
     try {
       const gates = gateNames.map((gateName, index) => ({
         gateName,
@@ -210,22 +218,35 @@ const SocietyStructureScreen = () => {
         .map(item => Number(item.id))
         .filter(id => !Number.isNaN(id));
 
+      const detailsPayload = {
+        societyId,
+        isIndependentHouses,
+        numberOfTowersBlocks: Number(numberOfTowers.trim()),
+        totalFlatsHouses: Number(totalFlats.trim()),
+        numberOfGates: Number(numberOfGates.trim()),
+        gates,
+        amenityIds,
+      };
+
       const result = await dispatch(
-        updateSocietyDetails({
-          societyId,
-          isIndependentHouses,
-          numberOfTowersBlocks: Number(numberOfTowers.trim()),
-          totalFlatsHouses: Number(totalFlats.trim()),
-          numberOfGates: Number(numberOfGates.trim()),
-          gates,
-          amenityIds,
-        }),
+        isEditMode
+          ? patchSocietyDetails(detailsPayload)
+          : updateSocietyDetails(detailsPayload),
       ).unwrap();
 
       showToast({
         type: 'success',
-        title: result?.message || 'Society structure saved successfully',
+        title:
+          result?.message ||
+          (isEditMode
+            ? 'Society structure updated successfully'
+            : 'Society structure saved successfully'),
       });
+      if (route.params?.fromProfile) {
+        dispatch(fetchSocietyStructure(societyId));
+        navigation.goBack();
+        return;
+      }
       navigation.navigate(
         SOCIETY_ADDRESS_SCREEN,
         societyId ? { societyId } : undefined,
@@ -234,7 +255,9 @@ const SocietyStructureScreen = () => {
       const errorMessage =
         typeof err === 'string'
           ? err
-          : 'Failed to save society structure. Please try again.';
+          : isEditMode
+            ? 'Failed to update society structure. Please try again.'
+            : 'Failed to save society structure. Please try again.';
       showToast({
         type: 'error',
         title: errorMessage,
@@ -294,7 +317,11 @@ const SocietyStructureScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
+                onPress={() =>
+                  route.params?.fromProfile
+                    ? navigation.goBack()
+                    : navigation.navigate(REGISTRATION_STEPS_SCREEN)
+                }
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -306,7 +333,7 @@ const SocietyStructureScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <OnboardingProgressBar />
+            {!route.params?.fromProfile && <OnboardingProgressBar />}
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>
@@ -470,7 +497,7 @@ const SocietyStructureScreen = () => {
         {/* Bottom Button */}
         <View style={[styles.footerContainer]}>
           <SubmitButton
-            title="Continue"
+            title={route.params?.fromProfile ? 'Save' : 'Continue'}
             loading={submitting}
             onPress={handleContinue}
           />

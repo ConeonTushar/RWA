@@ -3,6 +3,8 @@ export const SOCIETY_REGISTER_API_URLS = {
   REGISTRATION_TYPES: 'registration-types',
   REGISTERING_AUTHORITIES: 'registering-authorities',
   CREATE_SOCIETY: 'society',
+  UPDATE_SOCIETY: (societyId: number | string) =>
+    `society?societyId=${societyId}`,
   GET_SOCIETY_DETAILS: (societyId: number | string) => `society/${societyId}`,
   SAVE_SOCIETY_ADDRESS: (societyId: number | string) =>
     `society/${societyId}/address`,

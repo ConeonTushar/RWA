@@ -213,9 +213,10 @@ const SocietyAddressScreen = () => {
     }
 
     const resolvedPinCode = getResolvedPinCode();
-    const isEditMode = Boolean(
-      societyAddress?.id || societyAddress?.addressLine1,
-    );
+    const isFromProfile = Boolean(route.params?.fromProfile);
+    const isEditMode =
+      isFromProfile ||
+      Boolean(societyAddress?.id || societyAddress?.addressLine1);
     const addressPayload = {
       societyId,
       addressLine1: addressLine1.trim(),
@@ -243,6 +244,11 @@ const SocietyAddressScreen = () => {
             ? 'Society address updated successfully'
             : 'Society address saved successfully'),
       });
+      if (isFromProfile) {
+        dispatch(fetchSocietyAddress(societyId));
+        navigation.goBack();
+        return;
+      }
       navigation.navigate(
         SOCIETY_DOCUMENTS_SCREEN,
         societyId ? { societyId } : undefined,
@@ -288,7 +294,11 @@ const SocietyAddressScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
+                onPress={() =>
+                  route.params?.fromProfile
+                    ? navigation.goBack()
+                    : navigation.navigate(REGISTRATION_STEPS_SCREEN)
+                }
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -300,7 +310,7 @@ const SocietyAddressScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <OnboardingProgressBar />
+            {!route.params?.fromProfile && <OnboardingProgressBar />}
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>
@@ -428,7 +438,7 @@ const SocietyAddressScreen = () => {
         {/* Bottom Button */}
         <View style={[styles.footerContainer]}>
           <SubmitButton
-            title="Continue"
+            title={route.params?.fromProfile ? 'Save' : 'Continue'}
             loading={submitting}
             onPress={handleContinue}
           />

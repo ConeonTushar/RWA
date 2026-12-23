@@ -32,6 +32,7 @@ import {
   createSociety,
   fetchSocietyBasicsOptions,
   fetchSocietyDetails,
+  updateSociety,
 } from './Services/SocietyRegister.slices';
 import {
   selectCreatedSocietyId,
@@ -83,6 +84,7 @@ const SocietyBasicsScreen = () => {
   const navigation = useNavigation<SocietyBasicsNavigationProp>();
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof SOCIETY_BASICS_SCREEN>>();
+  const isFromProfile = Boolean(route.params?.fromProfile);
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
 
@@ -187,37 +189,61 @@ const SocietyBasicsScreen = () => {
       return;
     }
 
+    const isEditMode = Boolean(
+      societyId && (isFromProfile || societyDetails?.id || societyDetails?.societyName),
+    );
+
+    const payload = {
+      societyName: societyName.trim(),
+      societyType: String(societyType),
+      registrationType: String(registrationType),
+      registeringAuthority: registeringAuthority
+        ? String(registeringAuthority)
+        : undefined,
+      formationYear: yearFormed ? Number(yearFormed) : undefined,
+    };
+
     try {
       const result = await dispatch(
-        createSociety({
-          societyName: societyName.trim(),
-          societyType: String(societyType),
-          registrationType: String(registrationType),
-          registeringAuthority: registeringAuthority
-            ? String(registeringAuthority)
-            : undefined,
-          formationYear: yearFormed ? Number(yearFormed) : undefined,
-        }),
+        isEditMode && societyId
+          ? updateSociety({ societyId, ...payload })
+          : createSociety(payload),
       ).unwrap();
 
       showToast({
         type: 'success',
-        title: result?.message || 'Society created successfully',
+        title:
+          result?.message ||
+          (isEditMode
+            ? 'Society updated successfully'
+            : 'Society created successfully'),
       });
       const createdSocietyId =
         result?.id ??
         result?.societyId ??
         result?.society?.id ??
         result?.data?.id;
+      if (isFromProfile) {
+        const targetSocietyId = societyId ?? createdSocietyId;
+        if (targetSocietyId) {
+          dispatch(fetchSocietyDetails(targetSocietyId));
+        }
+        navigation.goBack();
+        return;
+      }
       navigation.navigate(
         SOCIETY_STRUCTURE_SCREEN,
-        createdSocietyId ? { societyId: createdSocietyId } : undefined,
+        (societyId ?? createdSocietyId)
+          ? { societyId: societyId ?? createdSocietyId }
+          : undefined,
       );
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'
           ? err
-          : 'Failed to create society. Please try again.';
+          : isEditMode
+            ? 'Failed to update society. Please try again.'
+            : 'Failed to create society. Please try again.';
       showToast({
         type: 'error',
         title: errorMessage,
@@ -274,7 +300,11 @@ const SocietyBasicsScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
+                onPress={() =>
+                  isFromProfile
+                    ? navigation.goBack()
+                    : navigation.navigate(REGISTRATION_STEPS_SCREEN)
+                }
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -286,7 +316,7 @@ const SocietyBasicsScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <OnboardingProgressBar />
+            {!isFromProfile && <OnboardingProgressBar />}
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>
@@ -365,7 +395,7 @@ const SocietyBasicsScreen = () => {
         {/* Bottom Button */}
         <View style={[styles.footerContainer]}>
           <SubmitButton
-            title="Continue"
+            title={isFromProfile ? 'Save' : 'Continue'}
             loading={submitting}
             onPress={handleContinue}
           />

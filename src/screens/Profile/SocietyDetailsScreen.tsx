@@ -11,12 +11,19 @@ import {
   ViewStyle,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import {
   ProfileDetailRow,
   ProfileScreenHeader,
 } from '../../components/profile';
+import { SCREENPARAMS } from '../../navigations/types';
+import {
+  SOCIETY_ADDRESS_SCREEN,
+  SOCIETY_BASICS_SCREEN,
+  SOCIETY_CONTACT_SCREEN,
+} from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
 import {
@@ -56,8 +63,23 @@ const SectionHeader: React.FC<SectionHeaderProps> = ({
   </View>
 );
 
+const formatTimeTo12Hour = (timeStr: string): string => {
+  const match = timeStr.trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (!match) {
+    return timeStr;
+  }
+  const hour24 = Number(match[1]);
+  const minutes = match[2];
+  if (Number.isNaN(hour24) || hour24 < 0 || hour24 > 23) {
+    return timeStr;
+  }
+  const period = hour24 >= 12 ? 'PM' : 'AM';
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${minutes} ${period}`;
+};
+
 const SocietyDetailsScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const dispatch = useAppDispatch();
   const societyId = useAppSelector(selectSocietyId);
   const societyDetails = useAppSelector(selectSocietyDetails);
@@ -74,8 +96,8 @@ const SocietyDetailsScreen: React.FC = () => {
 
   const societyName = societyDetails?.societyName || '-';
   const societyLogoUri = useMemo(() => {
-    const firstImg = (societyInfo?.societyImages?.[0] ||
-      societyInfo?.images?.[0]) as
+    const firstImg = (societyInfo?.images?.[0] ||
+      societyInfo?.societyImages?.[0]) as
       | string
       | { imageUrl?: string; url?: string }
       | undefined;
@@ -86,7 +108,7 @@ const SocietyDetailsScreen: React.FC = () => {
 
   const officeTime = useMemo(() => {
     if (societyInfo?.officeOpenTime && societyInfo?.officeCloseTime) {
-      return `${societyInfo.officeOpenTime} - ${societyInfo.officeCloseTime}`;
+      return `${formatTimeTo12Hour(societyInfo.officeOpenTime)} - ${formatTimeTo12Hour(societyInfo.officeCloseTime)}`;
     }
     return '-';
   }, [societyInfo?.officeCloseTime, societyInfo?.officeOpenTime]);
@@ -120,7 +142,12 @@ const SocietyDetailsScreen: React.FC = () => {
         >
           <SectionHeader
             title="SOCIETY"
-            onEditPress={() => {}}
+            onEditPress={() =>
+              navigation.navigate(SOCIETY_CONTACT_SCREEN, {
+                societyId: societyId ?? undefined,
+                fromProfile: true,
+              })
+            }
             containerStyle={styles.firstSectionHeader}
           />
 
@@ -143,7 +170,7 @@ const SocietyDetailsScreen: React.FC = () => {
             <ProfileDetailRow
               label="Official Email"
               value={
-                societyInfo?.officeEmail || societyInfo?.societyEmail || '-'
+                societyInfo?.societyEmail || societyInfo?.officeEmail || '-'
               }
             />
             <ProfileDetailRow label="Office Time" value={officeTime} />
@@ -151,7 +178,12 @@ const SocietyDetailsScreen: React.FC = () => {
 
           <SectionHeader
             title="SOCIETY DETAILS"
-            onEditPress={() => {}}
+            onEditPress={() =>
+              navigation.navigate(SOCIETY_BASICS_SCREEN, {
+                societyId: societyId ?? undefined,
+                fromProfile: true,
+              })
+            }
             containerStyle={styles.sectionHeaderSpacing}
           />
 
@@ -159,15 +191,27 @@ const SocietyDetailsScreen: React.FC = () => {
             <ProfileDetailRow label="Society name" value={societyName} />
             <ProfileDetailRow
               label="Society Type"
-              value={societyDetails?.societyType || '-'}
+              value={
+                societyDetails?.societyTypeLabel ||
+                societyDetails?.societyType ||
+                '-'
+              }
             />
             <ProfileDetailRow
               label="Registration Type"
-              value={societyDetails?.registrationType || '-'}
+              value={
+                societyDetails?.registrationTypeLabel ||
+                societyDetails?.registrationType ||
+                '-'
+              }
             />
             <ProfileDetailRow
               label="Registration Authority"
-              value={societyDetails?.registeringAuthority || '-'}
+              value={
+                societyDetails?.registeringAuthorityLabel ||
+                societyDetails?.registeringAuthority ||
+                '-'
+              }
             />
             <ProfileDetailRow
               label="Registration Year"
@@ -181,7 +225,12 @@ const SocietyDetailsScreen: React.FC = () => {
 
           <SectionHeader
             title="SOCIETY ADDRESS"
-            onEditPress={() => {}}
+            onEditPress={() =>
+              navigation.navigate(SOCIETY_ADDRESS_SCREEN, {
+                societyId: societyId ?? undefined,
+                fromProfile: true,
+              })
+            }
             containerStyle={styles.sectionHeaderSpacing}
           />
 
@@ -189,11 +238,11 @@ const SocietyDetailsScreen: React.FC = () => {
             <ProfileDetailRow label="Address" value={addressLine} />
             <ProfileDetailRow
               label="City"
-              value={societyAddress?.city || '-'}
+              value={societyAddress?.cityName || societyAddress?.city || '-'}
             />
             <ProfileDetailRow
               label="State"
-              value={societyAddress?.state || '-'}
+              value={societyAddress?.stateName || societyAddress?.state || '-'}
             />
             <ProfileDetailRow
               label="PIN Code"
@@ -236,8 +285,8 @@ const styles = StyleSheet.create({
     marginBottom: hp(1),
   },
   sectionHeaderText: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.tiny,
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.minTiny,
     color: COLORS.textSecondary,
     letterSpacing: 0.8,
   },
@@ -248,8 +297,8 @@ const styles = StyleSheet.create({
     borderRadius: wp(5),
   },
   editBtnText: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.tiny,
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.minTiny,
     color: COLORS.white,
   },
   logoWrapper: {

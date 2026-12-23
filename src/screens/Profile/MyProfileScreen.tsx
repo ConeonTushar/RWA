@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import {
@@ -15,6 +16,8 @@ import {
   ProfileScreenHeader,
 } from '../../components/profile';
 import VectorIcon from '../../components/elements/VectorIcon';
+import { SCREENPARAMS } from '../../navigations/types';
+import { PROFILE_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { fetchProfile, fetchRoles } from '../Onboarding/Services/Auth.slices';
 import {
@@ -25,7 +28,7 @@ import {
 } from '../Onboarding/Services/Auth.selector';
 
 const MyProfileScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const dispatch = useAppDispatch();
   const profile = useAppSelector(selectProfile);
   const profileLoading = useAppSelector(selectProfileLoading);
@@ -63,7 +66,9 @@ const MyProfileScreen: React.FC = () => {
       <ProfileScreenHeader
         title="My Profile"
         onBackPress={() => navigation.goBack()}
-        onEditPress={() => {}}
+        onEditPress={() =>
+          navigation.navigate(PROFILE_SCREEN, { fromProfile: true })
+        }
       />
 
       {profileLoading && !profile ? (
@@ -149,8 +154,8 @@ const styles = StyleSheet.create({
     borderRadius: wp(13.5),
   },
   nameText: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.l1,
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.l2,
     color: COLORS.darkText,
     marginTop: hp(1.8),
   },
