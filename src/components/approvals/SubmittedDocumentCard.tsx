@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -14,6 +15,7 @@ import VectorIcon from '../elements/VectorIcon';
 export interface SubmittedDocumentCardProps {
   title: string;
   subtitle?: string;
+  imageUrl?: string | null;
   isApplicable?: boolean;
   notApplicableLabel?: string;
   onViewPress?: () => void;
@@ -23,6 +25,7 @@ export interface SubmittedDocumentCardProps {
 const SubmittedDocumentCard: React.FC<SubmittedDocumentCardProps> = ({
   title,
   subtitle,
+  imageUrl,
   isApplicable = true,
   notApplicableLabel = 'Not applicable',
   onViewPress,
@@ -44,8 +47,16 @@ const SubmittedDocumentCard: React.FC<SubmittedDocumentCardProps> = ({
 
   return (
     <View style={[styles.itemContainer, containerStyle]}>
-      {/* Circle placeholder avatar */}
-      <View style={styles.circlePlaceholder} />
+      {/* Circle avatar / document thumbnail */}
+      <View style={styles.circlePlaceholder}>
+        {imageUrl ? (
+          <Image
+            source={{ uri: imageUrl }}
+            style={styles.circleImage}
+            resizeMode="cover"
+          />
+        ) : null}
+      </View>
 
       {/* Info */}
       <View style={styles.infoContainer}>
@@ -87,6 +98,11 @@ const styles = StyleSheet.create({
     borderRadius: wp(4.75),
     backgroundColor: COLORS.avatarBg,
     marginRight: wp(3),
+    overflow: 'hidden',
+  },
+  circleImage: {
+    width: '100%',
+    height: '100%',
   },
   infoContainer: {
     flex: 1,

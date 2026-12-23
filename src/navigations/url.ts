@@ -108,5 +108,6 @@ export const MY_PROFILE_SCREEN = 'MyProfileScreen';
 export const SOCIETY_DETAILS_SCREEN = 'SocietyDetailsScreen';
 export const PROFILE_SOCIETY_STRUCTURE_SCREEN = 'ProfileSocietyStructureScreen';
 export const DOCUMENTS_VERIFICATION_SCREEN = 'DocumentsVerificationScreen';
+export const VENDORS_LIST_SCREEN = 'VendorsListScreen';
 
 

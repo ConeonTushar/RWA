@@ -84,6 +84,7 @@ import {
   SOCIETY_DETAILS_SCREEN,
   PROFILE_SOCIETY_STRUCTURE_SCREEN,
   DOCUMENTS_VERIFICATION_SCREEN,
+  VENDORS_LIST_SCREEN,
 } from './url';
 import { SCREENPARAMS } from './types';
 import SplashScreen from '../screens/SplashScreen/SplashScreen';
@@ -110,6 +111,7 @@ import {
   BookingApprovalDetailScreen,
   LocalBusinessesScreen,
   LocalBusinessDetailScreen,
+  VendorsListScreen,
 } from '../screens/Approvals';
 import {
   ComplaintDetailScreen,
@@ -632,6 +634,11 @@ const Routes = () => {
         <Stack.Screen
           name={DOCUMENTS_VERIFICATION_SCREEN}
           component={DocumentsVerificationScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={VENDORS_LIST_SCREEN}
+          component={VendorsListScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>

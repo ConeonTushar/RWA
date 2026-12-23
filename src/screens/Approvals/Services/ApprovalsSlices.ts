@@ -10,12 +10,16 @@ import {
   FetchBusinessByIdParams,
   FetchBusinessesParams,
   FetchResidentApprovalsParams,
+  FetchVendorRequestsParams,
   LocalBusinessItem,
   ResidentApprovalActionPayload,
   ResidentApprovalDetail,
   ResidentApprovalListItem,
   UpdateBusinessPayload,
   VendorApprovalListItem,
+  VendorRequestActionPayload,
+  VendorRequestDetail,
+  VendorRequestsPagination,
 } from './ApprovalsTypes';
 
 const initialState: ApprovalsState = {
@@ -28,9 +32,21 @@ const initialState: ApprovalsState = {
   listLoading: false,
   listError: null,
 
+  vendorRequests: [],
+  vendorRequestsPagination: null,
+  vendorRequestsLoading: false,
+  vendorRequestsError: null,
+
   selectedDetail: null,
   detailLoading: false,
   detailError: null,
+
+  selectedVendorDetail: null,
+  vendorDetailLoading: false,
+  vendorDetailError: null,
+
+  vendorActionLoading: false,
+  vendorActionError: null,
 
   reasonsByType: {
     info_requested: [],
@@ -126,6 +142,139 @@ export const fetchResidentApprovals = createAsyncThunk<
     }
   },
 );
+
+export const fetchVendorRequests = createAsyncThunk<
+  {
+    requests: VendorApprovalListItem[];
+    pagination: VendorRequestsPagination | null;
+  },
+  FetchVendorRequestsParams,
+  { rejectValue: string }
+>(
+  'approvals/fetchVendorRequests',
+  async (
+    { societyId, page = 1, limit = 20, status, serviceType, search },
+    { rejectWithValue },
+  ) => {
+    try {
+      const params: Record<string, any> = { page, limit };
+      if (status) params.status = status;
+      if (serviceType) params.serviceType = serviceType;
+      if (search && search.trim()) params.search = search.trim();
+
+      const result: any = await getData({
+        url: APPROVALS_API_URLS.MERCHANT_REQUESTS(societyId),
+        params,
+        allowCallWithoutToken: false,
+      });
+
+      const err = isErrorResponse(result);
+      if (err) return rejectWithValue(err);
+
+      const data = result?.data ?? result;
+      const rawRequests: any[] = Array.isArray(data?.requests)
+        ? data.requests
+        : [];
+
+      const requests: VendorApprovalListItem[] = rawRequests.map(item => ({
+        requestId: item.request_id ?? item.requestId ?? item.id,
+        merchantId: item.merchant_id ?? item.merchantId,
+        merchantCode: item.merchant_code ?? item.merchantCode ?? null,
+        societyId: item.society_id ?? item.societyId ?? societyId,
+        fullName: item.full_name ?? item.fullName ?? 'Unknown Vendor',
+        shopName: item.shop_name ?? item.shopName ?? null,
+        phoneNumber:
+          item.business_mobile ?? item.mobile ?? item.phoneNumber ?? null,
+        profileImage: item.profile_photo_url ?? item.profileImage ?? null,
+        businessType: item.business_type ?? item.businessType ?? null,
+        serviceType: item.service_type ?? item.serviceType ?? null,
+        businessAddress: item.business_address ?? item.businessAddress ?? null,
+        status: item.status ?? null,
+      }));
+
+      const pagination: VendorRequestsPagination | null =
+        data?.pagination ?? null;
+
+      return { requests, pagination };
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch vendor requests',
+      );
+    }
+  },
+);
+
+export const performVendorRequestAction = createAsyncThunk<
+  {
+    requestId: number | string;
+    action: 'approve' | 'reject';
+    message: string;
+  },
+  VendorRequestActionPayload,
+  { rejectValue: string }
+>(
+  'approvals/performVendorRequestAction',
+  async (
+    { requestId, action, reviewedBy, rejectionReason },
+    { rejectWithValue },
+  ) => {
+    try {
+      const body: Record<string, any> = {
+        action,
+        reviewedBy,
+      };
+      if (action === 'reject' && rejectionReason) {
+        body.rejectionReason = rejectionReason;
+      }
+
+      const result: any = await patchData({
+        url: APPROVALS_API_URLS.MERCHANT_REQUEST_ACTION(requestId),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      const err = isErrorResponse(result);
+      if (err) return rejectWithValue(err);
+
+      return {
+        requestId,
+        action,
+        message:
+          result?.message ||
+          (action === 'approve'
+            ? 'Vendor request approved successfully'
+            : 'Vendor request rejected successfully'),
+      };
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to update vendor request',
+      );
+    }
+  },
+);
+
+export const fetchVendorRequestDetail = createAsyncThunk<
+  VendorRequestDetail,
+  number | string,
+  { rejectValue: string }
+>('approvals/fetchVendorRequestDetail', async (id, { rejectWithValue }) => {
+  try {
+    const result: any = await getData({
+      url: APPROVALS_API_URLS.MERCHANT_DETAIL(id),
+      allowCallWithoutToken: false,
+    });
+
+    const err = isErrorResponse(result);
+    if (err) return rejectWithValue(err);
+
+    const detail = result?.data?.merchant ?? result?.data ?? result;
+    return detail as VendorRequestDetail;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.message || 'Failed to fetch vendor request detail',
+    );
+  }
+});
 
 export const fetchResidentRequestDetail = createAsyncThunk<
   ResidentApprovalDetail,
@@ -391,6 +540,10 @@ const approvalsSlice = createSlice({
       state.selectedDetail = null;
       state.detailError = null;
     },
+    clearSelectedVendorDetail: state => {
+      state.selectedVendorDetail = null;
+      state.vendorDetailError = null;
+    },
     clearSelectedBusinessDetail: state => {
       state.selectedBusiness = null;
       state.businessDetailError = null;
@@ -417,6 +570,24 @@ const approvalsSlice = createSlice({
           action.payload || action.error.message || 'Failed to fetch residents';
       })
 
+      // Vendor / Merchant Requests List
+      .addCase(fetchVendorRequests.pending, state => {
+        state.vendorRequestsLoading = true;
+        state.vendorRequestsError = null;
+      })
+      .addCase(fetchVendorRequests.fulfilled, (state, action) => {
+        state.vendorRequestsLoading = false;
+        state.vendorRequests = action.payload.requests;
+        state.vendorRequestsPagination = action.payload.pagination;
+      })
+      .addCase(fetchVendorRequests.rejected, (state, action) => {
+        state.vendorRequestsLoading = false;
+        state.vendorRequestsError =
+          action.payload ||
+          action.error.message ||
+          'Failed to fetch vendor requests';
+      })
+
       // Detail
       .addCase(fetchResidentRequestDetail.pending, state => {
         state.detailLoading = true;
@@ -430,6 +601,48 @@ const approvalsSlice = createSlice({
         state.detailLoading = false;
         state.detailError =
           action.payload || action.error.message || 'Failed to fetch detail';
+      })
+
+      // Vendor Detail
+      .addCase(fetchVendorRequestDetail.pending, state => {
+        state.vendorDetailLoading = true;
+        state.vendorDetailError = null;
+      })
+      .addCase(fetchVendorRequestDetail.fulfilled, (state, action) => {
+        state.vendorDetailLoading = false;
+        state.selectedVendorDetail = action.payload;
+      })
+      .addCase(fetchVendorRequestDetail.rejected, (state, action) => {
+        state.vendorDetailLoading = false;
+        state.vendorDetailError =
+          action.payload ||
+          action.error.message ||
+          'Failed to fetch vendor request detail';
+      })
+
+      // Vendor Approve / Reject Action
+      .addCase(performVendorRequestAction.pending, state => {
+        state.vendorActionLoading = true;
+        state.vendorActionError = null;
+      })
+      .addCase(performVendorRequestAction.fulfilled, (state, action) => {
+        state.vendorActionLoading = false;
+        const targetId = String(action.payload.requestId);
+        state.vendorRequests = state.vendorRequests.filter(
+          item =>
+            String(item.requestId ?? item.merchantId) !== targetId,
+        );
+        state.vendors = state.vendors.filter(
+          item =>
+            String(item.requestId ?? item.merchantId) !== targetId,
+        );
+      })
+      .addCase(performVendorRequestAction.rejected, (state, action) => {
+        state.vendorActionLoading = false;
+        state.vendorActionError =
+          action.payload ||
+          action.error.message ||
+          'Failed to update vendor request';
       })
 
       // Reasons
@@ -567,6 +780,9 @@ const approvalsSlice = createSlice({
   },
 });
 
-export const { clearSelectedApprovalDetail, clearSelectedBusinessDetail } =
-  approvalsSlice.actions;
+export const {
+  clearSelectedApprovalDetail,
+  clearSelectedBusinessDetail,
+  clearSelectedVendorDetail,
+} = approvalsSlice.actions;
 export default approvalsSlice.reducer;

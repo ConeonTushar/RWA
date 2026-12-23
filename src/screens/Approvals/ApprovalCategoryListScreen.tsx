@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Modal,
   Pressable,
@@ -26,6 +27,14 @@ import {
   VENDOR_REQUEST_DETAIL_SCREEN,
 } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
+import { fetchVendorRequests } from './Services/ApprovalsSlices';
+import {
+  selectVendorRequests,
+  selectVendorRequestsLoading,
+} from './Services/ApprovalsSelectors';
+import { mapVendorToApprovalItem } from './ApprovalScreen';
 
 type CategoryListRouteProp = RouteProp<
   SCREENPARAMS,
@@ -47,10 +56,15 @@ const PLACEHOLDER_BY_CATEGORY: Record<string, string> = {
 const ApprovalCategoryListScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route = useRoute<CategoryListRouteProp>();
+  const dispatch = useAppDispatch();
+
+  const societyId = useAppSelector(selectSocietyId);
+  const apiVendorRequests = useAppSelector(selectVendorRequests);
+  const vendorRequestsLoading = useAppSelector(selectVendorRequestsLoading);
 
   const category = route.params?.category ?? 'residents';
   const title = route.params?.title ?? 'Resident requests';
-  const items = useMemo(
+  const routeItems = useMemo(
     () => route.params?.items ?? [],
     [route.params?.items],
   );
@@ -58,6 +72,37 @@ const ApprovalCategoryListScreen: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+
+  useEffect(() => {
+    if (category !== 'vendors' || !societyId) {
+      return;
+    }
+    dispatch(
+      fetchVendorRequests({
+        societyId,
+        page: 1,
+        limit: 20,
+        status: 'pending',
+        search: searchQuery.trim() || undefined,
+      }),
+    );
+  }, [category, dispatch, searchQuery, societyId]);
+
+  const items = useMemo(() => {
+    if (category === 'vendors' && apiVendorRequests.length > 0) {
+      return apiVendorRequests.map(mapVendorToApprovalItem);
+    }
+    if (category === 'vendors' && societyId && !vendorRequestsLoading) {
+      return [];
+    }
+    return routeItems;
+  }, [
+    apiVendorRequests,
+    category,
+    routeItems,
+    societyId,
+    vendorRequestsLoading,
+  ]);
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -122,18 +167,24 @@ const ApprovalCategoryListScreen: React.FC = () => {
           />
         )}
         ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="clipboard-check-outline"
-              size={wp(9)}
-              color={COLORS.mutedText}
-            />
-            <Text style={styles.emptyTitle}>No requests found</Text>
-            <Text style={styles.emptySubtitle}>
-              Try adjusting your search or filter criteria.
-            </Text>
-          </View>
+          category === 'vendors' && vendorRequestsLoading ? (
+            <View style={styles.emptyState}>
+              <ActivityIndicator size="large" color={COLORS.greenPrimary} />
+            </View>
+          ) : (
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="clipboard-check-outline"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>No requests found</Text>
+              <Text style={styles.emptySubtitle}>
+                Try adjusting your search or filter criteria.
+              </Text>
+            </View>
+          )
         }
       />
 

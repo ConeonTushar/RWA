@@ -33,7 +33,10 @@ import {
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
-import { fetchResidentApprovals } from './Services/ApprovalsSlices';
+import {
+  fetchResidentApprovals,
+  fetchVendorRequests,
+} from './Services/ApprovalsSlices';
 import {
   selectApprovalsSummary,
   selectApprovalsTabs,
@@ -87,18 +90,29 @@ const mapResidentToApprovalItem = (
   };
 };
 
-const mapVendorToApprovalItem = (
+export const mapVendorToApprovalItem = (
   item: VendorApprovalListItem,
 ): ApprovalItemData => {
+  const normalizedStatus = (item.status || '').trim().toLowerCase();
+  const isApproved = normalizedStatus === 'approved';
+  const isRejected = normalizedStatus === 'rejected';
+
   const badgeLabel =
     item.waitingLabel ||
     (typeof item.waitingDays === 'number'
       ? `Waiting ${item.waitingDays} ${item.waitingDays === 1 ? 'day' : 'days'}`
+      : isApproved
+      ? 'Approved'
+      : isRejected
+      ? 'Rejected'
       : item.status || 'Pending');
 
   const isUrgent =
+    isRejected ||
     (typeof item.waitingDays === 'number' && item.waitingDays >= 2) ||
-    (item.status || '').toLowerCase() === 'overdue';
+    normalizedStatus === 'overdue';
+
+  const badgeVariant = isApproved ? 'success' : isUrgent ? 'urgent' : 'warning';
 
   const serviceLabel = item.serviceType || item.businessType || '';
   const detailText =
@@ -115,13 +129,14 @@ const mapVendorToApprovalItem = (
     title: item.shopName || item.fullName || 'Unknown Vendor',
     subtitle: item.subtitle || serviceLabel,
     badgeLabel,
-    badgeVariant: isUrgent ? 'urgent' : 'warning',
+    badgeVariant,
     detailText,
     showDetailBullet: Boolean(detailText),
     submittedText: item.submittedLabel || item.submittedAt || undefined,
     profileImage: item.profileImage || undefined,
     phoneNumber: item.phoneNumber || undefined,
     status: item.status || undefined,
+    requestId: item.requestId,
     merchantId: item.merchantId,
     merchantCode: item.merchantCode || undefined,
     businessType: item.businessType || undefined,
@@ -278,6 +293,16 @@ const ApprovalScreen: React.FC = () => {
     title: string,
     items: ApprovalItemData[],
   ) => {
+    if (category === 'vendors' && societyId) {
+      dispatch(
+        fetchVendorRequests({
+          societyId,
+          page: 1,
+          limit: 20,
+          status: 'pending',
+        }),
+      );
+    }
     navigation.navigate(APPROVAL_CATEGORY_LIST_SCREEN, {
       category,
       title,

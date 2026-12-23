@@ -27,12 +27,15 @@ import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import {
   fetchApprovalReasons,
   performResidentApprovalAction,
+  performVendorRequestAction,
 } from './Services/ApprovalsSlices';
 import {
   selectApprovalActionLoading,
   selectApprovalReasonsByType,
   selectApprovalReasonsLoading,
+  selectVendorActionLoading,
 } from './Services/ApprovalsSelectors';
+import { selectProfile } from '../Onboarding/Services/Auth.selector';
 import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof REQUEST_MORE_INFO_SCREEN>;
@@ -60,7 +63,10 @@ const RequestMoreInfoScreen: React.FC = () => {
 
   const apiReasons = useAppSelector(selectApprovalReasonsByType(reasonType));
   const reasonsLoading = useAppSelector(selectApprovalReasonsLoading);
-  const actionLoading = useAppSelector(selectApprovalActionLoading);
+  const residentActionLoading = useAppSelector(selectApprovalActionLoading);
+  const vendorActionLoading = useAppSelector(selectVendorActionLoading);
+  const profile = useAppSelector(selectProfile);
+  const actionLoading = residentActionLoading || vendorActionLoading;
 
   useEffect(() => {
     dispatch(fetchApprovalReasons(reasonType));
@@ -118,6 +124,31 @@ const RequestMoreInfoScreen: React.FC = () => {
     }
 
     try {
+      if (itemCategory === 'vendors' && mode === 'reject') {
+        const vendorRequestId =
+          item.requestId ??
+          item.merchantId ??
+          String(item.id).replace(/^vendor-/, '');
+        const rejectionReason = message.trim()
+          ? `${reasonValue}: ${message.trim()}`
+          : reasonValue;
+        const res = await dispatch(
+          performVendorRequestAction({
+            requestId: vendorRequestId,
+            action: 'reject',
+            rejectionReason,
+            reviewedBy: profile?.id ?? 1,
+          }),
+        ).unwrap();
+        showToast({
+          type: 'success',
+          title:
+            res.message || `Request for ${applicantName} has been rejected.`,
+        });
+        navigation.popToTop();
+        return;
+      }
+
       const res = await dispatch(
         performResidentApprovalAction({
           id: item.id,

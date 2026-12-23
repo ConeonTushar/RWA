@@ -36,10 +36,15 @@ import {
   REPORTS_SUMMARY_SCREEN,
   RESIDENTS_DIRECTORY_SCREEN,
   SOS_ALERTS_LIST_SCREEN,
+  VENDORS_LIST_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
-import { fetchProfile, logout, logoutUser } from '../Onboarding/Services/Auth.slices';
+import {
+  fetchProfile,
+  logout,
+  logoutUser,
+} from '../Onboarding/Services/Auth.slices';
 import { selectProfile } from '../Onboarding/Services/Auth.selector';
 import asyncStorageService from '../../services/asyncStorage';
 import { RWA_USER_TOKEN_KEY } from '../../utils/constants';
@@ -84,13 +89,6 @@ const MORE_SECTIONS: MoreSectionData[] = [
         iconType: 'MaterialCommunityIcons',
         route: PROMOTION_BANNER_SCREEN,
       },
-      // {
-      //   id: 'moderation-queue',
-      //   label: 'Moderation Queue',
-      //   iconName: 'shield-check-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      //   route: MODERATION_QUEUE_SCREEN,
-      // },
     ],
   },
   {
@@ -104,38 +102,6 @@ const MORE_SECTIONS: MoreSectionData[] = [
         iconType: 'MaterialCommunityIcons',
         route: VISITOR_LOG_SCREEN,
       },
-      // {
-      //   id: 'gate-passes',
-      //   label: 'Gate Passes',
-      //   iconName: 'badge-account-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'delivery-logs',
-      //   label: 'Delivery Logs',
-      //   iconName: 'package-variant-closed',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'staff-entry',
-      //   label: 'Staff Entry',
-      //   iconName: 'card-account-details-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'sos-monitor',
-      //   label: 'SOS Monitor',
-      //   iconName: 'shield-alert-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      //   route: SOS_ALERTS_LIST_SCREEN,
-      //   iconColor: COLORS.sosRed,
-      // },
-      // {
-      //   id: 'vehicle-entry',
-      //   label: 'Vehicle Entry',
-      //   iconName: 'car-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
       {
         id: 'guards',
         label: 'Guards & Shifts',
@@ -143,12 +109,7 @@ const MORE_SECTIONS: MoreSectionData[] = [
         iconType: 'MaterialCommunityIcons',
         route: GUARDS_SCREEN,
       },
-      // {
-      //   id: 'cctv-logs',
-      //   label: 'CCTV & Logs',
-      //   iconName: 'cctv',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
+
       {
         id: 'incident-reports',
         label: 'Incident Reports',
@@ -183,81 +144,15 @@ const MORE_SECTIONS: MoreSectionData[] = [
         iconType: 'MaterialCommunityIcons',
         route: RESIDENTS_DIRECTORY_SCREEN,
       },
-      // {
-      //   id: 'flats-towers',
-      //   label: 'Flats & Towers',
-      //   iconName: 'office-building-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'amenities',
-      //   label: 'Amenities',
-      //   iconName: 'swim',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'parking',
-      //   label: 'Parking',
-      //   iconName: 'parking',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
       {
         id: 'vendors',
         label: 'Vendors',
         iconName: 'storefront-outline',
         iconType: 'MaterialCommunityIcons',
+        route: VENDORS_LIST_SCREEN,
       },
-      // {
-      //   id: 'documents',
-      //   label: 'Documents',
-      //   iconName: 'file-document-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'committee',
-      //   label: 'Committee',
-      //   iconName: 'account-tie-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'asset-register',
-      //   label: 'Asset Register',
-      //   iconName: 'clipboard-list-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      // },
-      // {
-      //   id: 'reports',
-      //   label: 'Reports',
-      //   iconName: 'chart-box-outline',
-      //   iconType: 'MaterialCommunityIcons',
-      //   route: REPORTS_SUMMARY_SCREEN,
-      // },
     ],
   },
-  // {
-  //   id: 'system-support',
-  //   title: 'SYSTEM & SUPPORT',
-  //   items: [
-  //     {
-  //       id: 'society-settings',
-  //       label: 'Society Settings',
-  //       iconName: 'cog-outline',
-  //       iconType: 'MaterialCommunityIcons',
-  //     },
-  //     {
-  //       id: 'help-support',
-  //       label: 'Help & Support',
-  //       iconName: 'help-circle-outline',
-  //       iconType: 'MaterialCommunityIcons',
-  //     },
-  //     {
-  //       id: 'app-preferences',
-  //       label: 'Preferences',
-  //       iconName: 'tune-variant',
-  //       iconType: 'MaterialCommunityIcons',
-  //     },
-  //   ],
-  // },
 ];
 
 const MoreScreen = () => {

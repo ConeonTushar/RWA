@@ -7,3 +7,4 @@ export { default as PermissionRequestDetailScreen } from './PermissionRequestDet
 export { default as BookingApprovalDetailScreen } from './BookingApprovalDetailScreen';
 export { default as LocalBusinessesScreen } from './LocalBusinessesScreen';
 export { default as LocalBusinessDetailScreen } from './LocalBusinessDetailScreen';
+export { default as VendorsListScreen } from './VendorsListScreen';

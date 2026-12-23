@@ -12,6 +12,19 @@ import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import ApprovalStatusBadge, { BadgeVariant } from './ApprovalStatusBadge';
 
+const resolveBadgeVariant = (
+  badgeVariant?: BadgeVariant,
+  status?: string,
+  badgeLabel?: string,
+): BadgeVariant => {
+  if (badgeVariant) return badgeVariant;
+  const normalized = (status || badgeLabel || '').trim().toLowerCase();
+  if (normalized === 'approved') return 'success';
+  if (normalized === 'pending') return 'warning';
+  if (normalized === 'rejected' || normalized === 'overdue') return 'urgent';
+  return 'urgent';
+};
+
 export interface ApprovalItemData {
   id: string;
   category: 'residents' | 'vendors' | 'permissions';
@@ -29,6 +42,7 @@ export interface ApprovalItemData {
   towerName?: string;
   requestedRole?: string;
   status?: string;
+  requestId?: number | string;
   merchantId?: number | string;
   merchantCode?: string;
   businessType?: string;
@@ -84,7 +98,11 @@ const ApprovalRequestCard: React.FC<ApprovalRequestCardProps> = ({
           {/* Status Badge */}
           <ApprovalStatusBadge
             label={item.badgeLabel}
-            variant={item.badgeVariant || 'urgent'}
+            variant={resolveBadgeVariant(
+              item.badgeVariant,
+              item.status,
+              item.badgeLabel,
+            )}
           />
         </View>
 

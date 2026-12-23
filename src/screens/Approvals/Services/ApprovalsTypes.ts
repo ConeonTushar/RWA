@@ -31,6 +31,7 @@ export interface ResidentApprovalListItem {
 }
 
 export interface VendorApprovalListItem {
+  requestId?: number | string;
   merchantId: number | string;
   merchantCode?: string | null;
   societyId?: number | string;
@@ -40,6 +41,7 @@ export interface VendorApprovalListItem {
   profileImage?: string | null;
   businessType?: string | null;
   serviceType?: string | null;
+  businessAddress?: string | null;
   subtitle?: string | null;
   requestNote?: string | null;
   status?: string | null;
@@ -47,6 +49,90 @@ export interface VendorApprovalListItem {
   waitingLabel?: string | null;
   submittedAt?: string | null;
   submittedLabel?: string | null;
+}
+
+export interface VendorDocumentItem {
+  id: number | string;
+  merchant_id?: number | string;
+  document_type?: string | null;
+  file_url?: string | null;
+  verification_status?: string | null;
+  rejection_reason?: string | null;
+  uploaded_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface VendorBusinessDetails {
+  shop_name?: string | null;
+  business_mobile?: string | null;
+  business_address?: string | null;
+  business_email?: string | null;
+  gst_number?: string | null;
+  registration_number?: string | null;
+  is_skipped?: boolean;
+}
+
+export interface VendorRequestDetail {
+  id?: number | string;
+  merchantId?: number | string;
+  merchant_id?: number | string;
+  merchantCode?: string | null;
+  merchant_code?: string | null;
+  fullName?: string | null;
+  full_name?: string | null;
+  ownerName?: string | null;
+  owner_name?: string | null;
+  shopName?: string | null;
+  shop_name?: string | null;
+  businessName?: string | null;
+  business_name?: string | null;
+  mobile?: string | null;
+  alternate_mobile?: string | null;
+  email?: string | null;
+  businessMobile?: string | null;
+  business_mobile?: string | null;
+  businessAddress?: string | null;
+  business_address?: string | null;
+  businessType?: string | null;
+  business_type?: string | null;
+  serviceType?: string | null;
+  service_type?: string | null;
+  registration_step?: string | null;
+  verification_status?: string | null;
+  is_active?: boolean;
+  business_details?: VendorBusinessDetails | null;
+  documents?: VendorDocumentItem[];
+  categories?: string | string[] | null;
+  yearsInBusiness?: number | string | null;
+  years_in_business?: number | string | null;
+  profilePhotoUrl?: string | null;
+  profile_photo_url?: string | null;
+  profileImage?: string | null;
+  rating?: number | string | null;
+  averageRating?: number | string | null;
+  average_rating?: number | string | null;
+  status?: string | null;
+}
+
+export interface VendorRequestsPagination extends ApprovalsPagination {
+  hasNextPage?: boolean;
+  hasPrevPage?: boolean;
+}
+
+export interface VendorRequestActionPayload {
+  requestId: number | string;
+  action: 'approve' | 'reject';
+  reviewedBy: number | string;
+  rejectionReason?: string;
+}
+
+export interface FetchVendorRequestsParams {
+  societyId: number | string;
+  page?: number;
+  limit?: number;
+  status?: string;
+  serviceType?: string;
+  search?: string;
 }
 
 export interface ApprovalsPagination {
@@ -172,9 +258,21 @@ export interface ApprovalsState {
   listLoading: boolean;
   listError: string | null;
 
+  vendorRequests: VendorApprovalListItem[];
+  vendorRequestsPagination: VendorRequestsPagination | null;
+  vendorRequestsLoading: boolean;
+  vendorRequestsError: string | null;
+
   selectedDetail: ResidentApprovalDetail | null;
   detailLoading: boolean;
   detailError: string | null;
+
+  selectedVendorDetail: VendorRequestDetail | null;
+  vendorDetailLoading: boolean;
+  vendorDetailError: string | null;
+
+  vendorActionLoading: boolean;
+  vendorActionError: string | null;
 
   reasonsByType: {
     info_requested: ApprovalReasonOption[];

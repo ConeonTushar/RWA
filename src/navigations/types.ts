@@ -75,6 +75,7 @@ import {
   SOCIETY_DETAILS_SCREEN,
   PROFILE_SOCIETY_STRUCTURE_SCREEN,
   DOCUMENTS_VERIFICATION_SCREEN,
+  VENDORS_LIST_SCREEN,
 } from './url';
 import type { ApprovalItemData } from '../components/approvals';
 import type { ComplaintItemData } from '../components/complaints';
@@ -308,6 +309,7 @@ export type SCREENPARAMS = {
   [SOCIETY_DETAILS_SCREEN]: undefined;
   [PROFILE_SOCIETY_STRUCTURE_SCREEN]: undefined;
   [DOCUMENTS_VERIFICATION_SCREEN]: undefined;
+  [VENDORS_LIST_SCREEN]: undefined;
 };
 
 export const navigationRef: any = React.createRef();

@@ -52,3 +52,27 @@ export const selectBusinessDetailLoading = (state: RootState) =>
 
 export const selectBusinessActionLoading = (state: RootState) =>
   state.approvals.businessActionLoading;
+
+export const selectVendorRequests = (state: RootState) =>
+  state.approvals.vendorRequests;
+
+export const selectVendorRequestsPagination = (state: RootState) =>
+  state.approvals.vendorRequestsPagination;
+
+export const selectVendorRequestsLoading = (state: RootState) =>
+  state.approvals.vendorRequestsLoading;
+
+export const selectVendorRequestsError = (state: RootState) =>
+  state.approvals.vendorRequestsError;
+
+export const selectVendorRequestDetail = (state: RootState) =>
+  state.approvals.selectedVendorDetail;
+
+export const selectVendorRequestDetailLoading = (state: RootState) =>
+  state.approvals.vendorDetailLoading;
+
+export const selectVendorRequestDetailError = (state: RootState) =>
+  state.approvals.vendorDetailError;
+
+export const selectVendorActionLoading = (state: RootState) =>
+  state.approvals.vendorActionLoading;
