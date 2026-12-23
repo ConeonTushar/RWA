@@ -202,7 +202,12 @@ const Routes = () => {
     const checkAuthToken = async () => {
       try {
         const token = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
-        if (!token || !token.trim() || token === 'null' || token === 'undefined') {
+        if (
+          !token ||
+          !token.trim() ||
+          token === 'null' ||
+          token === 'undefined'
+        ) {
           if (isMounted) {
             setInitialRoute(LOGIN_SCREEN);
           }
@@ -230,9 +235,7 @@ const Routes = () => {
             await AsyncStorage.removeItem(RWA_USER_TOKEN_KEY);
           }
           if (isMounted) {
-            setInitialRoute(
-              isAuthFailure ? LOGIN_SCREEN : REGISTRATION_STEPS_SCREEN,
-            );
+            setInitialRoute(LOGIN_SCREEN);
           }
         }
       } catch {
