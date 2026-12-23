@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "892498776582",
+    "project_id": "coneon-community",
+    "storage_bucket": "coneon-community.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:892498776582:android:fb67b7985d5ccf4b02a987",
+        "android_client_info": {
+          "package_name": "com.coneoncommunity.residents"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBB_-00HzE2kzBclLaHkkZ6gYNN183ngBs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:892498776582:android:ac1d4ff4a708731a02a987",
+        "android_client_info": {
+          "package_name": "com.coneoncommunity.rwa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBB_-00HzE2kzBclLaHkkZ6gYNN183ngBs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:892498776582:android:9eea22c341991ee802a987",
+        "android_client_info": {
+          "package_name": "com.coneoncommunity.staff"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBB_-00HzE2kzBclLaHkkZ6gYNN183ngBs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
