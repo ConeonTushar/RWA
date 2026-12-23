@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,7 @@ import {
   GuardShift,
 } from '../../components/guards';
 import VectorIcon from '../../components/elements/VectorIcon';
+import SubmitButton from '../../components/elements/SubmitButton';
 import { ADD_GUARD_SCREEN, GUARD_DETAIL_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
@@ -113,8 +115,6 @@ const GuardsScreen: React.FC = () => {
         <NoticeHeader
           title="Guards"
           onBackPress={() => navigation.goBack()}
-          showAddButton
-          onAddPress={handleAddGuard}
         />
 
         <NoticeSearchBar
@@ -192,12 +192,20 @@ const GuardsScreen: React.FC = () => {
               />
               <Text style={styles.emptyTitle}>No guards found</Text>
               <Text style={styles.emptySubtitle}>
-                Tap + to add a new security guard.
+                Tap Add Guard below to add a new security guard.
               </Text>
             </View>
           )
         }
       />
+
+      <View style={styles.bottomFooter}>
+        <SubmitButton
+          title="Add Guard"
+          onPress={handleAddGuard}
+          containerStyle={styles.addBtnContainer}
+        />
+      </View>
     </View>
   );
 };
@@ -288,5 +296,16 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xsmall,
     color: COLORS.textSecondary,
     marginTop: hp(0.5),
+  },
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+  },
+  addBtnContainer: {
+    paddingTop: 0,
   },
 });

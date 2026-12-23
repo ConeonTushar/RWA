@@ -322,7 +322,6 @@ const PollsScreen: React.FC = () => {
       <View style={styles.footerContainer}>
         <SubmitButton
           title="+ Create Poll"
-          variant="outline"
           onPress={handleCreatePoll}
         />
       </View>

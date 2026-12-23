@@ -264,7 +264,6 @@ const EventsScreen: React.FC = () => {
       <View style={styles.footerContainer}>
         <SubmitButton
           title="+ Create Event"
-          variant="outline"
           onPress={handleCreateEvent}
         />
       </View>

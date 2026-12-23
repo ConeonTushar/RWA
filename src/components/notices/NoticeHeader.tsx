@@ -23,6 +23,9 @@ export interface NoticeHeaderProps {
 const NoticeHeader: React.FC<NoticeHeaderProps> = ({
   title,
   onBackPress,
+  showAddButton = false,
+  onAddPress,
+  rightComponent,
   containerStyle,
 }) => {
   return (
@@ -46,6 +49,24 @@ const NoticeHeader: React.FC<NoticeHeaderProps> = ({
         <Text style={styles.titleText}>{title}</Text>
       </View>
 
+      {rightComponent ??
+        (showAddButton ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Add"
+            activeOpacity={0.7}
+            onPress={onAddPress}
+            style={styles.addBtn}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <VectorIcon
+              type="Feather"
+              name="plus"
+              size={wp(5.8)}
+              color={COLORS.darkText}
+            />
+          </TouchableOpacity>
+        ) : null)}
     </View>
   );
 };

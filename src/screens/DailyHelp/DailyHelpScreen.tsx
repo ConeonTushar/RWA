@@ -4,6 +4,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -24,6 +25,7 @@ import {
   DailyHelpStatus,
 } from '../../components/dailyHelp';
 import VectorIcon from '../../components/elements/VectorIcon';
+import SubmitButton from '../../components/elements/SubmitButton';
 import {
   ADD_DAILY_HELP_SCREEN,
   HELPER_APPLICATION_SCREEN,
@@ -165,6 +167,14 @@ const DailyHelpScreen: React.FC = () => {
     [summary],
   );
 
+  const handleAddHelper = () => {
+    navigation.navigate(ADD_DAILY_HELP_SCREEN, {
+      onAddHelper: () => {
+        loadHelpers();
+      },
+    });
+  };
+
   const handleOpenDetails = (helper: DailyHelpItemData) => {
     const mappedStatus: 'pending' | 'approved' | 'rejected' =
       helper.status === 'suspended' ? 'rejected' : helper.status;
@@ -279,13 +289,7 @@ const DailyHelpScreen: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel="Add helper"
               activeOpacity={0.7}
-              onPress={() =>
-                navigation.navigate(ADD_DAILY_HELP_SCREEN, {
-                  onAddHelper: () => {
-                    loadHelpers();
-                  },
-                })
-              }
+              onPress={handleAddHelper}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
               <VectorIcon
@@ -401,6 +405,14 @@ const DailyHelpScreen: React.FC = () => {
           }
         />
       )}
+
+      <View style={styles.bottomFooter}>
+        <SubmitButton
+          title="Add Helper"
+          onPress={handleAddHelper}
+          containerStyle={styles.addBtnContainer}
+        />
+      </View>
 
       <Modal
         visible={isFilterModalVisible}
@@ -632,5 +644,16 @@ const styles = StyleSheet.create({
   modalOptionTextSelected: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
     color: COLORS.approvalChipActiveText,
+  },
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+  },
+  addBtnContainer: {
+    paddingTop: 0,
   },
 });
