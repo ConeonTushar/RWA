@@ -9,6 +9,7 @@ export interface ApprovalsTabsCount {
   all: number;
   residents: number;
   vendors?: number;
+  businesses?: number;
   permissions?: number;
 }
 
@@ -254,6 +255,7 @@ export interface ApprovalsState {
 
   residents: ResidentApprovalListItem[];
   vendors: VendorApprovalListItem[];
+  approvalBusinesses: LocalBusinessItem[];
   pagination: ApprovalsPagination | null;
   listLoading: boolean;
   listError: string | null;

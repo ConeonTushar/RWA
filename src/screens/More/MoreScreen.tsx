@@ -26,6 +26,7 @@ import {
   EVENTS_SCREEN,
   GUARDS_SCREEN,
   INCIDENT_REPORTS_SCREEN,
+  LOCAL_BUSINESSES_SCREEN,
   LOGIN_SCREEN,
   MODERATION_QUEUE_SCREEN,
   NOTICES_SCREEN,
@@ -151,6 +152,13 @@ const MORE_SECTIONS: MoreSectionData[] = [
         iconType: 'MaterialCommunityIcons',
         route: VENDORS_LIST_SCREEN,
       },
+      {
+        id: 'local-businesses',
+        label: 'Local Businesses',
+        iconName: 'store-outline',
+        iconType: 'MaterialCommunityIcons',
+        route: LOCAL_BUSINESSES_SCREEN,
+      },
     ],
   },
 ];
@@ -273,7 +281,6 @@ const MoreScreen = () => {
             </Text>
           </View>
         )}
-
       </ScrollView>
 
       <View style={styles.footerContainer}>

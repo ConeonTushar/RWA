@@ -11,6 +11,9 @@ export const selectResidentApprovals = (state: RootState) =>
 export const selectVendorApprovals = (state: RootState) =>
   state.approvals.vendors;
 
+export const selectApprovalBusinesses = (state: RootState) =>
+  state.approvals.approvalBusinesses;
+
 export const selectResidentApprovalsPagination = (state: RootState) =>
   state.approvals.pagination;
 

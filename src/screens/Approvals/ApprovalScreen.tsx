@@ -26,6 +26,7 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   APPROVAL_CATEGORY_LIST_SCREEN,
+  LOCAL_BUSINESS_DETAIL_SCREEN,
   LOCAL_BUSINESSES_SCREEN,
   NOTIFICATIONS_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
@@ -38,6 +39,7 @@ import {
   fetchVendorRequests,
 } from './Services/ApprovalsSlices';
 import {
+  selectApprovalBusinesses,
   selectApprovalsSummary,
   selectApprovalsTabs,
   selectResidentApprovals,
@@ -45,6 +47,7 @@ import {
   selectVendorApprovals,
 } from './Services/ApprovalsSelectors';
 import {
+  LocalBusinessItem,
   ResidentApprovalListItem,
   VendorApprovalListItem,
 } from './Services/ApprovalsTypes';
@@ -145,6 +148,54 @@ export const mapVendorToApprovalItem = (
   };
 };
 
+export const mapBusinessToApprovalItem = (
+  item: LocalBusinessItem,
+): ApprovalItemData => {
+  const normalizedStatus = (item.status || '').trim().toLowerCase();
+  const isApproved = normalizedStatus === 'approved';
+  const isRejected = normalizedStatus === 'rejected';
+
+  const badgeLabel = isApproved
+    ? 'Approved'
+    : isRejected
+    ? 'Rejected'
+    : item.status
+    ? item.status.charAt(0).toUpperCase() + item.status.slice(1)
+    : 'Pending';
+
+  const badgeVariant = isApproved
+    ? 'success'
+    : isRejected
+    ? 'urgent'
+    : 'warning';
+
+  const subtitle =
+    [item.category, item.subcategory || item.towerFlat]
+      .filter(Boolean)
+      .join(' · ') || 'Local Business';
+
+  const detailText = item.ownerName
+    ? `Owner: ${item.ownerName}`
+    : item.description || undefined;
+
+  return {
+    id: `business-${item.id}`,
+    category: 'businesses',
+    title: item.businessName || item.ownerName || 'Local Business',
+    subtitle,
+    badgeLabel,
+    badgeVariant,
+    detailText,
+    showDetailBullet: Boolean(detailText),
+    submittedText: item.createdAt || undefined,
+    profileImage: item.logoUrl || item.coverImageUrl || undefined,
+    phoneNumber: item.mobileNumber || undefined,
+    status: item.status || undefined,
+    businessId: item.id,
+    businessItem: item,
+  };
+};
+
 const ApprovalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const dispatch = useAppDispatch();
@@ -154,6 +205,7 @@ const ApprovalScreen: React.FC = () => {
   const tabs = useAppSelector(selectApprovalsTabs);
   const residentApprovals = useAppSelector(selectResidentApprovals);
   const vendorApprovals = useAppSelector(selectVendorApprovals);
+  const approvalBusinesses = useAppSelector(selectApprovalBusinesses);
   const listLoading = useAppSelector(selectResidentApprovalsLoading);
 
   const [activeTab, setActiveTab] = useState<string>('all');
@@ -187,26 +239,34 @@ const ApprovalScreen: React.FC = () => {
     [vendorApprovals],
   );
 
+  const businessItems = useMemo(
+    () => approvalBusinesses.map(mapBusinessToApprovalItem),
+    [approvalBusinesses],
+  );
+
   const approvalItems = useMemo(
-    () => [...residentItems, ...vendorItems],
-    [residentItems, vendorItems],
+    () => [...residentItems, ...vendorItems, ...businessItems],
+    [residentItems, vendorItems, businessItems],
   );
 
   // Dynamic filter tab items with live counts from API
   const filterTabs: FilterTabItem[] = useMemo(() => {
     const residentCount = tabs?.residents ?? residentItems.length;
     const vendorsCount = tabs?.vendors ?? vendorItems.length;
+    const businessesCount = tabs?.businesses ?? businessItems.length;
     const permissionsCount = tabs?.permissions ?? 0;
     const allCount =
-      tabs?.all ?? residentCount + vendorsCount + permissionsCount;
+      tabs?.all ??
+      residentCount + vendorsCount + businessesCount + permissionsCount;
 
     return [
       { id: 'all', label: 'All', count: allCount },
       { id: 'residents', label: 'Residents', count: residentCount },
       { id: 'vendors', label: 'Vendors', count: vendorsCount },
+      { id: 'businesses', label: 'Local Business', count: businessesCount },
       { id: 'permissions', label: 'Permissions', count: permissionsCount },
     ];
-  }, [residentItems.length, tabs, vendorItems.length]);
+  }, [businessItems.length, residentItems.length, tabs, vendorItems.length]);
 
   const pendingFormattedCount = useMemo(() => {
     const pendingItem = summary.find(s => s.id === 'pending_approvals');
@@ -263,6 +323,11 @@ const ApprovalScreen: React.FC = () => {
     [filteredItems],
   );
 
+  const businessRequests = useMemo(
+    () => filteredItems.filter(item => item.category === 'businesses'),
+    [filteredItems],
+  );
+
   const handleNotificationPress = () => {
     navigation.navigate(NOTIFICATIONS_SCREEN);
   };
@@ -283,6 +348,13 @@ const ApprovalScreen: React.FC = () => {
   const handleItemPress = (item: ApprovalItemData) => {
     if (item.category === 'vendors') {
       navigation.navigate(VENDOR_REQUEST_DETAIL_SCREEN, { item });
+      return;
+    }
+    if (item.category === 'businesses') {
+      navigation.navigate(LOCAL_BUSINESS_DETAIL_SCREEN, {
+        businessId: item.businessId ?? item.id,
+        business: item.businessItem,
+      });
       return;
     }
     navigation.navigate(RESIDENT_REQUEST_DETAIL_SCREEN, { item });
@@ -467,6 +539,24 @@ const ApprovalScreen: React.FC = () => {
                 key={item.id}
                 item={item}
                 showDivider={index < vendorRequests.length - 1}
+                onPress={() => handleItemPress(item)}
+              />
+            ))}
+          </View>
+        )}
+
+        {/* Section 3: LOCAL BUSINESSES */}
+        {businessRequests.length > 0 && (
+          <View style={styles.sectionContainer}>
+            <ApprovalSectionHeader
+              title="LOCAL BUSINESS"
+              onViewAllPress={handleLocalBusinessesPress}
+            />
+            {businessRequests.map((item, index) => (
+              <ApprovalRequestCard
+                key={item.id}
+                item={item}
+                showDivider={index < businessRequests.length - 1}
                 onPress={() => handleItemPress(item)}
               />
             ))}

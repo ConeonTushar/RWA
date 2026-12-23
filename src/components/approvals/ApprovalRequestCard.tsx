@@ -27,7 +27,7 @@ const resolveBadgeVariant = (
 
 export interface ApprovalItemData {
   id: string;
-  category: 'residents' | 'vendors' | 'permissions';
+  category: 'residents' | 'vendors' | 'businesses' | 'permissions';
   title: string;
   subtitle: string;
   badgeLabel: string;
@@ -48,6 +48,8 @@ export interface ApprovalItemData {
   businessType?: string;
   serviceType?: string;
   shopName?: string;
+  businessId?: number | string;
+  businessItem?: any;
   onPress?: () => void;
 }
 
