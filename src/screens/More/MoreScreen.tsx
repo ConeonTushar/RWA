@@ -274,6 +274,9 @@ const MoreScreen = () => {
           </View>
         )}
 
+      </ScrollView>
+
+      <View style={styles.footerContainer}>
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={handleLogoutPress}
@@ -294,7 +297,7 @@ const MoreScreen = () => {
             </>
           )}
         </TouchableOpacity>
-      </ScrollView>
+      </View>
     </View>
   );
 };
@@ -310,7 +313,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(1.2),
-    paddingBottom: hp(13),
+    paddingBottom: hp(2),
   },
   emptyState: {
     alignItems: 'center',
@@ -329,12 +332,19 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: hp(0.5),
   },
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.5),
+    paddingBottom: hp(1.5),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+  },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: wp(2),
-    marginTop: hp(2.5),
     paddingVertical: hp(1.6),
     borderRadius: wp(3.5),
     borderWidth: 1,
