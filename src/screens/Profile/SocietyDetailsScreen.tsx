@@ -3,9 +3,12 @@ import {
   ActivityIndicator,
   Image,
   ScrollView,
+  StyleProp,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
+  ViewStyle,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -27,6 +30,31 @@ import {
   selectSocietyDetails,
   selectSocietyInfo,
 } from '../Onboarding/Register/Services/SocietyRegister.selector';
+
+interface SectionHeaderProps {
+  title: string;
+  onEditPress: () => void;
+  containerStyle?: StyleProp<ViewStyle>;
+}
+
+const SectionHeader: React.FC<SectionHeaderProps> = ({
+  title,
+  onEditPress,
+  containerStyle,
+}) => (
+  <View style={[styles.sectionHeaderRow, containerStyle]}>
+    <Text style={styles.sectionHeaderText}>{title}</Text>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Edit ${title}`}
+      activeOpacity={0.8}
+      onPress={onEditPress}
+      style={styles.editBtn}
+    >
+      <Text style={styles.editBtnText}>Edit</Text>
+    </TouchableOpacity>
+  </View>
+);
 
 const SocietyDetailsScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -79,7 +107,6 @@ const SocietyDetailsScreen: React.FC = () => {
       <ProfileScreenHeader
         title="Society Details"
         onBackPress={() => navigation.goBack()}
-        onEditPress={() => {}}
       />
 
       {fetchingDetails && !societyDetails ? (
@@ -91,8 +118,14 @@ const SocietyDetailsScreen: React.FC = () => {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.societyBannerCard}>
-            <View style={styles.societyLogoBox}>
+          <SectionHeader
+            title="SOCIETY"
+            onEditPress={() => {}}
+            containerStyle={styles.firstSectionHeader}
+          />
+
+          <View style={styles.logoWrapper}>
+            <View style={styles.societyLogoCircle}>
               {societyLogoUri ? (
                 <Image
                   source={{ uri: societyLogoUri }}
@@ -100,10 +133,27 @@ const SocietyDetailsScreen: React.FC = () => {
                 />
               ) : null}
             </View>
-            <Text style={styles.societyBannerTitle} numberOfLines={2}>
-              {societyName}
-            </Text>
           </View>
+
+          <View style={styles.rowsGroup}>
+            <ProfileDetailRow
+              label="Official Contact"
+              value={societyInfo?.officePhone || '-'}
+            />
+            <ProfileDetailRow
+              label="Official Email"
+              value={
+                societyInfo?.officeEmail || societyInfo?.societyEmail || '-'
+              }
+            />
+            <ProfileDetailRow label="Office Time" value={officeTime} />
+          </View>
+
+          <SectionHeader
+            title="SOCIETY DETAILS"
+            onEditPress={() => {}}
+            containerStyle={styles.sectionHeaderSpacing}
+          />
 
           <View style={styles.rowsGroup}>
             <ProfileDetailRow label="Society name" value={societyName} />
@@ -127,20 +177,13 @@ const SocietyDetailsScreen: React.FC = () => {
                   : '-'
               }
             />
-            <ProfileDetailRow
-              label="Official Contact"
-              value={societyInfo?.officePhone || '-'}
-            />
-            <ProfileDetailRow
-              label="Official Email"
-              value={
-                societyInfo?.officeEmail || societyInfo?.societyEmail || '-'
-              }
-            />
-            <ProfileDetailRow label="Office Time" value={officeTime} />
           </View>
 
-          <Text style={styles.sectionHeader}>SOCIETY ADDRESS</Text>
+          <SectionHeader
+            title="SOCIETY ADDRESS"
+            onEditPress={() => {}}
+            containerStyle={styles.sectionHeaderSpacing}
+          />
 
           <View style={styles.rowsGroup}>
             <ProfileDetailRow label="Address" value={addressLine} />
@@ -178,23 +221,45 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingBottom: hp(5),
-    paddingTop: hp(2),
+    paddingTop: hp(1.5),
   },
-  societyBannerCard: {
+  sectionHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    borderRadius: wp(4.5),
-    padding: wp(3.5),
-    marginTop: hp(0.8),
-    marginBottom: hp(2),
-    backgroundColor: COLORS.white,
+    justifyContent: 'space-between',
   },
-  societyLogoBox: {
-    width: wp(13),
-    height: wp(13),
-    borderRadius: wp(3),
+  firstSectionHeader: {
+    marginBottom: hp(2),
+  },
+  sectionHeaderSpacing: {
+    marginTop: hp(2.8),
+    marginBottom: hp(1),
+  },
+  sectionHeaderText: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.textSecondary,
+    letterSpacing: 0.8,
+  },
+  editBtn: {
+    backgroundColor: COLORS.darkBtn,
+    paddingHorizontal: wp(4.8),
+    paddingVertical: hp(0.75),
+    borderRadius: wp(5),
+  },
+  editBtnText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.white,
+  },
+  logoWrapper: {
+    alignItems: 'center',
+    marginBottom: hp(2.5),
+  },
+  societyLogoCircle: {
+    width: wp(25),
+    height: wp(25),
+    borderRadius: wp(12.5),
     backgroundColor: COLORS.avatarBg,
     overflow: 'hidden',
   },
@@ -202,22 +267,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
   },
-  societyBannerTitle: {
-    flex: 1,
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.l1,
-    color: COLORS.darkText,
-    marginLeft: wp(3.5),
-  },
   rowsGroup: {
     gap: hp(0.2),
-  },
-  sectionHeader: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.xsmall,
-    color: COLORS.textSecondary,
-    letterSpacing: 0.8,
-    marginTop: hp(2.6),
-    marginBottom: hp(0.8),
   },
 });
