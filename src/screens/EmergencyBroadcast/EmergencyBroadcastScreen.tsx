@@ -2,11 +2,15 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Platform,
+  Pressable,
   RefreshControl,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -52,11 +56,44 @@ const EmergencyBroadcastScreen: React.FC = () => {
   const loading = useAppSelector(selectBroadcastListLoading);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedType, setSelectedType] = useState<string>('All');
+  const [selectedStatus, setSelectedStatus] = useState<string>('All');
+  const [isFilterModalVisible, setIsFilterModalVisible] = useState(false);
+
+  const typeFilters = useMemo(() => {
+    const types = Array.from(
+      new Set(
+        broadcasts
+          .map(item => item.broadcastType?.trim())
+          .filter((value): value is string => Boolean(value)),
+      ),
+    );
+    return ['All', ...types];
+  }, [broadcasts]);
+
+  const statusFilters = useMemo(() => {
+    const statuses = Array.from(
+      new Set(
+        broadcasts
+          .map(item => item.deliveryStatus?.trim())
+          .filter((value): value is string => Boolean(value)),
+      ),
+    );
+    return ['All', ...statuses];
+  }, [broadcasts]);
+
+  const isFilterActive = selectedType !== 'All' || selectedStatus !== 'All';
 
   const filteredBroadcasts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return broadcasts;
     return broadcasts.filter(item => {
+      if (selectedType !== 'All' && item.broadcastType !== selectedType) {
+        return false;
+      }
+      if (selectedStatus !== 'All' && item.deliveryStatus !== selectedStatus) {
+        return false;
+      }
+      if (!q) return true;
       const typeLabel = formatBroadcastLabel(item.broadcastType).toLowerCase();
       const recipientLabel = formatBroadcastLabel(
         item.recipients,
@@ -69,7 +106,7 @@ const EmergencyBroadcastScreen: React.FC = () => {
         item.deliveryStatus.toLowerCase().includes(q)
       );
     });
-  }, [broadcasts, searchQuery]);
+  }, [broadcasts, searchQuery, selectedType, selectedStatus]);
 
   const loadBroadcasts = useCallback(async () => {
     await dispatch(fetchBroadcastList());
@@ -154,6 +191,8 @@ const EmergencyBroadcastScreen: React.FC = () => {
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Search broadcasts by type or message"
+          onFilterPress={() => setIsFilterModalVisible(true)}
+          isFilterActive={isFilterActive}
           containerStyle={styles.searchSpacing}
         />
       </View>
@@ -186,9 +225,15 @@ const EmergencyBroadcastScreen: React.FC = () => {
                 size={wp(10)}
                 color={COLORS.mutedText}
               />
-              <Text style={styles.emptyTitle}>No Broadcasts Yet</Text>
+              <Text style={styles.emptyTitle}>
+                {broadcasts.length > 0
+                  ? 'No Matching Broadcasts'
+                  : 'No Broadcasts Yet'}
+              </Text>
               <Text style={styles.emptySubtitle}>
-                Tap Create Broadcast below to send an emergency alert.
+                {broadcasts.length > 0
+                  ? 'Try adjusting your search or filter criteria.'
+                  : 'Tap Create Broadcast below to send an emergency alert.'}
               </Text>
             </View>
           }
@@ -202,6 +247,129 @@ const EmergencyBroadcastScreen: React.FC = () => {
           containerStyle={styles.createBtnContainer}
         />
       </View>
+
+      <Modal
+        visible={isFilterModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsFilterModalVisible(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setIsFilterModalVisible(false)}
+        >
+          <Pressable style={styles.modalCard} onPress={() => {}}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Filter Broadcasts</Text>
+              <View style={styles.modalHeaderActions}>
+                {isFilterActive ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setSelectedType('All');
+                      setSelectedStatus('All');
+                    }}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Text style={styles.resetText}>Reset</Text>
+                  </TouchableOpacity>
+                ) : null}
+                <TouchableOpacity
+                  onPress={() => setIsFilterModalVisible(false)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  <VectorIcon
+                    type="Feather"
+                    name="x"
+                    size={wp(5)}
+                    color={COLORS.textSecondary}
+                  />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              style={styles.modalScroll}
+            >
+              <Text style={styles.filterSectionLabel}>Broadcast Type</Text>
+              {typeFilters.map(type => {
+                const isSelected = selectedType === type;
+                return (
+                  <TouchableOpacity
+                    key={type}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      setSelectedType(type);
+                      setIsFilterModalVisible(false);
+                    }}
+                    style={[
+                      styles.modalOption,
+                      isSelected && styles.modalOptionSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.modalOptionText,
+                        isSelected && styles.modalOptionTextSelected,
+                      ]}
+                    >
+                      {type === 'All' ? 'All Types' : formatBroadcastLabel(type)}
+                    </Text>
+                    {isSelected ? (
+                      <VectorIcon
+                        type="Feather"
+                        name="check"
+                        size={wp(4.2)}
+                        color={COLORS.greenPrimary}
+                      />
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+
+              <Text style={[styles.filterSectionLabel, styles.statusSectionTop]}>
+                Delivery Status
+              </Text>
+              {statusFilters.map(status => {
+                const isSelected = selectedStatus === status;
+                return (
+                  <TouchableOpacity
+                    key={status}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      setSelectedStatus(status);
+                      setIsFilterModalVisible(false);
+                    }}
+                    style={[
+                      styles.modalOption,
+                      isSelected && styles.modalOptionSelected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.modalOptionText,
+                        isSelected && styles.modalOptionTextSelected,
+                      ]}
+                    >
+                      {status === 'All'
+                        ? 'All Statuses'
+                        : formatBroadcastLabel(status)}
+                    </Text>
+                    {isSelected ? (
+                      <VectorIcon
+                        type="Feather"
+                        name="check"
+                        size={wp(4.2)}
+                        color={COLORS.greenPrimary}
+                      />
+                    ) : null}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 };
@@ -320,5 +488,72 @@ const styles = StyleSheet.create({
   },
   createBtnContainer: {
     paddingTop: 0,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 15, 17, 0.35)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: wp(8),
+  },
+  modalCard: {
+    width: '100%',
+    maxHeight: hp(70),
+    backgroundColor: COLORS.white,
+    borderRadius: wp(4),
+    padding: wp(4.5),
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: hp(1.2),
+  },
+  modalHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(3.5),
+  },
+  modalTitle: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  resetText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.greenPrimary,
+  },
+  modalScroll: {
+    flexGrow: 0,
+  },
+  filterSectionLabel: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.textSecondary,
+    marginBottom: hp(0.6),
+  },
+  statusSectionTop: {
+    marginTop: hp(1.6),
+  },
+  modalOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: hp(1.2),
+    paddingHorizontal: wp(3),
+    borderRadius: wp(2.5),
+  },
+  modalOptionSelected: {
+    backgroundColor: COLORS.lightGrey,
+  },
+  modalOptionText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.darkText,
+  },
+  modalOptionTextSelected: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    color: COLORS.greenPrimary,
   },
 });

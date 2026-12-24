@@ -367,10 +367,18 @@ const HelperApplicationScreen: React.FC = () => {
             </Text>
           </View>
           <TouchableOpacity
-            activeOpacity={0.7}
+            activeOpacity={0.75}
             onPress={handleShowQR}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.showQrButton}
+            accessibilityRole="button"
+            accessibilityLabel="Show QR"
           >
+            <VectorIcon
+              type="MaterialCommunityIcons"
+              name="qrcode"
+              size={wp(3.8)}
+              color={COLORS.darkText}
+            />
             <Text style={styles.showQrText}>Show QR</Text>
           </TouchableOpacity>
         </View>
@@ -547,6 +555,17 @@ const styles = StyleSheet.create({
   profileInfo: {
     flex: 1,
     paddingRight: wp(2),
+  },
+  showQrButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: wp(1.4),
+    paddingHorizontal: wp(3),
+    paddingVertical: hp(0.8),
+    borderRadius: wp(2.5),
+    backgroundColor: COLORS.lightGrey,
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
   },
   showQrText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,

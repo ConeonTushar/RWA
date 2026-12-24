@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -120,9 +120,17 @@ const AddDailyHelpScreen: React.FC = () => {
   const [isTimeModalVisible, setIsTimeModalVisible] = useState(false);
   const [profileImage, setProfileImage] = useState<PickedImage | null>(null);
   const [identityProof, setIdentityProof] = useState<PickedImage | null>(null);
-  const [pickerTarget, setPickerTarget] = useState<
-    'profile' | 'identity' | null
-  >(null);
+  const [pickerTarget, setPickerTarget] = useState<'profile' | 'identity'>(
+    'profile',
+  );
+  const [isPickerVisible, setIsPickerVisible] = useState(false);
+  const pickerTargetRef = useRef<'profile' | 'identity'>('profile');
+
+  const openImagePicker = (target: 'profile' | 'identity') => {
+    pickerTargetRef.current = target;
+    setPickerTarget(target);
+    setIsPickerVisible(true);
+  };
   const [existingHelper, setExistingHelper] =
     useState<ExistingHelperInfo | null>(null);
   const [existingHelperId, setExistingHelperId] = useState<number | null>(null);
@@ -261,7 +269,9 @@ const AddDailyHelpScreen: React.FC = () => {
           flatId: Number(selectedResident.flatId),
           residentMemberId: Number(selectedResident.id),
           workingDays,
-          ...(formattedArrivalTime ? { arrivalTime: formattedArrivalTime } : {}),
+          ...(formattedArrivalTime
+            ? { arrivalTime: formattedArrivalTime }
+            : {}),
           entryRule: 'auto_entry',
           notifyOnEntry: true,
           notifyOnExit: true,
@@ -276,7 +286,9 @@ const AddDailyHelpScreen: React.FC = () => {
           flatId: Number(selectedResident.flatId),
           residentMemberId: Number(selectedResident.id),
           workingDays,
-          ...(formattedArrivalTime ? { arrivalTime: formattedArrivalTime } : {}),
+          ...(formattedArrivalTime
+            ? { arrivalTime: formattedArrivalTime }
+            : {}),
           entryRule: 'auto_entry',
           notifyOnEntry: true,
           notifyOnExit: true,
@@ -366,7 +378,8 @@ const AddDailyHelpScreen: React.FC = () => {
   return (
     <KeyboardAvoidingView
       style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? hp(1) : 0}
     >
       <View style={styles.headerWrapper}>
         <NoticeHeader
@@ -376,13 +389,14 @@ const AddDailyHelpScreen: React.FC = () => {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         <TouchableOpacity
           activeOpacity={0.75}
-          onPress={() => setPickerTarget('profile')}
+          onPress={() => openImagePicker('profile')}
           style={styles.photoSection}
         >
           {profileImage?.uri ? (
@@ -391,7 +405,14 @@ const AddDailyHelpScreen: React.FC = () => {
               style={styles.photoCircle}
             />
           ) : (
-            <View style={styles.photoCircle} />
+            <View style={styles.photoCircle}>
+              <VectorIcon
+                type="Feather"
+                name="user"
+                size={wp(10)}
+                color={COLORS.textSecondary}
+              />
+            </View>
           )}
           <Text style={styles.addPhotoSubtitle}>
             Take a clear photo of the helper
@@ -464,7 +485,9 @@ const AddDailyHelpScreen: React.FC = () => {
                   <Text
                     style={[
                       styles.chipText,
-                      selected ? styles.chipTextActive : styles.chipTextInactive,
+                      selected
+                        ? styles.chipTextActive
+                        : styles.chipTextInactive,
                     ]}
                   >
                     {day}
@@ -507,17 +530,47 @@ const AddDailyHelpScreen: React.FC = () => {
         {/* Identity Proof */}
         <TouchableOpacity
           activeOpacity={0.75}
-          onPress={() => setPickerTarget('identity')}
-          style={styles.identityCard}
+          onPress={() => openImagePicker('identity')}
+          style={[
+            styles.identityCard,
+            identityProof?.uri && styles.identityCardUploaded,
+          ]}
         >
-          <Text style={styles.identityTitle}>Identity Proof</Text>
-          <Text style={styles.identitySubtitle} numberOfLines={1}>
-            {identityProof?.name
-              ? identityProof.name
-              : 'Upload a valid government-issued identity document.'}
-          </Text>
+          <View style={styles.identityIconWrap}>
+            {identityProof?.uri ? (
+              <Image
+                source={{ uri: identityProof.uri }}
+                style={styles.identityPreview}
+              />
+            ) : (
+              <VectorIcon
+                type="Feather"
+                name="file-text"
+                size={wp(5)}
+                color={COLORS.textSecondary}
+              />
+            )}
+          </View>
+          <View style={styles.identityTextWrap}>
+            <Text style={styles.identityTitle}>Identity Proof</Text>
+            <Text style={styles.identitySubtitle} numberOfLines={1}>
+              {identityProof?.name
+                ? identityProof.name
+                : 'Upload a valid government-issued identity document.'}
+            </Text>
+          </View>
+          <VectorIcon
+            type="Feather"
+            name={identityProof?.uri ? 'check-circle' : 'upload'}
+            size={wp(4.6)}
+            color={
+              identityProof?.uri ? COLORS.greenPrimary : COLORS.textSecondary
+            }
+          />
         </TouchableOpacity>
+      </ScrollView>
 
+      <View style={styles.bottomFooter}>
         <SubmitButton
           title="Save & Create Pass"
           onPress={handleSaveAndCreatePass}
@@ -526,7 +579,7 @@ const AddDailyHelpScreen: React.FC = () => {
           containerStyle={styles.submitContainer}
           buttonStyle={styles.submitBtn}
         />
-      </ScrollView>
+      </View>
 
       {/* Arrival Time Picker Modal */}
       <Modal
@@ -590,17 +643,15 @@ const AddDailyHelpScreen: React.FC = () => {
       />
 
       <ImagePickerModal
-        visible={pickerTarget !== null}
-        onClose={() => setPickerTarget(null)}
+        visible={isPickerVisible}
+        onClose={() => setIsPickerVisible(false)}
         title={
-          pickerTarget === 'identity'
-            ? 'Upload Identity Proof'
-            : 'Helper Photo'
+          pickerTarget === 'identity' ? 'Upload Identity Proof' : 'Helper Photo'
         }
         onImagePicked={img => {
-          if (pickerTarget === 'profile') {
+          if (pickerTargetRef.current === 'profile') {
             setProfileImage(img);
-          } else if (pickerTarget === 'identity') {
+          } else {
             setIdentityProof(img);
           }
         }}
@@ -621,10 +672,14 @@ const styles = StyleSheet.create({
     paddingTop: hp(0.8),
     backgroundColor: COLORS.white,
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(1.2),
-    paddingBottom: hp(5),
+    paddingBottom: hp(2.5),
   },
   photoSection: {
     alignItems: 'center',
@@ -635,6 +690,8 @@ const styles = StyleSheet.create({
     height: wp(25),
     borderRadius: wp(12.5),
     backgroundColor: COLORS.avatarBg,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: hp(1.2),
   },
   addPhotoSubtitle: {
@@ -742,13 +799,35 @@ const styles = StyleSheet.create({
     color: COLORS.placeholder,
   },
   identityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     borderRadius: wp(3),
     paddingHorizontal: wp(4),
     paddingVertical: hp(1.6),
     backgroundColor: COLORS.white,
-    marginBottom: hp(3),
+    marginBottom: hp(1.5),
+    gap: wp(3),
+  },
+  identityCardUploaded: {
+    borderColor: COLORS.greenPrimary,
+  },
+  identityIconWrap: {
+    width: wp(10),
+    height: wp(10),
+    borderRadius: wp(2.5),
+    backgroundColor: COLORS.lightGrey,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  identityPreview: {
+    width: '100%',
+    height: '100%',
+  },
+  identityTextWrap: {
+    flex: 1,
   },
   identityTitle: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
@@ -761,8 +840,17 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: hp(0.4),
   },
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
+  },
   submitContainer: {
-    paddingTop: hp(1),
+    paddingTop: 0,
+    paddingBottom: 30,
   },
   submitBtn: {
     borderRadius: wp(3.5),

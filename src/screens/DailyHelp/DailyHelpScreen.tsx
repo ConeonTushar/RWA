@@ -150,14 +150,17 @@ const DailyHelpScreen: React.FC = () => {
 
   const filterTabs: Array<{ id: DailyHelpStatus; label: string }> = useMemo(
     () => [
-      { id: 'pending', label: `Pending ${formatCount(summary.pending ?? 0)}` },
+      {
+        id: 'pending',
+        label: `Pending (${formatCount(summary.pending ?? 0)})`,
+      },
       {
         id: 'approved',
-        label: `Approved ${formatCount(summary.approved ?? 0)}`,
+        label: `Approved (${formatCount(summary.approved ?? 0)})`,
       },
       {
         id: 'rejected',
-        label: `Rejected ${formatCount(summary.rejected ?? 0)}`,
+        label: `Rejected (${formatCount(summary.rejected ?? 0)})`,
       },
       {
         id: 'suspended',
@@ -358,7 +361,7 @@ const DailyHelpScreen: React.FC = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>HELPER DIRECTORY</Text>
-          <Text style={styles.countText}>{helpers.length}</Text>
+          <Text style={styles.countText}>({helpers.length})</Text>
         </View>
       </View>
 
