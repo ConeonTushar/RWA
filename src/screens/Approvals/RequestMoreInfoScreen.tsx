@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   Text,
   ActivityIndicator,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -145,7 +146,7 @@ const RequestMoreInfoScreen: React.FC = () => {
           title:
             res.message || `Request for ${applicantName} has been rejected.`,
         });
-        navigation.popToTop();
+        navigation.goBack();
         return;
       }
 
@@ -182,7 +183,11 @@ const RequestMoreInfoScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.screen}>
+    <KeyboardAvoidingView
+      style={styles.screen}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
+    >
       <StatusBar
         barStyle="dark-content"
         {...(Platform.OS === 'android'
@@ -193,6 +198,7 @@ const RequestMoreInfoScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* Header with back navigation */}
         <ResidentRequestHeader title={customTitle} onBackPress={handleBack} />
@@ -274,7 +280,7 @@ const RequestMoreInfoScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 

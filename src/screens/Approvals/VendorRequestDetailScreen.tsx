@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,7 +12,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useNavigation,
+  useRoute,
+  RouteProp,
+} from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import {
@@ -84,14 +89,19 @@ const VendorRequestDetailScreen: React.FC = () => {
     url: string;
   } | null>(null);
 
+  useFocusEffect(
+    useCallback(() => {
+      if (merchantId) {
+        dispatch(fetchVendorRequestDetail(merchantId));
+      }
+    }, [dispatch, merchantId]),
+  );
+
   useEffect(() => {
-    if (merchantId) {
-      dispatch(fetchVendorRequestDetail(merchantId));
-    }
     return () => {
       dispatch(clearSelectedVendorDetail());
     };
-  }, [dispatch, merchantId]);
+  }, [dispatch]);
 
   const businessDetails = detail?.business_details;
   const vendorName =
@@ -126,9 +136,16 @@ const VendorRequestDetailScreen: React.FC = () => {
     item?.businessType ||
     item?.subtitle ||
     '-';
-  const statusLabel = formatStatusLabel(
-    detail?.verification_status || detail?.status || item?.status,
-  );
+  const rawStatus = (
+    detail?.verification_status ||
+    detail?.status ||
+    item?.status ||
+    ''
+  )
+    .trim()
+    .toLowerCase();
+  const isAlreadyDecided = rawStatus === 'approved' || rawStatus === 'rejected';
+  const statusLabel = formatStatusLabel(rawStatus || undefined);
   const avatarUrl =
     detail?.profile_photo_url ||
     detail?.profilePhotoUrl ||
@@ -187,7 +204,9 @@ const VendorRequestDetailScreen: React.FC = () => {
         type: 'success',
         title: res.message || `${vendorName} has been approved successfully.`,
       });
-      navigation.goBack();
+      if (merchantId) {
+        dispatch(fetchVendorRequestDetail(merchantId));
+      }
     } catch (err: any) {
       showToast({
         type: 'error',
@@ -337,7 +356,7 @@ const VendorRequestDetailScreen: React.FC = () => {
       </ScrollView>
 
       {/* Fixed Bottom Action Buttons */}
-      {!(detailLoading && !detail) ? (
+      {!(detailLoading && !detail) && !isAlreadyDecided ? (
         <View style={styles.footerContainer}>
           <ApprovalDetailActionButtons
             approveLabel="Approve"
