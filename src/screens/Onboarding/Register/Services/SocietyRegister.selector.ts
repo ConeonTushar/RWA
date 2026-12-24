@@ -65,3 +65,33 @@ export const selectUploadedDocuments = (state: RootState) =>
 
 export const selectSocietyRegisterError = (state: RootState) =>
   state.societyRegister.error;
+
+export const selectSocietyDetails = (state: RootState) =>
+  state.societyRegister.societyDetails;
+
+export const selectFetchingSocietyDetails = (state: RootState) =>
+  state.societyRegister.fetchingSocietyDetails;
+
+export const selectSocietyAddress = (state: RootState) =>
+  state.societyRegister.societyAddress;
+
+export const selectFetchingSocietyAddress = (state: RootState) =>
+  state.societyRegister.fetchingSocietyAddress;
+
+export const selectSocietyStructure = (state: RootState) =>
+  state.societyRegister.societyStructure;
+
+export const selectFetchingSocietyStructure = (state: RootState) =>
+  state.societyRegister.fetchingSocietyStructure;
+
+export const selectSocietyDocuments = (state: RootState) =>
+  state.societyRegister.societyDocuments;
+
+export const selectFetchingSocietyDocuments = (state: RootState) =>
+  state.societyRegister.fetchingSocietyDocuments;
+
+export const selectSocietyInfo = (state: RootState) =>
+  state.societyRegister.societyInfo;
+
+export const selectFetchingSocietyInfo = (state: RootState) =>
+  state.societyRegister.fetchingSocietyInfo;

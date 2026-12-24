@@ -1,13 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -19,8 +21,24 @@ import {
   VisitorLogTab,
 } from '../../components/visitors';
 import VectorIcon from '../../components/elements/VectorIcon';
-import { INSIDE_NOW_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
+import {
+  selectVisitorDetail,
+  selectVisitorDetailError,
+  selectVisitorDetailLoading,
+  selectVisitors,
+  selectVisitorsError,
+  selectVisitorsLoading,
+  selectVisitorsPagination,
+} from './Services/VisitorsSelectors';
+import {
+  clearVisitorDetail,
+  fetchVisitorDetails,
+  fetchVisitors,
+} from './Services/VisitorsSlices';
+import { mapApiVisitorToItem } from './Services/visitorHelpers';
 
 const LOG_TABS: Array<{ id: VisitorLogTab; label: string }> = [
   { id: 'inside', label: 'Inside' },
@@ -28,64 +46,84 @@ const LOG_TABS: Array<{ id: VisitorLogTab; label: string }> = [
   { id: 'waiting', label: 'Waiting' },
 ];
 
-const INITIAL_VISITORS: VisitorItemData[] = [
-  {
-    id: 'vis-1',
-    name: 'Rahul Sharma',
-    flat: 'B-402',
-    visitorType: 'Guest',
-    guardName: 'Amit Kumar',
-    entryTime: '10:15 AM',
-    exitTime: '11:18 AM',
-    timeInside: '1h 20m',
-    status: 'Exited',
-    logTab: 'inside',
-  },
-  {
-    id: 'vis-2',
-    name: 'Rahul Sharma',
-    flat: 'B-402',
-    visitorType: 'Guest',
-    guardName: 'Amit Kumar',
-    entryTime: '10:15 AM',
-    exitTime: '11:18 AM',
-    timeInside: '1h 20m',
-    status: 'Exited',
-    logTab: 'inside',
-  },
-  {
-    id: 'vis-3',
-    name: 'Swiggy Delivery',
-    flat: 'A-104',
-    visitorType: 'Delivery',
-    guardName: 'Suresh Singh',
-    entryTime: '11:30 AM',
-    status: 'Expected',
-    logTab: 'expected',
-  },
-  {
-    id: 'vis-4',
-    name: 'Vikram Patel',
-    flat: 'C-301',
-    visitorType: 'Guest',
-    guardName: 'Amit Kumar',
-    entryTime: '11:45 AM',
-    status: 'Waiting',
-    logTab: 'waiting',
-  },
-];
+const PAGE_LIMIT = 10;
 
 const VisitorLogScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
+
+  const societyId = useAppSelector(selectSocietyId);
+  const apiVisitors = useAppSelector(selectVisitors);
+  const pagination = useAppSelector(selectVisitorsPagination);
+  const visitorsLoading = useAppSelector(selectVisitorsLoading);
+  const visitorsError = useAppSelector(selectVisitorsError);
+  const apiVisitorDetail = useAppSelector(selectVisitorDetail);
+  const detailLoading = useAppSelector(selectVisitorDetailLoading);
+  const detailError = useAppSelector(selectVisitorDetailError);
 
   const [activeTab, setActiveTab] = useState<VisitorLogTab>('inside');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedVisitor, setSelectedVisitor] =
     useState<VisitorItemData | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadVisitors = useCallback(
+    (status: VisitorLogTab, page = 1) => {
+      return dispatch(
+        fetchVisitors({ societyId, status, page, limit: PAGE_LIMIT }),
+      );
+    },
+    [dispatch, societyId],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      loadVisitors(activeTab, 1);
+    }, [loadVisitors, activeTab]),
+  );
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await loadVisitors(activeTab, 1);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [loadVisitors, activeTab]);
+
+  const handleLoadMore = useCallback(() => {
+    if (
+      visitorsLoading ||
+      isRefreshing ||
+      !pagination ||
+      pagination.page >= pagination.totalPages
+    ) {
+      return;
+    }
+    loadVisitors(activeTab, pagination.page + 1);
+  }, [visitorsLoading, isRefreshing, pagination, loadVisitors, activeTab]);
+
+  const handleOpenVisitor = useCallback(
+    (vis: VisitorItemData) => {
+      setSelectedVisitor(vis);
+      dispatch(fetchVisitorDetails(vis.visitLogId ?? vis.id));
+    },
+    [dispatch],
+  );
+
+  const handleCloseModal = useCallback(() => {
+    setSelectedVisitor(null);
+    dispatch(clearVisitorDetail());
+  }, [dispatch]);
+
+  const visitors = useMemo(
+    () => apiVisitors.map(item => mapApiVisitorToItem(item, activeTab)),
+    [apiVisitors, activeTab],
+  );
 
   const filteredVisitors = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return INITIAL_VISITORS.filter(item => {
+    return visitors.filter(item => {
       if (item.logTab !== activeTab) {
         return false;
       }
@@ -98,7 +136,14 @@ const VisitorLogScreen: React.FC = () => {
         item.guardName.toLowerCase().includes(query)
       );
     });
-  }, [activeTab, searchQuery]);
+  }, [visitors, activeTab, searchQuery]);
+
+  const modalVisitor = useMemo(() => {
+    if (!apiVisitorDetail) {
+      return null;
+    }
+    return mapApiVisitorToItem(apiVisitorDetail, activeTab);
+  }, [apiVisitorDetail, activeTab]);
 
   return (
     <View style={styles.screen}>
@@ -106,15 +151,12 @@ const VisitorLogScreen: React.FC = () => {
         <NoticeHeader
           title="Visitor Log"
           onBackPress={() => navigation.goBack()}
-          showAddButton
-          onAddPress={() => navigation.navigate(INSIDE_NOW_SCREEN)}
         />
 
         <NoticeSearchBar
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Search visitors"
-          onFilterPress={() => navigation.navigate(INSIDE_NOW_SCREEN)}
           containerStyle={styles.searchSpacing}
         />
 
@@ -154,37 +196,86 @@ const VisitorLogScreen: React.FC = () => {
         </View>
       </View>
 
-      <FlatList
-        data={filteredVisitors}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <VisitorEntryCard
-            visitor={item}
-            onPress={vis => setSelectedVisitor(vis)}
+      {visitorsLoading && visitors.length === 0 ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      ) : visitorsError && visitors.length === 0 ? (
+        <View style={styles.emptyState}>
+          <VectorIcon
+            type="MaterialCommunityIcons"
+            name="alert-circle-outline"
+            size={wp(9)}
+            color={COLORS.red}
           />
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="account-check-outline"
-              size={wp(9)}
-              color={COLORS.mutedText}
+          <Text style={styles.emptyTitle}>Unable to load visitors</Text>
+          <Text style={styles.emptySubtitle}>{visitorsError}</Text>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => loadVisitors(activeTab, 1)}
+            style={styles.retryButton}
+          >
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredVisitors}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
-            <Text style={styles.emptyTitle}>No visitor entries</Text>
-            <Text style={styles.emptySubtitle}>
-              No visitors match the selected filter.
-            </Text>
-          </View>
-        }
-      />
+          }
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
+          renderItem={({ item }) => (
+            <VisitorEntryCard visitor={item} onPress={handleOpenVisitor} />
+          )}
+          ListFooterComponent={
+            visitorsLoading && visitors.length > 0 && !isRefreshing ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="account-check-outline"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>No visitor entries</Text>
+              <Text style={styles.emptySubtitle}>
+                No visitors match the selected filter.
+              </Text>
+            </View>
+          }
+        />
+      )}
 
       <VisitorDetailModal
         visible={!!selectedVisitor}
-        visitor={selectedVisitor}
-        onClose={() => setSelectedVisitor(null)}
+        visitor={modalVisitor}
+        loading={detailLoading}
+        error={detailError}
+        onRetry={() => {
+          if (selectedVisitor) {
+            dispatch(
+              fetchVisitorDetails(
+                selectedVisitor.visitLogId ?? selectedVisitor.id,
+              ),
+            );
+          }
+        }}
+        onClose={handleCloseModal}
       />
     </View>
   );
@@ -260,10 +351,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(5),
     paddingBottom: hp(4),
   },
+  centerState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerLoader: {
+    paddingVertical: hp(2),
+    alignItems: 'center',
+  },
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: hp(10),
+    paddingHorizontal: wp(6),
   },
   emptyTitle: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
@@ -276,5 +377,18 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xsmall,
     color: COLORS.textSecondary,
     marginTop: hp(0.5),
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: hp(1.8),
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(0.9),
+    borderRadius: wp(5),
+    backgroundColor: COLORS.primary,
+  },
+  retryText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.white,
   },
 });

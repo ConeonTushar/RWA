@@ -50,12 +50,18 @@ export interface DashboardStatistic {
 }
 
 export interface DashboardSocietyOverview {
+  visible?: boolean;
   title: string;
-  titleColor: string;
-  backgroundColor: string;
-  totalTowers: number;
-  totalGates: number;
-  maintenanceFlats: number;
+  subtitle?: string;
+  count?: number;
+  formattedCount?: string;
+  icon?: string;
+  iconColor?: string;
+  iconBackgroundColor?: string;
+  textColor?: string;
+  subtitleColor?: string;
+  backgroundColor?: string;
+  action?: DashboardAction;
 }
 
 export interface DashboardQuickAction {

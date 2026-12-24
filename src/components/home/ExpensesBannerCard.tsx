@@ -17,6 +17,11 @@ export interface ExpensesBannerCardProps {
   count?: string | number;
   iconName?: string;
   iconType?: IconType;
+  backgroundColor?: string;
+  textColor?: string;
+  subtitleColor?: string;
+  iconColor?: string;
+  iconBackgroundColor?: string;
   onPress?: () => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -27,6 +32,11 @@ const ExpensesBannerCard: React.FC<ExpensesBannerCardProps> = ({
   count = '03',
   iconName,
   iconType = 'MaterialCommunityIcons',
+  backgroundColor,
+  textColor,
+  subtitleColor,
+  iconColor,
+  iconBackgroundColor,
   onPress,
   containerStyle,
 }) => {
@@ -34,29 +44,55 @@ const ExpensesBannerCard: React.FC<ExpensesBannerCardProps> = ({
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={onPress}
-      style={[styles.container, containerStyle]}
+      style={[
+        styles.container,
+        backgroundColor ? { backgroundColor } : undefined,
+        containerStyle,
+      ]}
     >
       {/* Top Row: [Solid White Circle + Title] on left, [Count '03'] on right */}
       <View style={styles.topRow}>
         <View style={styles.leftGroup}>
-          <View style={styles.whiteCircle}>
+          <View
+            style={[
+              styles.whiteCircle,
+              iconBackgroundColor
+                ? { backgroundColor: iconBackgroundColor }
+                : undefined,
+            ]}
+          >
             {iconName && (
               <VectorIcon
                 type={iconType}
                 name={iconName}
                 size={14}
-                color={COLORS.darkBtn}
+                color={iconColor || COLORS.darkBtn}
               />
             )}
           </View>
-          <Text style={styles.titleText}>{title}</Text>
+          <Text
+            style={[styles.titleText, textColor ? { color: textColor } : undefined]}
+          >
+            {title}
+          </Text>
         </View>
 
-        <Text style={styles.countText}>{count}</Text>
+        <Text
+          style={[styles.countText, textColor ? { color: textColor } : undefined]}
+        >
+          {count}
+        </Text>
       </View>
 
       {/* Bottom Row: Subtitle left-aligned under the white circle */}
-      <Text style={styles.subtitleText}>{subtitle}</Text>
+      <Text
+        style={[
+          styles.subtitleText,
+          subtitleColor ? { color: subtitleColor } : undefined,
+        ]}
+      >
+        {subtitle}
+      </Text>
     </TouchableOpacity>
   );
 };

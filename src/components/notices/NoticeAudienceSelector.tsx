@@ -10,12 +10,12 @@ import {
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import VectorIcon from '../elements/VectorIcon';
-import { NoticeAudienceOption } from './types';
+import { NoticeFilterOption } from './types';
 
 export interface NoticeAudienceSelectorProps {
-  options: NoticeAudienceOption[];
-  selectedAudiences: NoticeAudienceOption[];
-  onToggleAudience: (option: NoticeAudienceOption) => void;
+  options: NoticeFilterOption[];
+  selectedAudiences: NoticeFilterOption[];
+  onToggleAudience: (option: NoticeFilterOption) => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -30,10 +30,12 @@ const NoticeAudienceSelector: React.FC<NoticeAudienceSelectorProps> = ({
       <Text style={styles.sectionLabel}>Audience*</Text>
       <View style={styles.list}>
         {options.map(option => {
-          const isChecked = selectedAudiences.includes(option);
+          const isChecked = selectedAudiences.some(
+            item => item.id === option.id,
+          );
           return (
             <TouchableOpacity
-              key={option}
+              key={option.id}
               activeOpacity={0.7}
               onPress={() => onToggleAudience(option)}
               style={styles.row}
@@ -53,7 +55,7 @@ const NoticeAudienceSelector: React.FC<NoticeAudienceSelectorProps> = ({
                   />
                 ) : null}
               </View>
-              <Text style={styles.optionLabel}>{option}</Text>
+              <Text style={styles.optionLabel}>{option.name}</Text>
             </TouchableOpacity>
           );
         })}

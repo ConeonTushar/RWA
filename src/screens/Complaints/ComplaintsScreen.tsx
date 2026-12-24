@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Platform,
   RefreshControl,
   ScrollView,
@@ -72,7 +74,7 @@ const ComplaintsScreen: React.FC = () => {
   }, [dispatch]);
 
   const handleLoadMore = useCallback(() => {
-    if (loadingMore || loading || !pagination.hasNextPage) {
+    if (loadingMore || loading || refreshing || !pagination.hasNextPage) {
       return;
     }
     dispatch(
@@ -81,7 +83,29 @@ const ComplaintsScreen: React.FC = () => {
         limit: pagination.limit || 10,
       }),
     );
-  }, [dispatch, loading, loadingMore, pagination.hasNextPage, pagination.limit, pagination.page]);
+  }, [
+    dispatch,
+    loading,
+    loadingMore,
+    refreshing,
+    pagination.hasNextPage,
+    pagination.limit,
+    pagination.page,
+  ]);
+
+  const handleScroll = useCallback(
+    ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+      const paddingToBottom = 120;
+      if (
+        layoutMeasurement.height + contentOffset.y >=
+        contentSize.height - paddingToBottom
+      ) {
+        handleLoadMore();
+      }
+    },
+    [handleLoadMore],
+  );
 
   const statsCounts = useMemo(() => {
     if (apiStats) {
@@ -101,7 +125,7 @@ const ComplaintsScreen: React.FC = () => {
   }, [apiStats, complaints]);
 
   const filteredComplaints = useMemo(() => {
-    return complaints.filter((item) => {
+    return complaints.filter(item => {
       const matchesTab =
         activeTab === 'all' || item.statusVariant === activeTab;
       if (!matchesTab) return false;
@@ -116,6 +140,11 @@ const ComplaintsScreen: React.FC = () => {
       );
     });
   }, [activeTab, complaints, searchQuery]);
+
+  const totalCount =
+    activeTab === 'all' && !searchQuery.trim() && pagination.total > 0
+      ? pagination.total
+      : filteredComplaints.length;
 
   const handleAnalyticsPress = () => {
     navigation.navigate(COMPLAINT_SUMMARY_SCREEN);
@@ -141,6 +170,8 @@ const ComplaintsScreen: React.FC = () => {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -153,7 +184,7 @@ const ComplaintsScreen: React.FC = () => {
         <ComplaintsHeader
           onAnalyticsPress={handleAnalyticsPress}
           onSearchPress={() => {
-            setIsSearchVisible((prev) => !prev);
+            setIsSearchVisible(prev => !prev);
             if (isSearchVisible) setSearchQuery('');
           }}
           onNotificationPress={handleNotificationPress}
@@ -209,7 +240,10 @@ const ComplaintsScreen: React.FC = () => {
         />
 
         {/* Section Header */}
-        <Text style={styles.sectionHeader}>ALL COMPLAINTS</Text>
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionHeader}>ALL COMPLAINTS</Text>
+          <Text style={styles.countText}>({totalCount})</Text>
+        </View>
 
         {/* Complaint Cards List */}
         <View style={styles.listContainer}>
@@ -226,7 +260,9 @@ const ComplaintsScreen: React.FC = () => {
               <Text style={styles.emptySubtitle}>{error}</Text>
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => dispatch(fetchComplaints({ page: 1, limit: 10 }))}
+                onPress={() =>
+                  dispatch(fetchComplaints({ page: 1, limit: 10 }))
+                }
                 style={styles.retryButton}
               >
                 <Text style={styles.retryButtonText}>Retry</Text>
@@ -234,26 +270,17 @@ const ComplaintsScreen: React.FC = () => {
             </View>
           ) : filteredComplaints.length > 0 ? (
             <>
-              {filteredComplaints.map((item) => (
+              {filteredComplaints.map(item => (
                 <ComplaintCard
                   key={item.id}
                   item={item}
                   onPress={handleComplaintPress}
                 />
               ))}
-              {pagination.hasNextPage && (
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={handleLoadMore}
-                  disabled={loadingMore}
-                  style={styles.loadMoreButton}
-                >
-                  {loadingMore ? (
-                    <ActivityIndicator size="small" color={COLORS.primary} />
-                  ) : (
-                    <Text style={styles.loadMoreText}>Load more</Text>
-                  )}
-                </TouchableOpacity>
+              {loadingMore && (
+                <View style={styles.footerLoader}>
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                </View>
               )}
             </>
           ) : (
@@ -307,13 +334,23 @@ const styles = StyleSheet.create({
   filterTabsContainer: {
     marginTop: hp(2.4),
   },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: hp(2),
+    marginBottom: hp(1.4),
+  },
   sectionHeader: {
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.xsmall,
     color: COLORS.darkText,
     letterSpacing: 0.4,
-    marginTop: hp(2),
-    marginBottom: hp(1.4),
+  },
+  countText: {
+    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.textSecondary,
   },
   listContainer: {
     gap: hp(1.6),
@@ -355,18 +392,9 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xsmall,
     color: COLORS.white,
   },
-  loadMoreButton: {
+  footerLoader: {
+    paddingVertical: hp(1.6),
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: hp(1.4),
-    borderRadius: wp(3),
-    borderWidth: 1,
-    borderColor: COLORS.cardBorder,
-    backgroundColor: COLORS.lightGrey,
-  },
-  loadMoreText: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.xsmall,
-    color: COLORS.primary,
   },
 });

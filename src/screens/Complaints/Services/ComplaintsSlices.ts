@@ -6,8 +6,10 @@ import {
   AssignComplaintPayload,
   AssigneeOption,
   ComplaintsListPayload,
+  ComplaintsReportSummaryData,
   ComplaintsState,
   FetchComplaintsParams,
+  FetchComplaintsReportSummaryParams,
   UpdateComplaintPayload,
   mapApiComplaintToItem,
 } from './ComplaintsTypes';
@@ -39,6 +41,9 @@ const initialState: ComplaintsState = {
   closeError: null,
   addNoteLoading: false,
   addNoteError: null,
+  reportSummary: null,
+  reportSummaryLoading: false,
+  reportSummaryError: null,
 };
 
 const extractComplaintsArray = (payload: any): any[] => {
@@ -129,6 +134,43 @@ export const fetchComplaints = createAsyncThunk<
     return rejectWithValue(error?.message || 'Failed to fetch complaints');
   }
 });
+
+export const fetchComplaintsReportSummary = createAsyncThunk<
+  ComplaintsReportSummaryData,
+  FetchComplaintsReportSummaryParams,
+  { rejectValue: string }
+>(
+  'complaints/fetchComplaintsReportSummary',
+  async ({ month, year }, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: COMPLAINTS_API_URLS.REPORT_SUMMARY,
+        params: { month, year },
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch complaint summary',
+        );
+      }
+
+      const data = result?.data;
+      if (!data) {
+        return rejectWithValue('Complaint summary data not found');
+      }
+
+      return data as ComplaintsReportSummaryData;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch complaint summary',
+      );
+    }
+  },
+);
 
 export const fetchComplaintSummary = createAsyncThunk<
   ReturnType<typeof mapApiComplaintToItem>,
@@ -451,6 +493,19 @@ const complaintsSlice = createSlice({
       .addCase(addComplaintNote.rejected, (state, action) => {
         state.addNoteLoading = false;
         state.addNoteError = action.payload || 'Failed to add note';
+      })
+      .addCase(fetchComplaintsReportSummary.pending, state => {
+        state.reportSummaryLoading = true;
+        state.reportSummaryError = null;
+      })
+      .addCase(fetchComplaintsReportSummary.fulfilled, (state, action) => {
+        state.reportSummaryLoading = false;
+        state.reportSummary = action.payload;
+      })
+      .addCase(fetchComplaintsReportSummary.rejected, (state, action) => {
+        state.reportSummaryLoading = false;
+        state.reportSummaryError =
+          action.payload || 'Failed to fetch complaint summary';
       });
   },
 });

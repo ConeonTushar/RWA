@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   SafeAreaView,
@@ -17,7 +17,6 @@ import {
   ReminderChannelsCard,
   ReminderMessagePreview,
   ReminderScheduleOption,
-  ReminderScheduleSelector,
   ReminderTemplateCard,
   ReminderTemplateOption,
 } from '../../components/money';
@@ -26,22 +25,29 @@ import { SCREENPARAMS } from '../../navigations/types';
 import { SEND_REMINDERS_SCREEN } from '../../navigations/url';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { showToast } from '../../services/helper';
+import { fetchReminderOptions, sendReminders } from './Services/MoneySlices';
+import {
+  selectReminderOptions,
+  selectSendingReminders,
+} from './Services/MoneySelectors';
 
 const TEMPLATES: ReminderTemplateOption[] = [
   {
-    id: 'friendly',
+    id: 'friendly_reminder',
     label: 'Friendly reminder',
     previewBody:
       'Dear Resident,\n\nThis is a friendly reminder that your society maintenance dues are pending. Kindly clear the outstanding amount at your earliest convenience.\n\nThank you, Society Management',
   },
   {
-    id: 'overdue',
+    id: 'overdue_reminder',
     label: 'Overdue reminder',
     previewBody:
       'Dear Resident,\n\nYour society maintenance dues are now overdue. Please clear the pending balance promptly to avoid late fee charges.\n\nThank you, Society Management',
   },
   {
-    id: 'final',
+    id: 'final_notice',
     label: 'Final notice',
     previewBody:
       'Dear Resident,\n\nThis is a final notice regarding your pending society maintenance dues. Kindly settle the outstanding amount immediately.\n\nThank you, Society Management',
@@ -65,47 +71,127 @@ const SendRemindersScreen = () => {
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof SEND_REMINDERS_SCREEN>>();
 
-  const selectedCount = route.params?.selectedCount ?? 2;
-  const overdueCount = route.params?.overdueCount ?? 18;
+  const dispatch = useAppDispatch();
+  const reminderOptions = useAppSelector(selectReminderOptions);
+  const sendingReminders = useAppSelector(selectSendingReminders);
 
-  const [audience, setAudience] =
-    useState<AudienceOption['id']>('selected_flats');
-  const [templateId, setTemplateId] = useState<string>('friendly');
+  const flatIds = route.params?.flatIds ?? [];
+  const selectedCount = route.params?.selectedCount ?? flatIds.length;
+  const apiOverdueCount = useMemo(() => {
+    if (typeof reminderOptions?.overdueFlatsCount === 'number') {
+      return reminderOptions.overdueFlatsCount;
+    }
+    const overdueAudience = reminderOptions?.audienceOptions?.find(
+      opt =>
+        opt.id === 'all_overdue_flats' ||
+        opt.value === 'all_overdue_flats' ||
+        opt.key === 'all_overdue_flats',
+    );
+    return (
+      overdueAudience?.overdueFlatsCount ??
+      overdueAudience?.count ??
+      route.params?.overdueCount ??
+      0
+    );
+  }, [reminderOptions, route.params?.overdueCount]);
+
+  const [audience, setAudience] = useState<AudienceOption['id']>('all_overdue');
+  const [templateId, setTemplateId] = useState<string>('friendly_reminder');
   const [channels, setChannels] =
     useState<ReminderChannelOption[]>(INITIAL_CHANNELS);
   const [schedule, setSchedule] = useState<ReminderScheduleOption>('now');
   const [confirmVisible, setConfirmVisible] = useState(false);
 
+  useEffect(() => {
+    dispatch(fetchReminderOptions());
+  }, [dispatch]);
+
+  const templates: ReminderTemplateOption[] = useMemo(() => {
+    const apiTemplates = reminderOptions?.templates;
+    if (!Array.isArray(apiTemplates) || apiTemplates.length === 0) {
+      return TEMPLATES;
+    }
+    const mapped = apiTemplates
+      .map(item => {
+        const id = item.id ?? item.key ?? item.value ?? '';
+        if (!id) {
+          return null;
+        }
+        return {
+          id,
+          label: item.label ?? item.title ?? item.name ?? id,
+          previewBody: item.previewBody ?? item.message ?? item.body ?? '',
+        };
+      })
+      .filter((t): t is ReminderTemplateOption => Boolean(t));
+    return mapped.length > 0 ? mapped : TEMPLATES;
+  }, [reminderOptions?.templates]);
+
+  useEffect(() => {
+    if (!templates.some(t => t.id === templateId) && templates[0]) {
+      setTemplateId(templates[0].id);
+    }
+  }, [templates, templateId]);
+
+  useEffect(() => {
+    const apiChannels = reminderOptions?.channels;
+    if (!apiChannels) {
+      return;
+    }
+    if (Array.isArray(apiChannels)) {
+      setChannels(prev =>
+        prev.map(ch => {
+          const matched = apiChannels.find(
+            item => (item.id ?? item.key) === ch.id,
+          );
+          if (!matched) {
+            return ch;
+          }
+          return {
+            ...ch,
+            label: matched.label ?? matched.name ?? ch.label,
+            enabled: matched.enabled ?? matched.defaultEnabled ?? ch.enabled,
+          };
+        }),
+      );
+    } else if (typeof apiChannels === 'object') {
+      setChannels(prev =>
+        prev.map(ch => ({
+          ...ch,
+          enabled:
+            typeof apiChannels[ch.id] === 'boolean'
+              ? apiChannels[ch.id]
+              : ch.enabled,
+        })),
+      );
+    }
+  }, [reminderOptions?.channels]);
+
   const audienceOptions: AudienceOption[] = useMemo(
     () => [
-      {
-        id: 'selected_flats',
-        title: 'Selected flats',
-        subtitle: `${selectedCount} flats selected from Dues by Flat`,
-      },
       {
         id: 'all_overdue',
         title: 'All overdue flats',
         subtitle: 'Send to every flat with overdue dues',
-        linkText: `${overdueCount} overdue flats`,
+        linkText: `${apiOverdueCount} overdue flats`,
       },
     ],
-    [selectedCount, overdueCount],
+    [apiOverdueCount],
   );
 
   const activeTemplate = useMemo(
-    () => TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[0],
-    [templateId],
+    () => templates.find(t => t.id === templateId) || templates[0],
+    [templates, templateId],
   );
 
   const enabledChannels = useMemo(
-    () => channels.filter((c) => c.enabled),
+    () => channels.filter(c => c.enabled),
     [channels],
   );
 
   const handleToggleChannel = (id: ReminderChannelOption['id']) => {
-    setChannels((prev) =>
-      prev.map((item) =>
+    setChannels(prev =>
+      prev.map(item =>
         item.id === id ? { ...item, enabled: !item.enabled } : item,
       ),
     );
@@ -119,24 +205,53 @@ const SendRemindersScreen = () => {
     setConfirmVisible(true);
   };
 
-  const handleConfirmSend = () => {
+  const handleConfirmSend = async () => {
     setConfirmVisible(false);
-    const targetCount =
-      audience === 'selected_flats' ? selectedCount : overdueCount;
-    Alert.alert(
-      'Reminders sent',
-      `Payment reminders scheduled for ${targetCount} flats.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }],
-    );
+    const apiAudience =
+      audience === 'selected_flats' ? 'selected_flats' : 'all_overdue_flats';
+    const channelsPayload = {
+      push: Boolean(channels.find(c => c.id === 'push')?.enabled),
+      sms: Boolean(channels.find(c => c.id === 'sms')?.enabled),
+      whatsapp: Boolean(channels.find(c => c.id === 'whatsapp')?.enabled),
+    };
+
+    try {
+      const result = await dispatch(
+        sendReminders({
+          audience: apiAudience,
+          ...(apiAudience === 'selected_flats' && flatIds.length > 0
+            ? { flat_ids: flatIds }
+            : {}),
+          template: activeTemplate.id,
+          message: activeTemplate.previewBody,
+          channels: channelsPayload,
+          schedule_type: schedule,
+        }),
+      ).unwrap();
+
+      showToast({
+        type: 'success',
+        title: result?.message || 'Payment reminders sent successfully',
+      });
+      navigation.goBack();
+    } catch (err: any) {
+      const errorMessage =
+        typeof err === 'string'
+          ? err
+          : 'Failed to send reminders. Please try again.';
+      showToast({
+        type: 'error',
+        title: errorMessage,
+      });
+    }
   };
 
   const targetCount =
-    audience === 'selected_flats' ? selectedCount : overdueCount;
+    audience === 'selected_flats' ? selectedCount : apiOverdueCount;
   const recipientsLabel =
     audience === 'selected_flats' ? 'Selected flats' : 'All overdue flats';
   const channelsLabel =
-    enabledChannels.map((c) => CHANNEL_DISPLAY_NAMES[c.id]).join(', ') || 'None';
-  const scheduleLabel = schedule === 'now' ? 'Now' : 'Schedule';
+    enabledChannels.map(c => CHANNEL_DISPLAY_NAMES[c.id]).join(', ') || 'None';
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -158,7 +273,7 @@ const SendRemindersScreen = () => {
         />
 
         <ReminderTemplateCard
-          templates={TEMPLATES}
+          templates={templates}
           selectedId={templateId}
           onSelect={setTemplateId}
           containerStyle={styles.sectionSpacing}
@@ -175,14 +290,9 @@ const SendRemindersScreen = () => {
           containerStyle={styles.sectionSpacing}
         />
 
-        <ReminderScheduleSelector
-          selected={schedule}
-          onSelect={setSchedule}
-          containerStyle={styles.sectionSpacing}
-        />
-
         <SubmitButton
           title="Send reminders"
+          loading={sendingReminders}
           onPress={handleOpenConfirm}
           containerStyle={styles.submitSpacing}
         />
@@ -190,10 +300,9 @@ const SendRemindersScreen = () => {
 
       <ConfirmRemindersModal
         visible={confirmVisible}
-        flatCountText={`${targetCount} flats`}
+        flatCountText={`${targetCount} ${targetCount === 1 ? 'flat' : 'flats'}`}
         recipientsLabel={recipientsLabel}
         channelsLabel={channelsLabel}
-        scheduleLabel={scheduleLabel}
         onConfirm={handleConfirmSend}
         onCancel={() => setConfirmVisible(false)}
       />

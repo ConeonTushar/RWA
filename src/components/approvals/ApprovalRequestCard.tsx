@@ -6,14 +6,28 @@ import {
   View,
   StyleProp,
   ViewStyle,
+  Image,
 } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import ApprovalStatusBadge, { BadgeVariant } from './ApprovalStatusBadge';
 
+const resolveBadgeVariant = (
+  badgeVariant?: BadgeVariant,
+  status?: string,
+  badgeLabel?: string,
+): BadgeVariant => {
+  if (badgeVariant) return badgeVariant;
+  const normalized = (status || badgeLabel || '').trim().toLowerCase();
+  if (normalized === 'approved') return 'success';
+  if (normalized === 'pending') return 'warning';
+  if (normalized === 'rejected' || normalized === 'overdue') return 'urgent';
+  return 'urgent';
+};
+
 export interface ApprovalItemData {
   id: string;
-  category: 'residents' | 'vendors' | 'permissions';
+  category: 'residents' | 'vendors' | 'businesses' | 'permissions';
   title: string;
   subtitle: string;
   badgeLabel: string;
@@ -21,6 +35,21 @@ export interface ApprovalItemData {
   detailText?: string;
   showDetailBullet?: boolean;
   submittedText?: string;
+  profileImage?: string;
+  phoneNumber?: string;
+  vehicleNumber?: string;
+  flatNumber?: string;
+  towerName?: string;
+  requestedRole?: string;
+  status?: string;
+  requestId?: number | string;
+  merchantId?: number | string;
+  merchantCode?: string;
+  businessType?: string;
+  serviceType?: string;
+  shopName?: string;
+  businessId?: number | string;
+  businessItem?: any;
   onPress?: () => void;
 }
 
@@ -48,8 +77,15 @@ const ApprovalRequestCard: React.FC<ApprovalRequestCardProps> = ({
       >
         {/* Top Info Row */}
         <View style={styles.topRow}>
-          {/* Rounded Square Avatar / Placeholder */}
-          <View style={styles.avatarPlaceholder} />
+          {/* Rounded Square Avatar / Profile Image */}
+          {item.profileImage ? (
+            <Image
+              source={{ uri: item.profileImage }}
+              style={styles.avatarPlaceholder}
+            />
+          ) : (
+            <View style={styles.avatarPlaceholder} />
+          )}
 
           {/* Title and Subtitle */}
           <View style={styles.headerInfo}>
@@ -64,7 +100,11 @@ const ApprovalRequestCard: React.FC<ApprovalRequestCardProps> = ({
           {/* Status Badge */}
           <ApprovalStatusBadge
             label={item.badgeLabel}
-            variant={item.badgeVariant || 'urgent'}
+            variant={resolveBadgeVariant(
+              item.badgeVariant,
+              item.status,
+              item.badgeLabel,
+            )}
           />
         </View>
 

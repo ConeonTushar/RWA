@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SubmitButton } from '../../components/elements';
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   MoneyHeader,
@@ -23,6 +24,8 @@ import {
 } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
 import {
+  BILLS_AND_PAYMENTS_SCREEN,
+  CREATE_BILL_SCREEN,
   DUES_BY_FLAT_SCREEN,
   EXPENSE_SUMMARY_SCREEN,
   NOTIFICATIONS_SCREEN,
@@ -270,6 +273,13 @@ const MoneyScreen = () => {
         />
       </ScrollView>
 
+      <View style={styles.fixedBottomContainer}>
+        <SubmitButton
+          title="View All Bills"
+          onPress={() => navigation.navigate(BILLS_AND_PAYMENTS_SCREEN)}
+        />
+      </View>
+
       {/* Reporting period month & year picker modal */}
       <Modal
         visible={periodModalVisible}
@@ -369,7 +379,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingTop: hp(1),
-    paddingBottom: hp(13),
+    paddingBottom: hp(2),
   },
   periodCardSpacing: {
     marginTop: hp(1.6),
@@ -391,6 +401,12 @@ const styles = StyleSheet.create({
   },
   actionsSpacing: {
     marginTop: hp(3),
+  },
+  fixedBottomContainer: {
+    paddingHorizontal: wp(5),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
   },
   modalOverlay: {
     flex: 1,

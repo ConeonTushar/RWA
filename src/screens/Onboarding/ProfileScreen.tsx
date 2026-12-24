@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -10,11 +10,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import InputBox from '../../components/elements/InputBox';
-import CustomDropdown, { DropdownItem } from '../../components/elements/CustomDropdown';
+import CustomDropdown, {
+  DropdownItem,
+} from '../../components/elements/CustomDropdown';
 import SubmitButton from '../../components/elements/SubmitButton';
 import OnboardingProgressBar from './Register/Components/OnboardingProgressBar';
 import VectorIcon from '../../components/elements/VectorIcon';
@@ -23,36 +25,93 @@ import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { wp, textScale, vs } from '../../utils/helper';
 import { IMAGES } from '../../assets/Images';
 import { SCREENPARAMS } from '../../navigations/types';
-import { SOCIETY_BASICS_SCREEN } from '../../navigations/url';
+import { PROFILE_SCREEN, SOCIETY_BASICS_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
-import { registerUser, clearAuthError } from './Services/Auth.slices';
-import { selectAuthLoading } from './Services/Auth.selector';
+import {
+  registerUser,
+  updateUserProfile,
+  clearAuthError,
+  fetchRoles,
+  fetchProfile,
+} from './Services/Auth.slices';
+import {
+  selectAuthLoading,
+  selectProfile,
+  selectRoles,
+} from './Services/Auth.selector';
 import { showToast } from '../../services/helper';
 
 type ProfileScreenNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
-const ROLE_OPTIONS: DropdownItem[] = [
-  { id: 'resident', name: 'Resident / Flat Owner' },
-  { id: 'tenant', name: 'Tenant' },
-  { id: 'committee_member', name: 'Committee Member' },
-  { id: 'secretary', name: 'Society Secretary' },
-  { id: 'treasurer', name: 'Treasurer' },
-];
-
 const ProfileScreen = () => {
   const navigation = useNavigation<ProfileScreenNavigationProp>();
+  const route = useRoute<RouteProp<SCREENPARAMS, typeof PROFILE_SCREEN>>();
+  const isFromProfile = Boolean(route.params?.fromProfile);
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const loading = useAppSelector(selectAuthLoading);
+  const roles = useAppSelector(selectRoles);
+  const profile = useAppSelector(selectProfile);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<string | number | null>(null);
   const [profileImage, setProfileImage] = useState<PickedImage | null>(null);
+  const [existingProfileImageUrl, setExistingProfileImageUrl] = useState<
+    string | null
+  >(null);
   const [imagePickerVisible, setImagePickerVisible] = useState(false);
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [roleError, setRoleError] = useState('');
+
+  useEffect(() => {
+    if (roles.length === 0) {
+      dispatch(fetchRoles());
+    }
+    dispatch(fetchProfile());
+  }, [dispatch, roles.length]);
+
+  useEffect(() => {
+    if (!profile || !profile.isProfileCompleted) {
+      return;
+    }
+    if (profile.fullName) {
+      setFullName(profile.fullName);
+    }
+    if (profile.email) {
+      setEmail(profile.email);
+    }
+    if (profile.profileImage) {
+      setExistingProfileImageUrl(profile.profileImage);
+    }
+    if (
+      profile.role !== null &&
+      profile.role !== undefined &&
+      roles.length > 0
+    ) {
+      const normalized = String(profile.role).trim().toLowerCase();
+      const matched = roles.find(
+        item =>
+          item.id === profile.role ||
+          String(item.id) === String(profile.role) ||
+          item.roleCode.toLowerCase() === normalized ||
+          item.roleName.toLowerCase() === normalized,
+      );
+      if (matched) {
+        setRole(matched.id);
+      }
+    }
+  }, [profile, roles]);
+
+  const roleOptions = useMemo<DropdownItem[]>(
+    () =>
+      roles.map(item => ({
+        id: item.id,
+        name: item.roleName,
+      })),
+    [roles],
+  );
 
   const handleFullNameChange = (text: string) => {
     setFullName(text);
@@ -97,20 +156,28 @@ const ProfileScreen = () => {
       return;
     }
 
+    const isEditMode = Boolean(isFromProfile || profile?.isProfileCompleted);
+    const payload = {
+      fullName: fullName.trim(),
+      email: email.trim(),
+      role: role,
+      profileImage,
+    };
+
     try {
       const result = await dispatch(
-        registerUser({
-          fullName: fullName.trim(),
-          email: email.trim(),
-          role: role,
-          profileImage,
-        }),
+        isEditMode ? updateUserProfile(payload) : registerUser(payload),
       ).unwrap();
 
       showToast({
         type: 'success',
         title: result?.message || 'Profile updated successfully',
       });
+      if (isFromProfile) {
+        dispatch(fetchProfile());
+        navigation.goBack();
+        return;
+      }
       navigation.navigate(SOCIETY_BASICS_SCREEN);
     } catch (err: any) {
       const errorMessage =
@@ -167,7 +234,7 @@ const ProfileScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <OnboardingProgressBar />
+            {!isFromProfile && <OnboardingProgressBar />}
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>
@@ -184,9 +251,11 @@ const ProfileScreen = () => {
                 activeOpacity={0.8}
                 onPress={handleProfilePhotoPress}
               >
-                {profileImage?.uri ? (
+                {profileImage?.uri || existingProfileImageUrl ? (
                   <Image
-                    source={{ uri: profileImage.uri }}
+                    source={{
+                      uri: profileImage?.uri || existingProfileImageUrl || '',
+                    }}
                     style={styles.avatarImage}
                     resizeMode="cover"
                   />
@@ -229,7 +298,7 @@ const ProfileScreen = () => {
 
               <CustomDropdown
                 label="Role"
-                data={ROLE_OPTIONS}
+                data={roleOptions}
                 value={role}
                 onChange={val => {
                   setRole(val);
@@ -252,7 +321,11 @@ const ProfileScreen = () => {
             { paddingBottom: Math.max(insets.bottom, vs(16)) },
           ]}
         >
-          <SubmitButton onPress={handleContinue} loading={loading} />
+          <SubmitButton
+            title={isFromProfile ? 'Save' : undefined}
+            onPress={handleContinue}
+            loading={loading}
+          />
         </View>
       </KeyboardAvoidingView>
 

@@ -9,6 +9,7 @@ export interface GuardItemData {
   gate: string;
   shift: GuardShift;
   isOnDuty: boolean;
+  profileImage?: string | null;
   mobile: string;
   submittedDate: string;
   workingDays: string[];

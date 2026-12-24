@@ -28,11 +28,12 @@ import {
   COMPLAINTS_TAB,
   CREATE_NOTICE_SCREEN,
   EVENTS_SCREEN,
+  EXPENSE_SUMMARY_SCREEN,
   MONEY_TAB,
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
   REGISTRATION_STEPS_SCREEN,
-  SOS_MONITOR_SCREEN,
+  SOS_ALERTS_LIST_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
@@ -60,7 +61,7 @@ const QUICK_ACTION_ICON_MAP: Record<string, string> = {
 };
 
 const SCREEN_ROUTE_MAP: Record<string, string> = {
-  emergency: SOS_MONITOR_SCREEN,
+  emergency: SOS_ALERTS_LIST_SCREEN,
   visitors: VISITOR_LOG_SCREEN,
   members: APPROVAL_TAB,
   flats: APPROVAL_TAB,
@@ -70,6 +71,7 @@ const SCREEN_ROUTE_MAP: Record<string, string> = {
   maintenance: MONEY_TAB,
   notices: NOTICES_SCREEN,
   amenities: EVENTS_SCREEN,
+  'expense-approvals': EXPENSE_SUMMARY_SCREEN,
 };
 
 const HomeScreen: React.FC = () => {
@@ -83,7 +85,7 @@ const HomeScreen: React.FC = () => {
   const societyOverview = useAppSelector(selectDashboardSocietyOverview);
   const quickActionsData = useAppSelector(selectDashboardQuickActions);
   const onboardingProgress = useAppSelector(selectOnboardingProgress);
-
+  console.log('==========>', societyOverview);
   useEffect(() => {
     dispatch(fetchHomeDashboard());
   }, [dispatch]);
@@ -136,7 +138,7 @@ const HomeScreen: React.FC = () => {
   };
 
   const handleSosPress = () => {
-    navigation.navigate(SOS_MONITOR_SCREEN);
+    navigation.navigate(SOS_ALERTS_LIST_SCREEN);
   };
 
   const handleActivityPress = (activity: ActivityItem) => {
@@ -241,11 +243,11 @@ const HomeScreen: React.FC = () => {
           </View>
         ) : (
           <StatsGrid
-            pendingApprovals="08"
-            openComplaints="12"
-            duesCollected="₹8.4L"
-            duesTotal="₹10L total"
-            visitorsToday="24"
+            pendingApprovals="00"
+            openComplaints="00"
+            duesCollected="₹0L"
+            duesTotal="₹0 total"
+            visitorsToday="0"
             onPressPendingApprovals={() => navigation.navigate(APPROVAL_TAB)}
             onPressOpenComplaints={() => navigation.navigate(COMPLAINTS_TAB)}
             onPressDues={() => navigation.navigate(MONEY_TAB)}
@@ -253,16 +255,26 @@ const HomeScreen: React.FC = () => {
         )}
 
         {/* Society Overview / Expenses Banner */}
-        <ExpensesBannerCard
-          title={societyOverview?.title || 'Expenses waiting for you'}
-          subtitle={
-            societyOverview
-              ? `Towers: ${societyOverview.totalTowers} · Gates: ${societyOverview.totalGates} · Maintenance: ${societyOverview.maintenanceFlats}`
-              : 'Pending expense approvals'
-          }
-          count={societyOverview ? societyOverview.totalGates : '03'}
-          onPress={() => navigation.navigate(APPROVAL_TAB)}
-        />
+        {societyOverview?.visible !== false && (
+          <ExpensesBannerCard
+            title={societyOverview?.title || 'Expenses waiting for you'}
+            subtitle={societyOverview?.subtitle || 'Pending expense approvals'}
+            count={
+              societyOverview?.formattedCount ?? societyOverview?.count ?? '03'
+            }
+            iconName={societyOverview?.icon || 'receipt'}
+            backgroundColor={societyOverview?.backgroundColor}
+            textColor={societyOverview?.textColor}
+            subtitleColor={societyOverview?.subtitleColor}
+            iconColor={societyOverview?.iconColor}
+            iconBackgroundColor={societyOverview?.iconBackgroundColor}
+            onPress={() =>
+              societyOverview?.action?.screen
+                ? navigateByScreenKey(societyOverview.action.screen)
+                : navigation.navigate(APPROVAL_TAB)
+            }
+          />
+        )}
 
         {/* Quick Actions */}
         <QuickActions

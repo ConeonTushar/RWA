@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   RouteProp,
   useFocusEffect,
@@ -19,6 +20,7 @@ import {
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { hp, textScale, vs, wp } from '../../../utils/helper';
+import { RWA_USER_TOKEN_KEY } from '../../../utils/constants';
 import { IMAGES } from '../../../assets/Images';
 import {
   LOGIN_SCREEN,
@@ -57,22 +59,63 @@ const RegistrationStepsScreen = () => {
   const storedSocietyId = useAppSelector(selectCreatedSocietyId);
   const [refreshing, setRefreshing] = useState(false);
 
+  const redirectToLoginIfUnauthenticated = useCallback(
+    async (err?: any) => {
+      const token = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
+      const errMsg = typeof err === 'string' ? err : err?.message || '';
+      const isAuthFailure =
+        !token ||
+        !token.trim() ||
+        token === 'null' ||
+        token === 'undefined' ||
+        /token|unauthori|expired|session|forbidden|401|403/i.test(errMsg);
+
+      if (isAuthFailure) {
+        await AsyncStorage.removeItem(RWA_USER_TOKEN_KEY);
+        navigation.reset({
+          index: 0,
+          routes: [{ name: LOGIN_SCREEN }],
+        });
+        return true;
+      }
+      return false;
+    },
+    [navigation],
+  );
+
   useFocusEffect(
     useCallback(() => {
-      dispatch(fetchOnboardingProgress());
-    }, [dispatch]),
+      let active = true;
+      const syncProgress = async () => {
+        const redirected = await redirectToLoginIfUnauthenticated();
+        if (redirected || !active) {
+          return;
+        }
+        try {
+          await dispatch(fetchOnboardingProgress()).unwrap();
+        } catch (err) {
+          if (active) {
+            await redirectToLoginIfUnauthenticated(err);
+          }
+        }
+      };
+      syncProgress();
+      return () => {
+        active = false;
+      };
+    }, [dispatch, redirectToLoginIfUnauthenticated]),
   );
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await dispatch(fetchOnboardingProgress()).unwrap();
-    } catch {
-      // Ignore refresh errors; existing progress remains visible
+    } catch (err) {
+      await redirectToLoginIfUnauthenticated(err);
     } finally {
       setRefreshing(false);
     }
-  }, [dispatch]);
+  }, [dispatch, redirectToLoginIfUnauthenticated]);
 
   const { steps, completedCount, totalSteps, destination } = useMemo(
     () => getRegistrationStepsStatus(onboardingProgress),
@@ -106,19 +149,6 @@ const RegistrationStepsScreen = () => {
   const canEnterDashboard = destination.isCompleted && destination.isVerified;
   const isVerificationPending = allStepsCompleted && !destination.isVerified;
 
-  useEffect(() => {
-    if (isVerificationPending && !route.params?.viewSteps) {
-      navigation.replace(VERIFICATION_PENDING_SCREEN, {
-        societyId: activeSocietyId,
-      });
-    }
-  }, [
-    activeSocietyId,
-    isVerificationPending,
-    navigation,
-    route.params?.viewSteps,
-  ]);
-
   const currentStepItem =
     steps.find(step => step.status === 'current') ??
     steps.find(step => step.status !== 'completed');
@@ -133,9 +163,7 @@ const RegistrationStepsScreen = () => {
     }
 
     if (isVerificationPending) {
-      navigation.navigate(VERIFICATION_PENDING_SCREEN, {
-        societyId: activeSocietyId,
-      });
+      handleRefresh();
       return;
     }
 
@@ -190,6 +218,28 @@ const RegistrationStepsScreen = () => {
             </TouchableOpacity>
           </View>
 
+          {isVerificationPending && (
+            <View style={styles.verificationBanner}>
+              <View style={styles.verificationIconWrap}>
+                <VectorIcon
+                  type="Feather"
+                  name="clock"
+                  size={wp(4.6)}
+                  color={COLORS.badgeWarningText}
+                />
+              </View>
+              <View style={styles.verificationTextWrap}>
+                <Text style={styles.verificationTitle}>
+                  Profile is under verification
+                </Text>
+                <Text style={styles.verificationSubtitle}>
+                  Your registration is 100% completed. Our team is verifying
+                  your profile — dashboard access will unlock once verified.
+                </Text>
+              </View>
+            </View>
+          )}
+
           {/* Title & Subtitle */}
           <View style={styles.textContainer}>
             <Text style={styles.title}>Registration steps</Text>
@@ -234,28 +284,6 @@ const RegistrationStepsScreen = () => {
               />
             </View>
           </View>
-
-          {isVerificationPending && (
-            <View style={styles.verificationBanner}>
-              <View style={styles.verificationIconWrap}>
-                <VectorIcon
-                  type="Feather"
-                  name="clock"
-                  size={wp(4.6)}
-                  color={COLORS.badgeWarningText}
-                />
-              </View>
-              <View style={styles.verificationTextWrap}>
-                <Text style={styles.verificationTitle}>
-                  Profile is under verification
-                </Text>
-                <Text style={styles.verificationSubtitle}>
-                  Your registration is 100% completed. Our team is verifying
-                  your profile — dashboard access will unlock once verified.
-                </Text>
-              </View>
-            </View>
-          )}
 
           {/* 6 Registration Steps List */}
           <View style={styles.stepsList}>
@@ -353,18 +381,14 @@ const RegistrationStepsScreen = () => {
           </View>
         </View>
 
-        <View style={styles.footerButtonWrap}>
-          <SubmitButton
-            title={
-              canEnterDashboard
-                ? 'Go to Dashboard'
-                : isVerificationPending
-                ? 'Refresh Status'
-                : 'Continue Setup'
-            }
-            onPress={handlePrimaryAction}
-          />
-        </View>
+        {!isVerificationPending && (
+          <View style={styles.footerButtonWrap}>
+            <SubmitButton
+              title={canEnterDashboard ? 'Go to Dashboard' : 'Continue Setup'}
+              onPress={handlePrimaryAction}
+            />
+          </View>
+        )}
       </ScrollView>
     </View>
   );

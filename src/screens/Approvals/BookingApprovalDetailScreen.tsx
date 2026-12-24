@@ -23,6 +23,10 @@ import {
   BOOKING_APPROVAL_DETAIL_SCREEN,
   REQUEST_MORE_INFO_SCREEN,
 } from '../../navigations/url';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { performResidentApprovalAction } from './Services/ApprovalsSlices';
+import { selectApprovalActionLoading } from './Services/ApprovalsSelectors';
+import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<
   SCREENPARAMS,
@@ -32,9 +36,11 @@ type RouteProps = RouteProp<
 const BookingApprovalDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
+  const dispatch = useAppDispatch();
 
   const item = route.params?.item;
   const bookingTitle = item?.title || 'Clubhouse Booking';
+  const actionLoading = useAppSelector(selectApprovalActionLoading);
 
   const [isApproveModalVisible, setIsApproveModalVisible] = useState(false);
 
@@ -46,14 +52,43 @@ const BookingApprovalDetailScreen: React.FC = () => {
     setIsApproveModalVisible(true);
   };
 
-  const handleConfirmApproval = () => {
-    setIsApproveModalVisible(false);
-    Alert.alert('Approved', `${bookingTitle} has been approved successfully.`, [
-      {
-        text: 'OK',
-        onPress: () => navigation.goBack(),
-      },
-    ]);
+  const handleConfirmApproval = async () => {
+    if (!item?.id) {
+      setIsApproveModalVisible(false);
+      Alert.alert(
+        'Approved',
+        `${bookingTitle} has been approved successfully.`,
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.goBack(),
+          },
+        ],
+      );
+      return;
+    }
+
+    try {
+      const res = await dispatch(
+        performResidentApprovalAction({
+          id: item.id,
+          action: 'approve',
+        }),
+      ).unwrap();
+      setIsApproveModalVisible(false);
+      showToast({
+        type: 'success',
+        title:
+          res.message || `${bookingTitle} has been approved successfully.`,
+      });
+      navigation.goBack();
+    } catch (err: any) {
+      setIsApproveModalVisible(false);
+      showToast({
+        type: 'error',
+        title: typeof err === 'string' ? err : 'Failed to approve booking',
+      });
+    }
   };
 
   const handleReject = () => {
@@ -135,10 +170,15 @@ const BookingApprovalDetailScreen: React.FC = () => {
       <ApproveRequestModal
         visible={isApproveModalVisible}
         title="Approve booking request?"
-        description={`You are approving ${bookingTitle} for Flat A-302.`}
+        description={`You are approving ${bookingTitle} for ${
+          item?.flatNumber ? `Flat ${item.flatNumber}` : 'Flat A-302'
+        }.`}
         subNote="The resident will receive a booking confirmation notification."
+        confirmButtonLabel={actionLoading ? 'Approving...' : 'Confirm approval'}
         onConfirm={handleConfirmApproval}
-        onCancel={() => setIsApproveModalVisible(false)}
+        onCancel={() => {
+          if (!actionLoading) setIsApproveModalVisible(false);
+        }}
       />
     </View>
   );

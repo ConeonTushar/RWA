@@ -158,17 +158,12 @@ const SplashScreen: React.FC<SplashScreenProps> = ({
       >
         <StatusBar
           barStyle="light-content"
-          {...(Platform.OS === 'android'
-            ? { backgroundColor: '#064D3B' }
-            : {})}
+          {...(Platform.OS === 'android' ? { backgroundColor: '#064D3B' } : {})}
         />
 
         {/* Brand Header */}
         <Animated.View
-          style={[
-            styles.brandContainer,
-            { paddingTop: insets.top + hp(10) },
-          ]}
+          style={[styles.brandContainer, { paddingTop: insets.top + hp(10) }]}
         >
           <Animated.Text
             style={[
@@ -191,7 +186,7 @@ const SplashScreen: React.FC<SplashScreenProps> = ({
               },
             ]}
           >
-            LOCALLY
+            COMMUNITY
           </Animated.Text>
 
           <Animated.Text
@@ -253,7 +248,7 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: textScale(48),
+    fontSize: textScale(42),
     color: COLORS.white,
     letterSpacing: 2,
     marginTop: vs(2),

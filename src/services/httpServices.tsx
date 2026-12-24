@@ -4,7 +4,10 @@ import { BASE_URL } from '@env';
 import { RWA_USER_TOKEN_KEY } from '../utils/constants';
 import { showToast } from './helper';
 
-export const URL = BASE_URL || 'http://172.21.128.85:3000/api/rwa';
+export const URL = BASE_URL || 'http://172.21.128.67:3000/api/rwa';
+// export const URL = BASE_URL || 'http://172.21.128.119:9090/api/rwa';
+export const ROOT_URL = URL.replace(/\/api\/rwa\/?$/, '');
+export const SOS_BASE_URL = `${ROOT_URL}/api/sos`;
 
 interface CustomHeadersProps {
   [key: string]: string | number | null;
@@ -45,6 +48,7 @@ const handleError = async (error: unknown) => {
 
 const buildUrl = (base: string, path?: string) => {
   if (!path) return base;
+  if (/^https?:\/\//i.test(path)) return path;
   return `${base.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
 };
 
@@ -133,6 +137,7 @@ export const postData = async ({
 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
+        console.log('PATCH FormData Error -->', finalUrl, response.status, data);
         if (response.status === 403 || data?.statusCode === 403) {
           await AsyncStorage.clear();
           showToast({
@@ -197,8 +202,43 @@ export const patchData = async ({
     const finalUrl = buildUrl(URL, url);
     console.log('PATCH URL -->', finalUrl);
 
+    const headers = await buildHeaders(customHeaders, allowCallWithoutToken);
+
+    if (body instanceof FormData) {
+      const formHeaders: Record<string, string> = {};
+      Object.entries(headers).forEach(([key, value]) => {
+        if (
+          key.toLowerCase() !== 'content-type' &&
+          value !== undefined &&
+          value !== null
+        ) {
+          formHeaders[key] = String(value);
+        }
+      });
+
+      const response = await fetch(finalUrl, {
+        method: 'PATCH',
+        headers: formHeaders,
+        body,
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        console.log('PATCH FormData Error -->', finalUrl, response.status, data);
+        if (response.status === 403 || data?.statusCode === 403) {
+          await AsyncStorage.clear();
+          showToast({
+            type: 'info',
+            title: 'Session expired. Please login again.',
+          });
+        }
+        return data?.message || `Request failed with status ${response.status}`;
+      }
+      return data;
+    }
+
     const response = await axios.patch(finalUrl, body, {
-      headers: await buildHeaders(customHeaders, allowCallWithoutToken),
+      headers,
     });
 
     return response.data;

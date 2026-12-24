@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -21,19 +21,22 @@ import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
-  MAIN_TAB_NAVIGATOR,
   REGISTRATION_STEPS_SCREEN,
+  SOCIETY_CONTACT_SCREEN,
   SOCIETY_DOCUMENTS_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
-import { uploadSocietyDocuments } from './Services/SocietyRegister.slices';
+import {
+  fetchSocietyDocuments,
+  uploadSocietyDocuments,
+} from './Services/SocietyRegister.slices';
 import {
   selectCreatedSocietyId,
+  selectSocietyDocuments,
   selectUploadDocumentsLoading,
 } from './Services/SocietyRegister.selector';
-import { fetchOnboardingProgress } from '../Services/Auth.slices';
-import { resolveOnboardingDestination } from '../Services/onboardingProgressHelper';
+import { selectOnboardingProgress } from '../Services/Auth.selector';
 import { showToast } from '../../../services/helper';
 
 type SocietyDocumentsRouteProp = RouteProp<
@@ -49,7 +52,23 @@ interface DocumentInfo {
   type?: string;
   fileName: string;
   fileSize?: string;
+  isRemote?: boolean;
 }
+
+const toRemoteDocInfo = (
+  url: string | null | undefined,
+  fallbackName: string,
+): DocumentInfo | undefined => {
+  if (!url) {
+    return undefined;
+  }
+  const fileName = url.split('?')[0].split('/').pop() || fallbackName;
+  return {
+    uri: url,
+    fileName,
+    isRemote: true,
+  };
+};
 
 const SocietyDocumentsScreen = () => {
   const navigation = useNavigation<SocietyDocumentsNavigationProp>();
@@ -59,8 +78,14 @@ const SocietyDocumentsScreen = () => {
 
   const submitting = useAppSelector(selectUploadDocumentsLoading);
   const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  const onboardingProgress = useAppSelector(selectOnboardingProgress);
+  const societyDocuments = useAppSelector(selectSocietyDocuments);
 
-  const societyId = route.params?.societyId ?? storedSocietyId;
+  const societyId =
+    route.params?.societyId ??
+    storedSocietyId ??
+    onboardingProgress?.societyId ??
+    onboardingProgress?.society?.id;
 
   // State to track uploaded files
   const [uploadedDocs, setUploadedDocs] = useState<
@@ -69,6 +94,42 @@ const SocietyDocumentsScreen = () => {
   const [activeUploadKey, setActiveUploadKey] = useState<DocKey | null>(null);
   const [uploadModalVisible, setUploadModalVisible] = useState(false);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+
+  useEffect(() => {
+    if (societyId) {
+      dispatch(fetchSocietyDocuments(societyId));
+    }
+  }, [dispatch, societyId]);
+
+  useEffect(() => {
+    if (!societyDocuments) {
+      return;
+    }
+    const nextDocs: Partial<Record<DocKey, DocumentInfo>> = {};
+    const registration = toRemoteDocInfo(
+      societyDocuments.registrationCertificate,
+      'registration_certificate',
+    );
+    const bylaws = toRemoteDocInfo(
+      societyDocuments.societyBylaws,
+      'society_bylaws',
+    );
+    const idFront = toRemoteDocInfo(
+      societyDocuments.idProofFront,
+      'id_proof_front',
+    );
+    const idBack = toRemoteDocInfo(
+      societyDocuments.idProofBack,
+      'id_proof_back',
+    );
+
+    if (registration) nextDocs.registration = registration;
+    if (bylaws) nextDocs.bylaws = bylaws;
+    if (idFront) nextDocs.idFront = idFront;
+    if (idBack) nextDocs.idBack = idBack;
+
+    setUploadedDocs(nextDocs);
+  }, [societyDocuments]);
 
   const handleCardPress = (key: DocKey) => {
     setActiveUploadKey(key);
@@ -114,7 +175,7 @@ const SocietyDocumentsScreen = () => {
   };
 
   const toFilePayload = (doc?: DocumentInfo) =>
-    doc?.uri
+    doc?.uri && !doc.isRemote
       ? {
           uri: doc.uri,
           type: doc.type,
@@ -151,24 +212,10 @@ const SocietyDocumentsScreen = () => {
         type: 'success',
         title: result?.message || 'Documents uploaded successfully',
       });
-      try {
-        const progress = await dispatch(fetchOnboardingProgress()).unwrap();
-        const { isCompleted, isVerified } =
-          resolveOnboardingDestination(progress);
-        if (isCompleted && isVerified) {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: MAIN_TAB_NAVIGATOR }],
-          });
-          return;
-        }
-      } catch {
-        // Fall through to RegistrationStepsScreen
-      }
-      navigation.reset({
-        index: 0,
-        routes: [{ name: REGISTRATION_STEPS_SCREEN, params: { societyId } }],
-      });
+      navigation.navigate(
+        SOCIETY_CONTACT_SCREEN,
+        societyId ? { societyId } : undefined,
+      );
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'
@@ -282,7 +329,7 @@ const SocietyDocumentsScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() => navigation.navigate(REGISTRATION_STEPS_SCREEN)}
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -316,7 +363,7 @@ const SocietyDocumentsScreen = () => {
               {/* Card 2: Society bylaws */}
               {renderUploadCard(
                 'bylaws',
-                'Society bylaws',
+                'Society by laws',
                 'Upload an accepted ownership document as defined by society.',
               )}
 

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,11 +13,13 @@ import {
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import DateTimePicker, {
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
+import moment from 'moment';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
-import CustomDropdown, {
-  DropdownItem,
-} from '../../components/elements/CustomDropdown';
+import CustomDropdown from '../../components/elements/CustomDropdown';
 import InputBox from '../../components/elements/InputBox';
 import SubmitButton from '../../components/elements/SubmitButton';
 import {
@@ -31,6 +34,18 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import { CREATE_POLL_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  selectCreatePollLoading,
+  selectPollAudienceOptions,
+} from './Services/PollsSelectors';
+import { createPoll, fetchPollAudienceOptions } from './Services/PollsSlices';
+import {
+  formatPollAudience,
+  formatPollClosesLabel,
+  POLL_BAR_PALETTE,
+} from './Services/PollsHelpers';
+import { showToast } from '../../services/helper';
 
 const POLL_TYPE_OPTIONS: PollCheckboxOption<PollType>[] = [
   { id: 'single', label: 'Single Choice' },
@@ -50,40 +65,30 @@ const RESULTS_VISIBILITY_OPTIONS: Array<{
   { id: 'live', label: 'Show live' },
 ];
 
-const AUDIENCE_OPTIONS: DropdownItem[] = [
-  { id: 'Owners', name: 'Owners' },
-  { id: 'Owners and tenants', name: 'Owners and tenants' },
-  { id: 'Tenants', name: 'Tenants' },
-  { id: 'All residents', name: 'All residents' },
-];
-
-const CLOSING_DATE_OPTIONS: DropdownItem[] = [
-  { id: '25 Nov 2026', name: '25 Nov 2026' },
-  { id: '30 Nov 2026', name: '30 Nov 2026' },
-  { id: '05 Dec 2026', name: '05 Dec 2026' },
-  { id: '15 Dec 2026', name: '15 Dec 2026' },
-];
-
-const BAR_PALETTE = [
-  COLORS.badgeGreenText,
-  COLORS.badgeUrgentText,
-  COLORS.lightPrimary,
-  COLORS.approvalAmberText,
-];
-
 const CreatePollScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route = useRoute<RouteProp<SCREENPARAMS, typeof CREATE_POLL_SCREEN>>();
+  const dispatch = useAppDispatch();
+
+  const createLoading = useAppSelector(selectCreatePollLoading);
+  const audienceOptions = useAppSelector(selectPollAudienceOptions);
 
   const [question, setQuestion] = useState('');
   const [description, setDescription] = useState('');
   const [options, setOptions] = useState<string[]>(['', '']);
-  const [audience, setAudience] = useState<string | null>(null);
+  const [audience, setAudience] = useState<number | string | null>(null);
   const [pollType, setPollType] = useState<PollType>('single');
   const [visibility, setVisibility] = useState<PollVisibility>('named');
-  const [closingDate, setClosingDate] = useState<string | null>(null);
+  const [closingDate, setClosingDate] = useState<Date | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [resultsVisibility, setResultsVisibility] =
     useState<PollResultsVisibility>('after_closing');
+
+  useEffect(() => {
+    if (audienceOptions.length === 0) {
+      dispatch(fetchPollAudienceOptions());
+    }
+  }, [dispatch, audienceOptions.length]);
 
   const handleOptionChange = (index: number, value: string) => {
     setOptions(prev => prev.map((item, idx) => (idx === index ? value : item)));
@@ -100,51 +105,113 @@ const CreatePollScreen: React.FC = () => {
     setOptions(prev => prev.filter((_, idx) => idx !== index));
   };
 
-  const handlePublishPoll = () => {
+  const handleDateChange = (
+    event: DateTimePickerEvent,
+    selectedDate?: Date,
+  ) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
+    if (event.type === 'set' && selectedDate) {
+      setClosingDate(selectedDate);
+    }
+  };
+
+  const handlePublishPoll = async () => {
     if (!question.trim()) {
-      Alert.alert('Missing question', 'Please enter your poll question.');
+      showToast({
+        type: 'error',
+        title: 'Missing question',
+        message: 'Please enter your poll question.',
+      });
       return;
     }
     const validOptions = options.map(o => o.trim()).filter(Boolean);
     if (validOptions.length < 2) {
-      Alert.alert('Poll options', 'Please enter at least 2 poll options.');
+      showToast({
+        type: 'error',
+        title: 'Poll options',
+        message: 'Please enter at least 2 poll options.',
+      });
       return;
     }
     if (!audience) {
-      Alert.alert('Missing audience', 'Please select the poll audience.');
+      showToast({
+        type: 'error',
+        title: 'Missing audience',
+        message: 'Please select the poll audience.',
+      });
       return;
     }
     if (!closingDate) {
-      Alert.alert('Closing date', 'Please select a poll closing date.');
+      showToast({
+        type: 'error',
+        title: 'Closing date',
+        message: 'Please select a poll closing date.',
+      });
       return;
     }
 
-    const newPoll: PollItemData = {
-      id: `poll-${Date.now()}`,
-      question: question.trim(),
-      description: description.trim() || undefined,
-      audience,
-      participantsCount: 0,
-      totalVotes: 0,
-      closesLabel: `Closes ${closingDate}`,
-      status: 'active',
-      pollType,
-      visibility,
-      resultsVisibility,
-      options: validOptions.map((label, idx) => ({
-        id: `opt-${idx + 1}`,
-        label,
-        votes: 0,
-        percentage: 0,
-        barColor: BAR_PALETTE[idx % BAR_PALETTE.length],
-      })),
-    };
+    const closingDateIso = moment(closingDate).endOf('day').toISOString();
 
-    route.params?.onCreatePoll?.(newPoll);
-    Alert.alert('Poll published', 'Your poll is now live for residents.', [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
+    try {
+      const created = await dispatch(
+        createPoll({
+          question: question.trim(),
+          ...(description.trim() ? { description: description.trim() } : {}),
+          options: validOptions,
+          audience,
+          pollType: pollType === 'multiple' ? 'multiple_choice' : 'single_choice',
+          showVoterNames: visibility === 'named',
+          anonymousVoting: visibility === 'anonymous',
+          closingDate: closingDateIso,
+          resultsVisibility,
+        }),
+      ).unwrap();
+
+      const mappedPoll: PollItemData = {
+        id: String(created.id),
+        question: created.question,
+        description: created.description,
+        audience: formatPollAudience(created.audience),
+        participantsCount: created.totalVotes ?? 0,
+        totalVotes: created.totalVotes ?? 0,
+        closesLabel: formatPollClosesLabel(
+          created.closingDate,
+          created.status,
+        ),
+        status: created.status === 'closed' ? 'closed' : 'active',
+        pollType,
+        visibility,
+        resultsVisibility,
+        options: (created.options ?? []).map((label, idx) => ({
+          id: `${created.id}-opt-${idx}`,
+          label,
+          votes: 0,
+          percentage: 0,
+          barColor: POLL_BAR_PALETTE[idx % POLL_BAR_PALETTE.length],
+        })),
+      };
+
+      showToast({
+        type: 'success',
+        title: 'Poll published',
+        message: 'Your poll is now live for residents.',
+      });
+      route.params?.onCreatePoll?.(mappedPoll);
+      navigation.goBack();
+    } catch (err: any) {
+      showToast({
+        type: 'error',
+        title: 'Failed to create poll',
+        message: typeof err === 'string' ? err : 'Please try again.',
+      });
+    }
   };
+
+  const formattedClosingDate = closingDate
+    ? moment(closingDate).format('DD MMM YYYY')
+    : '';
 
   return (
     <KeyboardAvoidingView
@@ -223,7 +290,7 @@ const CreatePollScreen: React.FC = () => {
         <CustomDropdown
           label="Audience"
           required
-          data={AUDIENCE_OPTIONS}
+          data={audienceOptions}
           value={audience}
           onChange={setAudience}
           placeholder="Owners / Owners and tenants"
@@ -246,22 +313,30 @@ const CreatePollScreen: React.FC = () => {
           containerStyle={styles.groupSpacing}
         />
 
-        <CustomDropdown
-          label="Poll Closing Date"
-          required
-          data={CLOSING_DATE_OPTIONS}
-          value={closingDate}
-          onChange={setClosingDate}
-          placeholder="Select closing date"
-          rightIcon={
-            <VectorIcon
-              type="Feather"
-              name="calendar"
-              size={wp(4.8)}
-              color={COLORS.darkText}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => setShowDatePicker(true)}
+        >
+          <View pointerEvents="none">
+            <InputBox
+              label="Poll Closing Date"
+              required
+              value={formattedClosingDate}
+              onChangeText={() => {}}
+              placeholder="Select closing date"
+              editable={false}
+              rightIcon={
+                <VectorIcon
+                  type="Feather"
+                  name="calendar"
+                  size={wp(4.8)}
+                  color={COLORS.darkText}
+                />
+              }
+              containerStyle={styles.fieldSpacing}
             />
-          }
-        />
+          </View>
+        </TouchableOpacity>
 
         <View style={styles.resultsVisibilitySection}>
           <Text style={styles.sectionLabel}>Results Visibility</Text>
@@ -295,9 +370,56 @@ const CreatePollScreen: React.FC = () => {
         <SubmitButton
           title="Publish Poll"
           onPress={handlePublishPoll}
+          loading={createLoading}
+          disabled={createLoading}
           containerStyle={styles.publishBtnContainer}
         />
       </ScrollView>
+
+      <Modal
+        visible={showDatePicker && Platform.OS === 'ios'}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDatePicker(false)}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setShowDatePicker(false)}
+        >
+          <Pressable style={styles.iosPickerCard} onPress={() => {}}>
+            <View style={styles.iosPickerHeader}>
+              <Text style={styles.iosPickerTitle}>Select closing date</Text>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => {
+                  if (!closingDate) {
+                    setClosingDate(new Date());
+                  }
+                  setShowDatePicker(false);
+                }}
+              >
+                <Text style={styles.iosPickerDone}>Done</Text>
+              </TouchableOpacity>
+            </View>
+            <DateTimePicker
+              value={closingDate ?? new Date()}
+              mode="date"
+              display="spinner"
+              minimumDate={new Date()}
+              onChange={handleDateChange}
+            />
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {showDatePicker && Platform.OS === 'android' && (
+        <DateTimePicker
+          value={closingDate ?? new Date()}
+          mode="date"
+          minimumDate={new Date()}
+          onChange={handleDateChange}
+        />
+      )}
     </KeyboardAvoidingView>
   );
 };
@@ -399,5 +521,35 @@ const styles = StyleSheet.create({
   },
   publishBtnContainer: {
     paddingTop: 0,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
+    justifyContent: 'flex-end',
+  },
+  iosPickerCard: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: wp(5),
+    borderTopRightRadius: wp(5),
+    paddingBottom: hp(2),
+  },
+  iosPickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(1.6),
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.cardBorder,
+  },
+  iosPickerTitle: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  iosPickerDone: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.primary,
   },
 });

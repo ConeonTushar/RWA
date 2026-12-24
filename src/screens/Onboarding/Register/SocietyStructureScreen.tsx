@@ -26,20 +26,25 @@ import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
 import {
-  SOCIETY_CONTACT_SCREEN,
+  REGISTRATION_STEPS_SCREEN,
+  SOCIETY_ADDRESS_SCREEN,
   SOCIETY_STRUCTURE_SCREEN,
 } from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import {
   fetchAmenities,
+  fetchSocietyStructure,
+  patchSocietyDetails,
   updateSocietyDetails,
 } from './Services/SocietyRegister.slices';
 import {
   selectAmenities,
   selectCreatedSocietyId,
   selectSaveDetailsLoading,
+  selectSocietyStructure,
 } from './Services/SocietyRegister.selector';
+import { selectOnboardingProgress } from '../Services/Auth.selector';
 import { showToast } from '../../../services/helper';
 
 type SocietyStructureRouteProp = RouteProp<
@@ -56,25 +61,106 @@ const SocietyStructureScreen = () => {
 
   const submitting = useAppSelector(selectSaveDetailsLoading);
   const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  const onboardingProgress = useAppSelector(selectOnboardingProgress);
+  const societyStructure = useAppSelector(selectSocietyStructure);
   const apiAmenities = useAppSelector(selectAmenities);
-  // const societyId = 3;
-  const societyId = route.params?.societyId ?? storedSocietyId;
+  const societyId =
+    route.params?.societyId ??
+    storedSocietyId ??
+    onboardingProgress?.societyId ??
+    onboardingProgress?.society?.id;
 
   useEffect(() => {
     dispatch(fetchAmenities());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (societyId) {
+      dispatch(fetchSocietyStructure(societyId));
+    }
+  }, [dispatch, societyId]);
   const amenitiesData = apiAmenities.length > 0 ? apiAmenities : [];
 
   const [isIndependentHouses, setIsIndependentHouses] = useState(false);
   const [numberOfTowers, setNumberOfTowers] = useState('');
   const [totalFlats, setTotalFlats] = useState('');
-  const [numberOfGates, setNumberOfGates] = useState('');
+  const [numberOfGates, setNumberOfGates] = useState('1');
   const [gateNames, setGateNames] = useState<string[]>(['Main Gate']);
   const [selectedAmenities, setSelectedAmenities] = useState<DropdownItem[]>(
     [],
   );
   const [addGateModalVisible, setAddGateModalVisible] = useState(false);
   const [newGateName, setNewGateName] = useState('');
+
+  useEffect(() => {
+    if (!societyStructure) {
+      return;
+    }
+    if (
+      societyStructure.isIndependentHouses !== null &&
+      societyStructure.isIndependentHouses !== undefined
+    ) {
+      setIsIndependentHouses(Boolean(societyStructure.isIndependentHouses));
+    }
+    if (
+      societyStructure.numberOfTowersBlocks !== null &&
+      societyStructure.numberOfTowersBlocks !== undefined
+    ) {
+      setNumberOfTowers(String(societyStructure.numberOfTowersBlocks));
+    }
+    if (
+      societyStructure.totalFlatsHouses !== null &&
+      societyStructure.totalFlatsHouses !== undefined
+    ) {
+      setTotalFlats(String(societyStructure.totalFlatsHouses));
+    }
+    if (
+      societyStructure.numberOfGates !== null &&
+      societyStructure.numberOfGates !== undefined &&
+      Number(societyStructure.numberOfGates) > 0
+    ) {
+      setNumberOfGates(String(societyStructure.numberOfGates));
+    }
+    if (
+      Array.isArray(societyStructure.gates) &&
+      societyStructure.gates.length > 0
+    ) {
+      const parsedGates = societyStructure.gates
+        .map(g => (typeof g === 'string' ? g : g?.gateName ?? g?.name ?? ''))
+        .filter(Boolean);
+      if (parsedGates.length > 0) {
+        setGateNames(parsedGates);
+      }
+    }
+
+    const rawAmenities = societyStructure.amenities;
+    const rawAmenityIds = societyStructure.amenityIds;
+    if (Array.isArray(rawAmenities) && rawAmenities.length > 0) {
+      if (typeof rawAmenities[0] === 'object') {
+        const mapped = (
+          rawAmenities as Array<{
+            id: number;
+            name?: string;
+            amenityName?: string;
+          }>
+        ).map(item => ({
+          id: item.id,
+          name: item.name ?? item.amenityName ?? String(item.id),
+        }));
+        setSelectedAmenities(mapped);
+      } else if (apiAmenities.length > 0) {
+        const ids = new Set((rawAmenities as number[]).map(Number));
+        setSelectedAmenities(apiAmenities.filter(a => ids.has(Number(a.id))));
+      }
+    } else if (
+      Array.isArray(rawAmenityIds) &&
+      rawAmenityIds.length > 0 &&
+      apiAmenities.length > 0
+    ) {
+      const ids = new Set(rawAmenityIds.map(Number));
+      setSelectedAmenities(apiAmenities.filter(a => ids.has(Number(a.id))));
+    }
+  }, [societyStructure, apiAmenities]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -116,6 +202,13 @@ const SocietyStructureScreen = () => {
       return;
     }
 
+    const isEditMode = Boolean(
+      route.params?.fromProfile ||
+        societyStructure?.id ||
+        societyStructure?.numberOfTowersBlocks !== undefined ||
+        societyStructure?.totalFlatsHouses !== undefined,
+    );
+
     try {
       const gates = gateNames.map((gateName, index) => ({
         gateName,
@@ -125,31 +218,46 @@ const SocietyStructureScreen = () => {
         .map(item => Number(item.id))
         .filter(id => !Number.isNaN(id));
 
+      const detailsPayload = {
+        societyId,
+        isIndependentHouses,
+        numberOfTowersBlocks: Number(numberOfTowers.trim()),
+        totalFlatsHouses: Number(totalFlats.trim()),
+        numberOfGates: Number(numberOfGates.trim()),
+        gates,
+        amenityIds,
+      };
+
       const result = await dispatch(
-        updateSocietyDetails({
-          societyId,
-          isIndependentHouses,
-          numberOfTowersBlocks: Number(numberOfTowers.trim()),
-          totalFlatsHouses: Number(totalFlats.trim()),
-          numberOfGates: Number(numberOfGates.trim()),
-          gates,
-          amenityIds,
-        }),
+        isEditMode
+          ? patchSocietyDetails(detailsPayload)
+          : updateSocietyDetails(detailsPayload),
       ).unwrap();
 
       showToast({
         type: 'success',
-        title: result?.message || 'Society structure saved successfully',
+        title:
+          result?.message ||
+          (isEditMode
+            ? 'Society structure updated successfully'
+            : 'Society structure saved successfully'),
       });
+      if (route.params?.fromProfile) {
+        dispatch(fetchSocietyStructure(societyId));
+        navigation.goBack();
+        return;
+      }
       navigation.navigate(
-        SOCIETY_CONTACT_SCREEN,
+        SOCIETY_ADDRESS_SCREEN,
         societyId ? { societyId } : undefined,
       );
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'
           ? err
-          : 'Failed to save society structure. Please try again.';
+          : isEditMode
+            ? 'Failed to update society structure. Please try again.'
+            : 'Failed to save society structure. Please try again.';
       showToast({
         type: 'error',
         title: errorMessage,
@@ -209,7 +317,11 @@ const SocietyStructureScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() =>
+                  route.params?.fromProfile
+                    ? navigation.goBack()
+                    : navigation.navigate(REGISTRATION_STEPS_SCREEN)
+                }
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -221,7 +333,7 @@ const SocietyStructureScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <OnboardingProgressBar />
+            {!route.params?.fromProfile && <OnboardingProgressBar />}
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>
@@ -385,7 +497,7 @@ const SocietyStructureScreen = () => {
         {/* Bottom Button */}
         <View style={[styles.footerContainer]}>
           <SubmitButton
-            title="Continue"
+            title={route.params?.fromProfile ? 'Save' : 'Continue'}
             loading={submitting}
             onPress={handleContinue}
           />

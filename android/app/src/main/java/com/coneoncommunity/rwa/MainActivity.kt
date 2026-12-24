@@ -1,4 +1,4 @@
-package com.rwa
+package com.coneoncommunity.rwa
 
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate

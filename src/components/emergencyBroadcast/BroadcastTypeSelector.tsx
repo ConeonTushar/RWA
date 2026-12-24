@@ -9,12 +9,12 @@ import {
 } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
-import { BroadcastType } from './types';
+import { BroadcastOptionItem } from './types';
 
 export interface BroadcastTypeSelectorProps {
-  types: BroadcastType[];
-  selectedType: BroadcastType | null;
-  onSelectType: (type: BroadcastType) => void;
+  types: BroadcastOptionItem[];
+  selectedType: BroadcastOptionItem | null;
+  onSelectType: (type: BroadcastOptionItem) => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -29,10 +29,10 @@ const BroadcastTypeSelector: React.FC<BroadcastTypeSelectorProps> = ({
       <Text style={styles.sectionLabel}>Broadcast Type*</Text>
       <View style={styles.chipsWrapper}>
         {types.map(type => {
-          const isSelected = selectedType === type;
+          const isSelected = selectedType?.key === type.key;
           return (
             <TouchableOpacity
-              key={type}
+              key={type.key}
               activeOpacity={0.75}
               onPress={() => onSelectType(type)}
               style={[
@@ -46,7 +46,7 @@ const BroadcastTypeSelector: React.FC<BroadcastTypeSelectorProps> = ({
                   isSelected ? styles.chipTextSelected : styles.chipTextDefault,
                 ]}
               >
-                {type}
+                {type.label}
               </Text>
             </TouchableOpacity>
           );

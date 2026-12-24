@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import InputBox from '../../../components/elements/InputBox';
@@ -21,26 +21,32 @@ import SubmitButton from '../../../components/elements/SubmitButton';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
-import { SOCIETY_ADDRESS_SCREEN } from '../../../navigations/url';
+import {
+  REGISTRATION_STEPS_SCREEN,
+  SOCIETY_BASICS_SCREEN,
+  SOCIETY_STRUCTURE_SCREEN,
+} from '../../../navigations/url';
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import {
   createSociety,
   fetchSocietyBasicsOptions,
+  fetchSocietyDetails,
+  updateSociety,
 } from './Services/SocietyRegister.slices';
 import {
+  selectCreatedSocietyId,
   selectCreateSocietyLoading,
   selectRegisteringAuthorities,
   selectRegistrationTypes,
+  selectSocietyDetails,
   selectSocietyTypes,
 } from './Services/SocietyRegister.selector';
+import { selectOnboardingProgress } from '../Services/Auth.selector';
 import { showToast } from '../../../services/helper';
 import OnboardingProgressBar from './Components/OnboardingProgressBar';
 
-type SocietyBasicsNavigationProp = NativeStackNavigationProp<
-  SCREENPARAMS,
-  typeof SOCIETY_ADDRESS_SCREEN
->;
+type SocietyBasicsNavigationProp = NativeStackNavigationProp<SCREENPARAMS>;
 
 const SOCIETY_TYPES: DropdownItem[] = [
   { id: 'chs', name: 'Cooperative Housing Society (CHS)' },
@@ -76,6 +82,9 @@ const YEARS: DropdownItem[] = Array.from({ length: 65 }, (_, i) => {
 
 const SocietyBasicsScreen = () => {
   const navigation = useNavigation<SocietyBasicsNavigationProp>();
+  const route =
+    useRoute<RouteProp<SCREENPARAMS, typeof SOCIETY_BASICS_SCREEN>>();
+  const isFromProfile = Boolean(route.params?.fromProfile);
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
 
@@ -85,17 +94,30 @@ const SocietyBasicsScreen = () => {
   const apiRegisteringAuthorities = useAppSelector(
     selectRegisteringAuthorities,
   );
+  const storedSocietyId = useAppSelector(selectCreatedSocietyId);
+  const onboardingProgress = useAppSelector(selectOnboardingProgress);
+  const societyDetails = useAppSelector(selectSocietyDetails);
+
+  const societyId =
+    route.params?.societyId ??
+    storedSocietyId ??
+    onboardingProgress?.societyId ??
+    onboardingProgress?.society?.id;
 
   useEffect(() => {
     dispatch(fetchSocietyBasicsOptions());
   }, [dispatch]);
 
+  useEffect(() => {
+    if (societyId) {
+      dispatch(fetchSocietyDetails(societyId));
+    }
+  }, [dispatch, societyId]);
+
   const societyTypesData =
     apiSocietyTypes.length > 0 ? apiSocietyTypes : SOCIETY_TYPES;
   const registrationTypesData =
-    apiRegistrationTypes.length > 0
-      ? apiRegistrationTypes
-      : REGISTRATION_TYPES;
+    apiRegistrationTypes.length > 0 ? apiRegistrationTypes : REGISTRATION_TYPES;
   const registeringAuthoritiesData =
     apiRegisteringAuthorities.length > 0
       ? apiRegisteringAuthorities
@@ -110,6 +132,30 @@ const SocietyBasicsScreen = () => {
     string | number | null
   >(null);
   const [yearFormed, setYearFormed] = useState<string | number | null>(null);
+
+  useEffect(() => {
+    if (!societyDetails) {
+      return;
+    }
+    if (societyDetails.societyName) {
+      setSocietyName(societyDetails.societyName);
+    }
+    if (societyDetails.societyType) {
+      setSocietyType(societyDetails.societyType);
+    }
+    if (societyDetails.registrationType) {
+      setRegistrationType(societyDetails.registrationType);
+    }
+    if (societyDetails.registeringAuthority) {
+      setRegisteringAuthority(societyDetails.registeringAuthority);
+    }
+    if (
+      societyDetails.formationYear !== null &&
+      societyDetails.formationYear !== undefined
+    ) {
+      setYearFormed(String(societyDetails.formationYear));
+    }
+  }, [societyDetails]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -143,37 +189,61 @@ const SocietyBasicsScreen = () => {
       return;
     }
 
+    const isEditMode = Boolean(
+      societyId && (isFromProfile || societyDetails?.id || societyDetails?.societyName),
+    );
+
+    const payload = {
+      societyName: societyName.trim(),
+      societyType: String(societyType),
+      registrationType: String(registrationType),
+      registeringAuthority: registeringAuthority
+        ? String(registeringAuthority)
+        : undefined,
+      formationYear: yearFormed ? Number(yearFormed) : undefined,
+    };
+
     try {
       const result = await dispatch(
-        createSociety({
-          societyName: societyName.trim(),
-          societyType: String(societyType),
-          registrationType: String(registrationType),
-          registeringAuthority: registeringAuthority
-            ? String(registeringAuthority)
-            : undefined,
-          formationYear: yearFormed ? Number(yearFormed) : undefined,
-        }),
+        isEditMode && societyId
+          ? updateSociety({ societyId, ...payload })
+          : createSociety(payload),
       ).unwrap();
 
       showToast({
         type: 'success',
-        title: result?.message || 'Society created successfully',
+        title:
+          result?.message ||
+          (isEditMode
+            ? 'Society updated successfully'
+            : 'Society created successfully'),
       });
       const createdSocietyId =
         result?.id ??
         result?.societyId ??
         result?.society?.id ??
         result?.data?.id;
+      if (isFromProfile) {
+        const targetSocietyId = societyId ?? createdSocietyId;
+        if (targetSocietyId) {
+          dispatch(fetchSocietyDetails(targetSocietyId));
+        }
+        navigation.goBack();
+        return;
+      }
       navigation.navigate(
-        SOCIETY_ADDRESS_SCREEN,
-        createdSocietyId ? { societyId: createdSocietyId } : undefined,
+        SOCIETY_STRUCTURE_SCREEN,
+        (societyId ?? createdSocietyId)
+          ? { societyId: societyId ?? createdSocietyId }
+          : undefined,
       );
     } catch (err: any) {
       const errorMessage =
         typeof err === 'string'
           ? err
-          : 'Failed to create society. Please try again.';
+          : isEditMode
+            ? 'Failed to update society. Please try again.'
+            : 'Failed to create society. Please try again.';
       showToast({
         type: 'error',
         title: errorMessage,
@@ -230,7 +300,11 @@ const SocietyBasicsScreen = () => {
             <View style={styles.headerBar}>
               <TouchableOpacity
                 style={styles.backButton}
-                onPress={() => navigation.goBack()}
+                onPress={() =>
+                  isFromProfile
+                    ? navigation.goBack()
+                    : navigation.navigate(REGISTRATION_STEPS_SCREEN)
+                }
                 hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 activeOpacity={0.7}
               >
@@ -242,7 +316,7 @@ const SocietyBasicsScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <OnboardingProgressBar />
+            {!isFromProfile && <OnboardingProgressBar />}
 
             {/* Title & Subtitle */}
             <View style={styles.textContainer}>
@@ -319,13 +393,9 @@ const SocietyBasicsScreen = () => {
         </ScrollView>
 
         {/* Bottom Button */}
-        <View
-          style={[
-            styles.footerContainer,
-          ]}
-        >
+        <View style={[styles.footerContainer]}>
           <SubmitButton
-            title="Continue"
+            title={isFromProfile ? 'Save' : 'Continue'}
             loading={submitting}
             onPress={handleContinue}
           />

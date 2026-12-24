@@ -1,13 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -20,6 +22,15 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import { INCIDENT_DETAIL_SCREEN } from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  selectIncidents,
+  selectIncidentsError,
+  selectIncidentsLoading,
+  selectIncidentsPagination,
+} from './Services/IncidentsSelectors';
+import { fetchIncidents } from './Services/IncidentsSlices';
+import { mapApiIncidentToItem } from './Services/incidentHelpers';
 
 const FILTER_TABS: Array<{ id: IncidentFilter; label: string }> = [
   { id: 'all', label: 'All' },
@@ -27,53 +38,59 @@ const FILTER_TABS: Array<{ id: IncidentFilter; label: string }> = [
   { id: 'closed', label: 'Closed' },
 ];
 
-const INITIAL_INCIDENTS: IncidentItemData[] = [
-  {
-    id: 'inc-1',
-    title: 'Unauthorised entry attempt',
-    guardName: 'Amit Kumar',
-    gate: 'Main Gate',
-    timestamp: 'Today · 10:42 AM',
-    detailTimestamp: 'Main Gate · Today, 10:42 AM',
-    description:
-      'A visitor attempted to enter without the required verification. The guard reported the incident for management review.',
-    guardNotes: 'Visitor was asked to verify details before entry.',
-    status: 'open',
-  },
-  {
-    id: 'inc-2',
-    title: 'Unauthorised entry attempt',
-    guardName: 'Amit Kumar',
-    gate: 'Main Gate',
-    timestamp: 'Today · 10:42 AM',
-    detailTimestamp: 'Main Gate · Today, 10:42 AM',
-    description:
-      'A visitor attempted to enter without the required verification. The guard reported the incident for management review.',
-    guardNotes: 'Visitor was asked to verify details before entry.',
-    status: 'open',
-  },
-  {
-    id: 'inc-3',
-    title: 'Basement gate barrier malfunction',
-    guardName: 'Rakesh Singh',
-    gate: 'Basement Gate',
-    timestamp: 'Yesterday · 6:15 PM',
-    detailTimestamp: 'Basement Gate · Yesterday, 6:15 PM',
-    description:
-      'Boom barrier sensor stopped responding during evening rush hour.',
-    guardNotes: 'Switched to manual log until technician arrived.',
-    status: 'closed',
-    outcome: 'Sensor replaced by maintenance team.',
-  },
-];
+const PAGE_LIMIT = 10;
 
 const IncidentReportsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
+  const dispatch = useAppDispatch();
 
-  const [incidents, setIncidents] =
-    useState<IncidentItemData[]>(INITIAL_INCIDENTS);
+  const apiIncidents = useAppSelector(selectIncidents);
+  const pagination = useAppSelector(selectIncidentsPagination);
+  const incidentsLoading = useAppSelector(selectIncidentsLoading);
+  const incidentsError = useAppSelector(selectIncidentsError);
+
   const [activeFilter, setActiveFilter] = useState<IncidentFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadIncidents = useCallback(
+    (page = 1) => {
+      return dispatch(fetchIncidents({ page, limit: PAGE_LIMIT }));
+    },
+    [dispatch],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      loadIncidents(1);
+    }, [loadIncidents]),
+  );
+
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await loadIncidents(1);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [loadIncidents]);
+
+  const handleLoadMore = useCallback(() => {
+    if (
+      incidentsLoading ||
+      isRefreshing ||
+      !pagination ||
+      pagination.page >= pagination.totalPages
+    ) {
+      return;
+    }
+    loadIncidents(pagination.page + 1);
+  }, [incidentsLoading, isRefreshing, pagination, loadIncidents]);
+
+  const incidents: IncidentItemData[] = useMemo(
+    () => apiIncidents.map(mapApiIncidentToItem),
+    [apiIncidents],
+  );
 
   const filteredIncidents = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -87,7 +104,8 @@ const IncidentReportsScreen: React.FC = () => {
       return (
         item.title.toLowerCase().includes(query) ||
         item.guardName.toLowerCase().includes(query) ||
-        item.gate.toLowerCase().includes(query)
+        item.gate.toLowerCase().includes(query) ||
+        item.description.toLowerCase().includes(query)
       );
     });
   }, [incidents, activeFilter, searchQuery]);
@@ -95,15 +113,7 @@ const IncidentReportsScreen: React.FC = () => {
   const handleOpenIncident = (incident: IncidentItemData) => {
     navigation.navigate(INCIDENT_DETAIL_SCREEN, {
       incident,
-      onCloseIncident: (id: string, outcome: string, closeNote: string) => {
-        setIncidents(prev =>
-          prev.map(item =>
-            item.id === id
-              ? { ...item, status: 'closed', outcome, closeNote }
-              : item,
-          ),
-        );
-      },
+      incidentId: incident.id,
     });
   };
 
@@ -158,29 +168,70 @@ const IncidentReportsScreen: React.FC = () => {
         </View>
       </View>
 
-      <FlatList
-        data={filteredIncidents}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <IncidentCard incident={item} onPress={handleOpenIncident} />
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            <VectorIcon
-              type="MaterialCommunityIcons"
-              name="clipboard-alert-outline"
-              size={wp(9)}
-              color={COLORS.mutedText}
+      {incidentsLoading && incidents.length === 0 ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      ) : incidentsError && incidents.length === 0 ? (
+        <View style={styles.emptyState}>
+          <VectorIcon
+            type="MaterialCommunityIcons"
+            name="alert-circle-outline"
+            size={wp(9)}
+            color={COLORS.red}
+          />
+          <Text style={styles.emptyTitle}>Unable to load incidents</Text>
+          <Text style={styles.emptySubtitle}>{incidentsError}</Text>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => loadIncidents(1)}
+            style={styles.retryButton}
+          >
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredIncidents}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
             />
-            <Text style={styles.emptyTitle}>No incidents found</Text>
-            <Text style={styles.emptySubtitle}>
-              No reported incidents match your current filter.
-            </Text>
-          </View>
-        }
-      />
+          }
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.4}
+          renderItem={({ item }) => (
+            <IncidentCard incident={item} onPress={handleOpenIncident} />
+          )}
+          ListFooterComponent={
+            incidentsLoading && incidents.length > 0 && !isRefreshing ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              </View>
+            ) : undefined
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <VectorIcon
+                type="MaterialCommunityIcons"
+                name="clipboard-alert-outline"
+                size={wp(9)}
+                color={COLORS.mutedText}
+              />
+              <Text style={styles.emptyTitle}>No incidents found</Text>
+              <Text style={styles.emptySubtitle}>
+                No reported incidents match your current filter.
+              </Text>
+            </View>
+          }
+        />
+      )}
     </View>
   );
 };
@@ -255,9 +306,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: wp(5),
     paddingBottom: hp(4),
   },
+  centerState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerLoader: {
+    paddingVertical: hp(2),
+    alignItems: 'center',
+  },
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: wp(6),
     paddingVertical: hp(10),
   },
   emptyTitle: {
@@ -271,5 +332,18 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xsmall,
     color: COLORS.textSecondary,
     marginTop: hp(0.5),
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: hp(2),
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(1),
+    borderRadius: wp(4),
+    backgroundColor: COLORS.primary,
+  },
+  retryText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    color: COLORS.white,
   },
 });

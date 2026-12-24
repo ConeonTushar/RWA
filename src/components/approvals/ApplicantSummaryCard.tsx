@@ -1,13 +1,23 @@
 import React from 'react';
-import { StyleSheet, Text, View, StyleProp, ViewStyle } from 'react-native';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  View,
+  StyleProp,
+  ViewStyle,
+} from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import ApprovalStatusBadge, { BadgeVariant } from './ApprovalStatusBadge';
 
 export interface ApplicantSummaryCardProps {
   name: string;
   role: string;
   status?: string;
+  statusVariant?: BadgeVariant;
+  imageUrl?: string | null;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -15,6 +25,8 @@ const ApplicantSummaryCard: React.FC<ApplicantSummaryCardProps> = ({
   name,
   role,
   status = 'Applicant',
+  statusVariant,
+  imageUrl,
   containerStyle,
 }) => {
   return (
@@ -26,8 +38,12 @@ const ApplicantSummaryCard: React.FC<ApplicantSummaryCardProps> = ({
         style={StyleSheet.absoluteFill}
       />
 
-      {/* Rounded square avatar placeholder */}
-      <View style={styles.avatarPlaceholder} />
+      {/* Rounded square avatar */}
+      <View style={styles.avatarPlaceholder}>
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={styles.avatarImage} />
+        ) : null}
+      </View>
 
       {/* Text info */}
       <View style={styles.textContainer}>
@@ -37,9 +53,15 @@ const ApplicantSummaryCard: React.FC<ApplicantSummaryCardProps> = ({
         <Text style={styles.roleText} numberOfLines={1}>
           {role}
         </Text>
-        <Text style={styles.statusText} numberOfLines={1}>
-          {status}
-        </Text>
+        {statusVariant ? (
+          <View style={styles.statusBadgeRow}>
+            <ApprovalStatusBadge label={status} variant={statusVariant} />
+          </View>
+        ) : (
+          <Text style={styles.statusText} numberOfLines={1}>
+            {status}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -67,6 +89,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     marginRight: wp(3.5),
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
   },
   textContainer: {
     flex: 1,
@@ -88,5 +116,9 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xsmall,
     color: COLORS.textSecondary,
     marginTop: hp(0.2),
+  },
+  statusBadgeRow: {
+    flexDirection: 'row',
+    marginTop: hp(0.5),
   },
 });

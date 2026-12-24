@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -21,22 +21,32 @@ import {
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   BLOCKLIST_SCREEN,
+  DAILY_HELP_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
   EVENTS_SCREEN,
   GUARDS_SCREEN,
-  HELPER_APPLICATION_SCREEN,
   INCIDENT_REPORTS_SCREEN,
+  LOCAL_BUSINESSES_SCREEN,
   LOGIN_SCREEN,
   MODERATION_QUEUE_SCREEN,
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
   POLLS_SCREEN,
+  PROFILE_HUB_SCREEN,
+  PROMOTION_BANNER_SCREEN,
   REPORTS_SUMMARY_SCREEN,
-  SOS_MONITOR_SCREEN,
+  RESIDENTS_DIRECTORY_SCREEN,
+  SOS_ALERTS_LIST_SCREEN,
+  VENDORS_LIST_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
-import { useAppDispatch } from '../../stores/hooks';
-import { logout, logoutUser } from '../Onboarding/Services/Auth.slices';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import {
+  fetchProfile,
+  logout,
+  logoutUser,
+} from '../Onboarding/Services/Auth.slices';
+import { selectProfile } from '../Onboarding/Services/Auth.selector';
 import asyncStorageService from '../../services/asyncStorage';
 import { RWA_USER_TOKEN_KEY } from '../../utils/constants';
 
@@ -74,17 +84,11 @@ const MORE_SECTIONS: MoreSectionData[] = [
         route: EVENTS_SCREEN,
       },
       {
-        id: 'announcements',
-        label: 'Announcements',
-        iconName: 'message-text-outline',
+        id: 'promotion-banner',
+        label: 'Promotion Banner',
+        iconName: 'image-outline',
         iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'moderation-queue',
-        label: 'Moderation Queue',
-        iconName: 'shield-check-outline',
-        iconType: 'MaterialCommunityIcons',
-        route: MODERATION_QUEUE_SCREEN,
+        route: PROMOTION_BANNER_SCREEN,
       },
     ],
   },
@@ -100,50 +104,13 @@ const MORE_SECTIONS: MoreSectionData[] = [
         route: VISITOR_LOG_SCREEN,
       },
       {
-        id: 'gate-passes',
-        label: 'Gate Passes',
-        iconName: 'badge-account-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'delivery-logs',
-        label: 'Delivery Logs',
-        iconName: 'package-variant-closed',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'staff-entry',
-        label: 'Staff Entry',
-        iconName: 'card-account-details-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'sos-monitor',
-        label: 'SOS Monitor',
-        iconName: 'shield-alert-outline',
-        iconType: 'MaterialCommunityIcons',
-        route: SOS_MONITOR_SCREEN,
-        iconColor: COLORS.sosRed,
-      },
-      {
-        id: 'vehicle-entry',
-        label: 'Vehicle Entry',
-        iconName: 'car-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
         id: 'guards',
-        label: 'Guards',
+        label: 'Guards & Shifts',
         iconName: 'shield-account-outline',
         iconType: 'MaterialCommunityIcons',
         route: GUARDS_SCREEN,
       },
-      {
-        id: 'cctv-logs',
-        label: 'CCTV & Logs',
-        iconName: 'cctv',
-        iconType: 'MaterialCommunityIcons',
-      },
+
       {
         id: 'incident-reports',
         label: 'Incident Reports',
@@ -159,96 +126,38 @@ const MORE_SECTIONS: MoreSectionData[] = [
         route: BLOCKLIST_SCREEN,
       },
       {
-        id: 'helper-application',
-        label: 'Helper Applications',
+        id: 'daily-help',
+        label: 'Daily Help',
         iconName: 'account-details-outline',
         iconType: 'MaterialCommunityIcons',
-        route: HELPER_APPLICATION_SCREEN,
+        route: DAILY_HELP_SCREEN,
       },
     ],
   },
   {
     id: 'society-assets',
-    title: 'SOCIETY & ASSETS',
+    title: 'People and vendors',
     items: [
       {
         id: 'resident-directory',
         label: 'Resident Directory',
         iconName: 'account-group-outline',
         iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'flats-towers',
-        label: 'Flats & Towers',
-        iconName: 'office-building-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'amenities',
-        label: 'Amenities',
-        iconName: 'swim',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'parking',
-        label: 'Parking',
-        iconName: 'parking',
-        iconType: 'MaterialCommunityIcons',
+        route: RESIDENTS_DIRECTORY_SCREEN,
       },
       {
         id: 'vendors',
         label: 'Vendors',
         iconName: 'storefront-outline',
         iconType: 'MaterialCommunityIcons',
+        route: VENDORS_LIST_SCREEN,
       },
       {
-        id: 'documents',
-        label: 'Documents',
-        iconName: 'file-document-outline',
+        id: 'local-businesses',
+        label: 'Local Businesses',
+        iconName: 'store-outline',
         iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'committee',
-        label: 'Committee',
-        iconName: 'account-tie-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'asset-register',
-        label: 'Asset Register',
-        iconName: 'clipboard-list-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'reports',
-        label: 'Reports',
-        iconName: 'chart-box-outline',
-        iconType: 'MaterialCommunityIcons',
-        route: REPORTS_SUMMARY_SCREEN,
-      },
-    ],
-  },
-  {
-    id: 'system-support',
-    title: 'SYSTEM & SUPPORT',
-    items: [
-      {
-        id: 'society-settings',
-        label: 'Society Settings',
-        iconName: 'cog-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'help-support',
-        label: 'Help & Support',
-        iconName: 'help-circle-outline',
-        iconType: 'MaterialCommunityIcons',
-      },
-      {
-        id: 'app-preferences',
-        label: 'Preferences',
-        iconName: 'tune-variant',
-        iconType: 'MaterialCommunityIcons',
+        route: LOCAL_BUSINESSES_SCREEN,
       },
     ],
   },
@@ -257,7 +166,14 @@ const MORE_SECTIONS: MoreSectionData[] = [
 const MoreScreen = () => {
   const navigation = useNavigation<any>();
   const dispatch = useAppDispatch();
+  const profile = useAppSelector(selectProfile);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (!profile) {
+      dispatch(fetchProfile());
+    }
+  }, [dispatch, profile]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -335,13 +251,12 @@ const MoreScreen = () => {
           isSearchActive={isSearchOpen}
           onSearchPress={handleToggleSearch}
           onNotificationPress={() => navigation.navigate(NOTIFICATIONS_SCREEN)}
+          onProfilePress={() => navigation.navigate(PROFILE_HUB_SCREEN)}
+          profileImage={profile?.profileImage}
         />
 
         {isSearchOpen && (
-          <MoreSearchBar
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
+          <MoreSearchBar value={searchQuery} onChangeText={setSearchQuery} />
         )}
 
         {filteredSections.length > 0 ? (
@@ -366,7 +281,9 @@ const MoreScreen = () => {
             </Text>
           </View>
         )}
+      </ScrollView>
 
+      <View style={styles.footerContainer}>
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={handleLogoutPress}
@@ -387,7 +304,7 @@ const MoreScreen = () => {
             </>
           )}
         </TouchableOpacity>
-      </ScrollView>
+      </View>
     </View>
   );
 };
@@ -403,7 +320,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(1.2),
-    paddingBottom: hp(13),
+    paddingBottom: hp(2),
   },
   emptyState: {
     alignItems: 'center',
@@ -422,12 +339,19 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: hp(0.5),
   },
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.5),
+    paddingBottom: hp(1.5),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+  },
   logoutButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: wp(2),
-    marginTop: hp(2.5),
     paddingVertical: hp(1.6),
     borderRadius: wp(3.5),
     borderWidth: 1,

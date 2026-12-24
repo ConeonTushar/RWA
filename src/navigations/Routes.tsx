@@ -23,12 +23,16 @@ import {
   VERIFICATION_PENDING_SCREEN,
   MAIN_TAB_NAVIGATOR,
   NOTIFICATIONS_SCREEN,
+  SOS_ALERTS_LIST_SCREEN,
   SOS_MONITOR_SCREEN,
+  APPROVAL_CATEGORY_LIST_SCREEN,
   RESIDENT_REQUEST_DETAIL_SCREEN,
   REQUEST_MORE_INFO_SCREEN,
   VENDOR_REQUEST_DETAIL_SCREEN,
   PERMISSION_REQUEST_DETAIL_SCREEN,
   BOOKING_APPROVAL_DETAIL_SCREEN,
+  LOCAL_BUSINESSES_SCREEN,
+  LOCAL_BUSINESS_DETAIL_SCREEN,
   COMPLAINT_DETAIL_SCREEN,
   ASSIGN_COMPLAINT_SCREEN,
   UPDATE_COMPLAINT_SCREEN,
@@ -41,28 +45,46 @@ import {
   EXPENSE_SUMMARY_SCREEN,
   ADD_EXPENSE_SCREEN,
   EXPENSE_APPROVAL_SCREEN,
+  CREATE_BILL_SCREEN,
+  BILLS_AND_PAYMENTS_SCREEN,
+  CREATE_BILL_SCHEDULE_SCREEN,
+  BILL_PREVIEW_SCREEN,
   REPORTS_SUMMARY_SCREEN,
   PAYMENT_SUCCESS_SCREEN,
   NOTICES_SCREEN,
   CREATE_NOTICE_SCREEN,
   EMERGENCY_BROADCAST_SCREEN,
+  CREATE_EMERGENCY_BROADCAST_SCREEN,
   POLLS_SCREEN,
   CREATE_POLL_SCREEN,
   POLL_RESULTS_SCREEN,
   EVENTS_SCREEN,
   CREATE_EVENT_SCREEN,
+  EVENT_APPROVAL_SCREEN,
   MODERATION_QUEUE_SCREEN,
   REVIEW_REPORT_SCREEN,
   VISITOR_LOG_SCREEN,
-  INSIDE_NOW_SCREEN,
   GUARDS_SCREEN,
   ADD_GUARD_SCREEN,
   GUARD_DETAIL_SCREEN,
+  RESIDENTS_DIRECTORY_SCREEN,
+  RESIDENT_DETAIL_SCREEN,
+  DAILY_HELP_SCREEN,
+  ADD_DAILY_HELP_SCREEN,
+  HELPER_ACCESS_PASS_SCREEN,
+  PROMOTION_BANNER_SCREEN,
+  ADD_PROMOTION_BANNER_SCREEN,
   INCIDENT_REPORTS_SCREEN,
   INCIDENT_DETAIL_SCREEN,
   BLOCKLIST_SCREEN,
   ADD_TO_BLOCKLIST_SCREEN,
   HELPER_APPLICATION_SCREEN,
+  PROFILE_HUB_SCREEN,
+  MY_PROFILE_SCREEN,
+  SOCIETY_DETAILS_SCREEN,
+  PROFILE_SOCIETY_STRUCTURE_SCREEN,
+  DOCUMENTS_VERIFICATION_SCREEN,
+  VENDORS_LIST_SCREEN,
 } from './url';
 import { SCREENPARAMS } from './types';
 import SplashScreen from '../screens/SplashScreen/SplashScreen';
@@ -79,13 +101,17 @@ import RegistrationStepsScreen from '../screens/Onboarding/Register/Registration
 import VerificationPendingScreen from '../screens/Onboarding/Register/VerificationPendingScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import { NotificationsScreen } from '../screens/Notifications';
-import { SosMonitorScreen } from '../screens/SosMonitor';
+import { SosAlertsListScreen, SosMonitorScreen } from '../screens/SosMonitor';
 import {
+  ApprovalCategoryListScreen,
   ResidentRequestDetailScreen,
   RequestMoreInfoScreen,
   VendorRequestDetailScreen,
   PermissionRequestDetailScreen,
   BookingApprovalDetailScreen,
+  LocalBusinessesScreen,
+  LocalBusinessDetailScreen,
+  VendorsListScreen,
 } from '../screens/Approvals';
 import {
   ComplaintDetailScreen,
@@ -102,22 +128,46 @@ import {
   ExpenseSummaryScreen,
   AddExpenseScreen,
   ExpenseApprovalScreen,
+  CreateBillScreen,
+  BillsAndPaymentsScreen,
+  CreateBillScheduleScreen,
+  BillPreviewScreen,
   ReportsSummaryScreen,
   PaymentSuccessScreen,
 } from '../screens/Money';
 import { NoticesScreen, CreateNoticeScreen } from '../screens/Notices';
-import { EmergencyBroadcastScreen } from '../screens/EmergencyBroadcast';
+import {
+  CreateEmergencyBroadcastScreen,
+  EmergencyBroadcastScreen,
+} from '../screens/EmergencyBroadcast';
 import {
   PollsScreen,
   CreatePollScreen,
   PollResultsScreen,
 } from '../screens/Polls';
-import { EventsScreen, CreateEventScreen } from '../screens/Events';
+import {
+  EventsScreen,
+  CreateEventScreen,
+  EventApprovalScreen,
+} from '../screens/Events';
 import {
   ModerationQueueScreen,
   ReviewReportScreen,
 } from '../screens/Moderation';
-import { VisitorLogScreen, InsideNowScreen } from '../screens/Visitors';
+import { VisitorLogScreen } from '../screens/Visitors';
+import {
+  ResidentsDirectoryScreen,
+  ResidentDetailScreen,
+} from '../screens/Residents';
+import {
+  DailyHelpScreen,
+  AddDailyHelpScreen,
+  HelperAccessPassScreen,
+} from '../screens/DailyHelp';
+import {
+  PromotionBannerScreen,
+  AddPromotionBannerScreen,
+} from '../screens/PromotionBanner';
 import {
   GuardsScreen,
   AddGuardScreen,
@@ -132,6 +182,13 @@ import {
   AddToBlocklistScreen,
   HelperApplicationScreen,
 } from '../screens/Blocklist';
+import {
+  ProfileHubScreen,
+  MyProfileScreen,
+  SocietyDetailsScreen,
+  ProfileSocietyStructureScreen,
+  DocumentsVerificationScreen,
+} from '../screens/Profile';
 
 const Stack = createNativeStackNavigator<SCREENPARAMS>();
 const Routes = () => {
@@ -145,7 +202,12 @@ const Routes = () => {
     const checkAuthToken = async () => {
       try {
         const token = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
-        if (!token) {
+        if (
+          !token ||
+          !token.trim() ||
+          token === 'null' ||
+          token === 'undefined'
+        ) {
           if (isMounted) {
             setInitialRoute(LOGIN_SCREEN);
           }
@@ -160,14 +222,20 @@ const Routes = () => {
             setInitialRoute(
               isCompleted && isVerified
                 ? MAIN_TAB_NAVIGATOR
-                : isCompleted && !isVerified
-                ? VERIFICATION_PENDING_SCREEN
                 : REGISTRATION_STEPS_SCREEN,
             );
           }
-        } catch {
+        } catch (err: any) {
+          const remainingToken = await AsyncStorage.getItem(RWA_USER_TOKEN_KEY);
+          const errMsg = typeof err === 'string' ? err : err?.message || '';
+          const isAuthFailure =
+            !remainingToken ||
+            /token|unauthori|expired|session|forbidden|401|403/i.test(errMsg);
+          if (isAuthFailure) {
+            await AsyncStorage.removeItem(RWA_USER_TOKEN_KEY);
+          }
           if (isMounted) {
-            setInitialRoute(REGISTRATION_STEPS_SCREEN);
+            setInitialRoute(LOGIN_SCREEN);
           }
         }
       } catch {
@@ -267,8 +335,18 @@ const Routes = () => {
           options={{ headerShown: false }}
         />
         <Stack.Screen
+          name={SOS_ALERTS_LIST_SCREEN}
+          component={SosAlertsListScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
           name={SOS_MONITOR_SCREEN}
           component={SosMonitorScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={APPROVAL_CATEGORY_LIST_SCREEN}
+          component={ApprovalCategoryListScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
@@ -294,6 +372,16 @@ const Routes = () => {
         <Stack.Screen
           name={BOOKING_APPROVAL_DETAIL_SCREEN}
           component={BookingApprovalDetailScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={LOCAL_BUSINESSES_SCREEN}
+          component={LocalBusinessesScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={LOCAL_BUSINESS_DETAIL_SCREEN}
+          component={LocalBusinessDetailScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
@@ -357,6 +445,26 @@ const Routes = () => {
           options={{ headerShown: false }}
         />
         <Stack.Screen
+          name={CREATE_BILL_SCREEN}
+          component={CreateBillScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={BILLS_AND_PAYMENTS_SCREEN}
+          component={BillsAndPaymentsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={CREATE_BILL_SCHEDULE_SCREEN}
+          component={CreateBillScheduleScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={BILL_PREVIEW_SCREEN}
+          component={BillPreviewScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
           name={REPORTS_SUMMARY_SCREEN}
           component={ReportsSummaryScreen}
           options={{ headerShown: false }}
@@ -379,6 +487,11 @@ const Routes = () => {
         <Stack.Screen
           name={EMERGENCY_BROADCAST_SCREEN}
           component={EmergencyBroadcastScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={CREATE_EMERGENCY_BROADCAST_SCREEN}
+          component={CreateEmergencyBroadcastScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
@@ -407,6 +520,11 @@ const Routes = () => {
           options={{ headerShown: false }}
         />
         <Stack.Screen
+          name={EVENT_APPROVAL_SCREEN}
+          component={EventApprovalScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
           name={MODERATION_QUEUE_SCREEN}
           component={ModerationQueueScreen}
           options={{ headerShown: false }}
@@ -419,11 +537,6 @@ const Routes = () => {
         <Stack.Screen
           name={VISITOR_LOG_SCREEN}
           component={VisitorLogScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name={INSIDE_NOW_SCREEN}
-          component={InsideNowScreen}
           options={{ headerShown: false }}
         />
         <Stack.Screen
@@ -464,6 +577,71 @@ const Routes = () => {
         <Stack.Screen
           name={HELPER_APPLICATION_SCREEN}
           component={HelperApplicationScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={RESIDENTS_DIRECTORY_SCREEN}
+          component={ResidentsDirectoryScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={RESIDENT_DETAIL_SCREEN}
+          component={ResidentDetailScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={DAILY_HELP_SCREEN}
+          component={DailyHelpScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={ADD_DAILY_HELP_SCREEN}
+          component={AddDailyHelpScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={HELPER_ACCESS_PASS_SCREEN}
+          component={HelperAccessPassScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={PROMOTION_BANNER_SCREEN}
+          component={PromotionBannerScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={ADD_PROMOTION_BANNER_SCREEN}
+          component={AddPromotionBannerScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={PROFILE_HUB_SCREEN}
+          component={ProfileHubScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={MY_PROFILE_SCREEN}
+          component={MyProfileScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={SOCIETY_DETAILS_SCREEN}
+          component={SocietyDetailsScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={PROFILE_SOCIETY_STRUCTURE_SCREEN}
+          component={ProfileSocietyStructureScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={DOCUMENTS_VERIFICATION_SCREEN}
+          component={DocumentsVerificationScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name={VENDORS_LIST_SCREEN}
+          component={VendorsListScreen}
           options={{ headerShown: false }}
         />
       </Stack.Navigator>

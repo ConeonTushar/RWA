@@ -10,4 +10,7 @@ export type { EventFilterTabsProps } from './EventFilterTabs';
 export { default as EventCard } from './EventCard';
 export type { EventCardProps } from './EventCard';
 
+export { default as EventDetailModal } from './EventDetailModal';
+export type { EventDetailModalProps } from './EventDetailModal';
+
 export type { EventItemData, EventStatus } from './types';

@@ -1,4 +1,4 @@
-export type PollStatus = 'active' | 'closed';
+export type PollStatus = 'active' | 'pending' | 'closed';
 
 export type PollType = 'single' | 'multiple';
 
@@ -23,6 +23,7 @@ export interface PollItemData {
   totalVotes: number;
   closesLabel: string;
   status: PollStatus;
+  rawStatus?: string;
   options: PollOptionItem[];
   pollType?: PollType;
   visibility?: PollVisibility;

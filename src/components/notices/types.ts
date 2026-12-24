@@ -1,11 +1,18 @@
 export type NoticeStatus = 'published' | 'scheduled' | 'drafts' | 'waiting_approval';
 
+export interface NoticeFilterOption {
+  id: number;
+  name: string;
+  value: string;
+}
+
 export type NoticeCategory =
   | 'General'
   | 'Maintenance'
   | 'Event'
   | 'Meeting'
-  | 'Emergency';
+  | 'Emergency'
+  | (string & {});
 
 export type NoticeAudienceOption =
   | 'All residents'
@@ -13,7 +20,8 @@ export type NoticeAudienceOption =
   | 'Tenants'
   | 'Specific towers'
   | 'Guards'
-  | 'Vendors';
+  | 'Vendors'
+  | (string & {});
 
 export interface NoticeFilterTabItem {
   id: NoticeStatus;
@@ -24,6 +32,8 @@ export interface NoticeAttachment {
   id: string;
   name: string;
   sizeLabel: string;
+  uri?: string;
+  type?: string;
 }
 
 export interface NoticeItemData {

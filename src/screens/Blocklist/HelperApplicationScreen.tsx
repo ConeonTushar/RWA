@@ -1,12 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
+  ActivityIndicator,
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import moment from 'moment';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -14,45 +17,215 @@ import { hp, wp } from '../../utils/helper';
 import SubmitButton from '../../components/elements/SubmitButton';
 import VectorIcon from '../../components/elements/VectorIcon';
 import { HelperApplicationData } from '../../components/blocklist';
-import { HELPER_APPLICATION_SCREEN } from '../../navigations/url';
+import {
+  HELPER_ACCESS_PASS_SCREEN,
+  HELPER_APPLICATION_SCREEN,
+} from '../../navigations/url';
 import { SCREENPARAMS } from '../../navigations/types';
+import { useAppDispatch, useAppSelector } from '../../stores/hooks';
+import { showToast } from '../../services/helper';
+import {
+  clearDailyHelperDetail,
+  fetchDailyHelperDetail,
+  updateDailyHelperStatus,
+} from '../DailyHelp/Services/DailyHelpSlices';
+import {
+  selectDailyHelperDetail,
+  selectDailyHelperDetailLoading,
+  selectUpdatingDailyHelperStatus,
+} from '../DailyHelp/Services/DailyHelpSelectors';
+import { DailyHelpStatusAction } from '../DailyHelp/Services/DailyHelpTypes';
 
-const FALLBACK_APPLICATION: HelperApplicationData = {
-  id: 'app-1',
-  applicationCode: 'DH-0012',
-  name: 'Sunita Devi',
-  submittedBy: 'Flat B-402',
-  mobile: '98XXX 12345',
-  role: 'Housekeeping',
-  flatsServed: 'B-402, B-403',
-  submittedDate: '20 Nov 2026',
-  status: 'pending',
-  documentName: 'Identity document.pdf',
-  documentType: 'Aadhaar Card',
+const formatWorkType = (workType?: string | null): string => {
+  if (!workType) return 'Helper';
+  return workType.charAt(0).toUpperCase() + workType.slice(1);
+};
+
+const formatWorkingDays = (days?: string[]): string => {
+  if (!days || days.length === 0) return '-';
+  return days.join(', ');
 };
 
 const HelperApplicationScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof HELPER_APPLICATION_SCREEN>>();
+  const dispatch = useAppDispatch();
 
-  const application = route.params?.application ?? FALLBACK_APPLICATION;
-  const [status, setStatus] = useState(application.status);
+  const paramApp = route.params?.application;
+  const targetAssignmentId =
+    route.params?.assignmentId ?? paramApp?.assignmentId ?? paramApp?.id;
+
+  const helperDetail = useAppSelector(selectDailyHelperDetail);
+  const detailLoading = useAppSelector(selectDailyHelperDetailLoading);
+  const updatingStatus = useAppSelector(selectUpdatingDailyHelperStatus);
+
+  useEffect(() => {
+    if (targetAssignmentId) {
+      dispatch(fetchDailyHelperDetail(targetAssignmentId));
+    }
+    return () => {
+      dispatch(clearDailyHelperDetail());
+    };
+  }, [dispatch, targetAssignmentId]);
+
+  const application: HelperApplicationData | null = useMemo(() => {
+    if (helperDetail) {
+      const flatsList =
+        Array.isArray(helperDetail.flats) && helperDetail.flats.length > 0
+          ? helperDetail.flats.map(f => `Flat ${f.flatId}`).join(', ')
+          : helperDetail.flatId
+          ? `Flat ${helperDetail.flatId}`
+          : '-';
+
+      return {
+        id: String(helperDetail.assignmentId),
+        assignmentId: helperDetail.assignmentId,
+        applicationCode: `DH-${helperDetail.assignmentId}`,
+        name: helperDetail.helperName,
+        submittedBy: helperDetail.flatId
+          ? `Flat ${helperDetail.flatId}`
+          : helperDetail.societyName || 'RWA',
+        mobile: helperDetail.mobile ? `+91 ${helperDetail.mobile}` : '-',
+        role: formatWorkType(helperDetail.workType),
+        flatsServed: flatsList,
+        submittedDate: helperDetail.createdAt
+          ? moment(helperDetail.createdAt).format('DD MMM YYYY')
+          : '-',
+        status: helperDetail.assignmentStatus,
+        documentName: helperDetail.identityProof || 'Identity document',
+        documentType: helperDetail.identityProofType
+          ? formatWorkType(helperDetail.identityProofType)
+          : 'Aadhaar',
+        profileImage: helperDetail.profileImage || undefined,
+        societyName: helperDetail.societyName,
+        workingDays: helperDetail.workingDays,
+      };
+    }
+    return paramApp ?? null;
+  }, [helperDetail, paramApp]);
+
+  const status = application?.status ?? 'pending';
+
+  const performStatusAction = async (
+    action: DailyHelpStatusAction,
+    remarks: string,
+    successTitle: string,
+    successMessage: string,
+    navigateBackOnSuccess = true,
+  ) => {
+    const id = application?.assignmentId ?? targetAssignmentId;
+    if (!id) return;
+
+    const result = await dispatch(
+      updateDailyHelperStatus({
+        assignmentId: id,
+        action,
+        remarks,
+      }),
+    );
+
+    if (updateDailyHelperStatus.fulfilled.match(result)) {
+      showToast({
+        type: 'success',
+        title: successTitle,
+        message: successMessage,
+      });
+      if (navigateBackOnSuccess) {
+        navigation.goBack();
+      }
+    } else {
+      Alert.alert(
+        'Action Failed',
+        (result.payload as string) || 'Unable to update helper status.',
+      );
+    }
+  };
 
   const handleApprove = () => {
-    setStatus('approved');
-    Alert.alert('Helper approved', `${application.name} has been approved.`, [
-      { text: 'OK', onPress: () => navigation.goBack() },
-    ]);
+    if (!application) return;
+    performStatusAction(
+      'approve',
+      'Documents verified successfully',
+      'Helper approved',
+      `${application.name} has been approved.`,
+    );
   };
 
   const handleReject = () => {
-    setStatus('rejected');
+    if (!application) return;
     Alert.alert(
-      'Application rejected',
-      `${application.name}'s application has been rejected.`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }],
+      'Reject Application',
+      `Are you sure you want to reject ${application.name}'s application?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reject',
+          style: 'destructive',
+          onPress: () =>
+            performStatusAction(
+              'reject',
+              'Rejected by RWA',
+              'Application rejected',
+              `${application.name}'s application has been rejected.`,
+            ),
+        },
+      ],
     );
+  };
+
+  const handleRestrictEntry = () => {
+    if (!application) return;
+    Alert.alert(
+      'Restrict Entry',
+      `Are you sure you want to restrict entry for ${application.name}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Restrict',
+          style: 'destructive',
+          onPress: () =>
+            performStatusAction(
+              'restrict',
+              'Temporary entry restriction',
+              'Entry restricted',
+              `${application.name} has been restricted from society entry.`,
+              false,
+            ),
+        },
+      ],
+    );
+  };
+
+  const handleResumeEntry = () => {
+    if (!application) return;
+    performStatusAction(
+      'resume',
+      'Restriction removed',
+      'Helper resumed',
+      `${application.name}'s access has been resumed.`,
+      false,
+    );
+  };
+
+  const handleShowQR = () => {
+    if (!application) return;
+    navigation.navigate(HELPER_ACCESS_PASS_SCREEN, {
+      assignmentId: application.assignmentId ?? targetAssignmentId,
+      passData: {
+        name: application.name,
+        role: application.role,
+        helperId: application.applicationCode,
+        societyName: application.societyName || '-',
+        workingDays: formatWorkingDays(application.workingDays),
+        statusText:
+          status === 'rejected' || status === 'paused' || status === 'removed'
+            ? 'Pass Inactive'
+            : 'Pass Active',
+        profileImage: application.profileImage,
+        application,
+      },
+    });
   };
 
   const statusLabel =
@@ -60,7 +233,69 @@ const HelperApplicationScreen: React.FC = () => {
       ? 'Approved'
       : status === 'rejected'
       ? 'Rejected'
+      : status === 'paused'
+      ? 'Paused'
+      : status === 'removed'
+      ? 'Removed'
       : 'Pending review';
+
+  if (detailLoading && !application) {
+    return (
+      <View style={styles.screen}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              activeOpacity={0.7}
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+            >
+              <VectorIcon
+                type="Feather"
+                name="chevron-left"
+                size={wp(5.8)}
+                color={COLORS.darkText}
+              />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Helper application</Text>
+          </View>
+        </View>
+        <View style={styles.loaderCenter}>
+          <ActivityIndicator size="large" color={COLORS.darkBtn} />
+        </View>
+      </View>
+    );
+  }
+
+  if (!application) {
+    return (
+      <View style={styles.screen}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              activeOpacity={0.7}
+              onPress={() => navigation.goBack()}
+              style={styles.backBtn}
+            >
+              <VectorIcon
+                type="Feather"
+                name="chevron-left"
+                size={wp(5.8)}
+                color={COLORS.darkText}
+              />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Helper application</Text>
+          </View>
+        </View>
+        <View style={styles.loaderCenter}>
+          <Text style={styles.metaSubText}>Helper details not found.</Text>
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -89,7 +324,7 @@ const HelperApplicationScreen: React.FC = () => {
             styles.statusBadge,
             status === 'approved'
               ? styles.approvedBadge
-              : status === 'rejected'
+              : status === 'rejected' || status === 'paused' || status === 'removed'
               ? styles.rejectedBadge
               : styles.pendingBadge,
           ]}
@@ -99,7 +334,7 @@ const HelperApplicationScreen: React.FC = () => {
               styles.statusBadgeText,
               status === 'approved'
                 ? styles.approvedText
-                : status === 'rejected'
+                : status === 'rejected' || status === 'paused' || status === 'removed'
                 ? styles.rejectedText
                 : styles.pendingText,
             ]}
@@ -114,7 +349,14 @@ const HelperApplicationScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.profileRow}>
-          <View style={styles.avatarBox} />
+          {application.profileImage ? (
+            <Image
+              source={{ uri: application.profileImage }}
+              style={styles.avatarBox}
+            />
+          ) : (
+            <View style={styles.avatarBox} />
+          )}
           <View style={styles.profileInfo}>
             <Text style={styles.nameText}>{application.name}</Text>
             <Text style={styles.metaSubText}>
@@ -124,6 +366,13 @@ const HelperApplicationScreen: React.FC = () => {
               Submitted by: {application.submittedBy}
             </Text>
           </View>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleShowQR}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.showQrText}>Show QR</Text>
+          </TouchableOpacity>
         </View>
 
         <Text style={styles.sectionTitle}>PERSONAL DETAILS</Text>
@@ -175,17 +424,44 @@ const HelperApplicationScreen: React.FC = () => {
         </TouchableOpacity>
 
         <View style={styles.actionsContainer}>
-          <SubmitButton
-            title="Approve helper"
-            onPress={handleApprove}
-            containerStyle={styles.noTopPadding}
-          />
-          <SubmitButton
-            title="Reject application"
-            variant="outline"
-            onPress={handleReject}
-            containerStyle={styles.secondaryBtnContainer}
-          />
+          {status === 'pending' ? (
+            <>
+              <SubmitButton
+                title="Approve helper"
+                onPress={handleApprove}
+                disabled={updatingStatus}
+                loading={updatingStatus}
+                containerStyle={styles.noTopPadding}
+              />
+              <SubmitButton
+                title="Rejected application"
+                variant="outline"
+                onPress={handleReject}
+                disabled={updatingStatus}
+                containerStyle={styles.secondaryBtnContainer}
+              />
+            </>
+          ) : null}
+
+          {status === 'approved' ? (
+            <SubmitButton
+              title="Restrict entry"
+              onPress={handleRestrictEntry}
+              disabled={updatingStatus}
+              loading={updatingStatus}
+              containerStyle={styles.restrictBtnContainer}
+            />
+          ) : null}
+
+          {status === 'paused' ? (
+            <SubmitButton
+              title="Resume helper"
+              onPress={handleResumeEntry}
+              disabled={updatingStatus}
+              loading={updatingStatus}
+              containerStyle={styles.noTopPadding}
+            />
+          ) : null}
         </View>
       </ScrollView>
     </View>
@@ -270,6 +546,12 @@ const styles = StyleSheet.create({
   },
   profileInfo: {
     flex: 1,
+    paddingRight: wp(2),
+  },
+  showQrText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xxsmall,
+    color: COLORS.darkText,
   },
   nameText: {
     fontFamily: FONTS.SEMI_OUTFIT,
@@ -346,5 +628,13 @@ const styles = StyleSheet.create({
   },
   secondaryBtnContainer: {
     paddingTop: hp(1.4),
+  },
+  restrictBtnContainer: {
+    paddingTop: hp(2.4),
+  },
+  loaderCenter: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

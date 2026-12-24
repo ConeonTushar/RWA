@@ -1,7 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { AuthState } from './Auth.types';
+import { AuthState, RoleOption, UserProfile } from './Auth.types';
 import { AUTH_API_URLS } from './Auth.constants';
-import { postData, deleteData, getData } from '../../../services/httpServices';
+import {
+  postData,
+  patchData,
+  deleteData,
+  getData,
+} from '../../../services/httpServices';
 import asyncStorageService from '../../../services/asyncStorage';
 import { RWA_USER_TOKEN_KEY } from '../../../utils/constants';
 
@@ -11,6 +16,10 @@ const initialState: AuthState = {
   token: null,
   mobile: '',
   onboardingProgress: null,
+  roles: [],
+  rolesLoading: false,
+  profile: null,
+  profileLoading: false,
 };
 
 export const sendOtp = createAsyncThunk(
@@ -99,28 +108,34 @@ export interface SignupPayload {
   } | null;
 }
 
+const buildUserFormData = (userData: SignupPayload | FormData): FormData => {
+  if (userData instanceof FormData) {
+    return userData;
+  }
+  const body = new FormData();
+  body.append('fullName', userData.fullName);
+  body.append('email', userData.email ?? '');
+  if (userData.role !== null && userData.role !== undefined) {
+    body.append('role', String(userData.role));
+  }
+  if (userData.profileImage?.uri) {
+    const rawType = userData.profileImage.type || 'image/jpeg';
+    const normalizedType =
+      rawType.toLowerCase() === 'image/jpg' ? 'image/jpeg' : rawType;
+    body.append('profileImage', {
+      uri: userData.profileImage.uri,
+      type: normalizedType,
+      name: userData.profileImage.name || 'profile.jpg',
+    } as any);
+  }
+  return body;
+};
+
 export const registerUser = createAsyncThunk(
   'auth/registerUser',
   async (userData: SignupPayload | FormData, { rejectWithValue }) => {
     try {
-      let body: FormData;
-      if (userData instanceof FormData) {
-        body = userData;
-      } else {
-        body = new FormData();
-        body.append('fullName', userData.fullName);
-        body.append('email', userData.email ?? '');
-        if (userData.role !== null && userData.role !== undefined) {
-          body.append('role', String(userData.role));
-        }
-        if (userData.profileImage?.uri) {
-          body.append('profileImage', {
-            uri: userData.profileImage.uri,
-            type: userData.profileImage.type || 'image/jpeg',
-            name: userData.profileImage.name || 'profile.jpg',
-          } as any);
-        }
-      }
+      const body = buildUserFormData(userData);
 
       const result: any = await postData({
         url: AUTH_API_URLS.SIGNUP,
@@ -135,6 +150,72 @@ export const registerUser = createAsyncThunk(
         return rejectWithValue(result?.message || 'Error registering user');
       }
       return result.data || result;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Something went wrong');
+    }
+  },
+);
+
+export const updateUserProfile = createAsyncThunk(
+  'auth/updateUserProfile',
+  async (userData: SignupPayload | FormData, { rejectWithValue }) => {
+    try {
+      const body = buildUserFormData(userData);
+      console.log('updateUserProfile FormData:', (body as any)?._parts ?? body);
+
+      const result: any = await patchData({
+        url: AUTH_API_URLS.SIGNUP,
+        body,
+        customHeaders: {
+          'Content-Type': 'multipart/form-data',
+        },
+        allowCallWithoutToken: false,
+      });
+      if (typeof result === 'string') return rejectWithValue(result);
+      if (!result?.status) {
+        return rejectWithValue(result?.message || 'Error updating profile');
+      }
+      return result.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Something went wrong');
+    }
+  },
+);
+
+export const fetchRoles = createAsyncThunk(
+  'auth/fetchRoles',
+  async (_, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: AUTH_API_URLS.ROLES,
+        allowCallWithoutToken: false,
+      });
+      if (typeof result === 'string') return rejectWithValue(result);
+      if (!result?.status) {
+        return rejectWithValue(result?.message || 'Error fetching roles');
+      }
+      return Array.isArray(result?.data) ? (result.data as RoleOption[]) : [];
+    } catch (error: any) {
+      return rejectWithValue(error.message || 'Something went wrong');
+    }
+  },
+);
+
+export const fetchProfile = createAsyncThunk(
+  'auth/fetchProfile',
+  async (_, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: AUTH_API_URLS.PROFILE,
+        allowCallWithoutToken: false,
+      });
+      if (typeof result === 'string') return rejectWithValue(result);
+      if (!result?.status) {
+        return rejectWithValue(result?.message || 'Error fetching profile');
+      }
+      return (result?.data ?? null) as UserProfile | null;
     } catch (error: any) {
       return rejectWithValue(error.message || 'Something went wrong');
     }
@@ -250,6 +331,24 @@ const authSlice = createSlice({
         state.error = action.payload as string;
       })
 
+      .addCase(updateUserProfile.pending, state => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        state.loading = false;
+        if (action.payload && typeof action.payload === 'object') {
+          state.profile = {
+            ...(state.profile || {}),
+            ...action.payload,
+          };
+        }
+      })
+      .addCase(updateUserProfile.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload as string;
+      })
+
       .addCase(logoutUser.pending, state => {
         state.loading = true;
         state.error = null;
@@ -274,6 +373,30 @@ const authSlice = createSlice({
       })
       .addCase(fetchOnboardingProgress.rejected, (state, action) => {
         state.loading = false;
+        state.error = action.payload as string;
+      })
+
+      .addCase(fetchRoles.pending, state => {
+        state.rolesLoading = true;
+      })
+      .addCase(fetchRoles.fulfilled, (state, action) => {
+        state.rolesLoading = false;
+        state.roles = action.payload;
+      })
+      .addCase(fetchRoles.rejected, (state, action) => {
+        state.rolesLoading = false;
+        state.error = action.payload as string;
+      })
+
+      .addCase(fetchProfile.pending, state => {
+        state.profileLoading = true;
+      })
+      .addCase(fetchProfile.fulfilled, (state, action) => {
+        state.profileLoading = false;
+        state.profile = action.payload;
+      })
+      .addCase(fetchProfile.rejected, (state, action) => {
+        state.profileLoading = false;
         state.error = action.payload as string;
       });
   },

@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -16,6 +17,8 @@ export interface MoreHeaderProps {
   subtitle?: string;
   onSearchPress?: () => void;
   onNotificationPress?: () => void;
+  onProfilePress?: () => void;
+  profileImage?: string | null;
   hasUnreadNotification?: boolean;
   isSearchActive?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
@@ -26,6 +29,8 @@ const MoreHeader: React.FC<MoreHeaderProps> = ({
   subtitle = 'All society tools & settings.',
   onSearchPress,
   onNotificationPress,
+  onProfilePress,
+  profileImage,
   hasUnreadNotification = false,
   isSearchActive = false,
   containerStyle,
@@ -67,6 +72,28 @@ const MoreHeader: React.FC<MoreHeaderProps> = ({
             color={COLORS.darkText}
           />
           {hasUnreadNotification && <View style={styles.unreadDot} />}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Profile"
+          activeOpacity={0.7}
+          onPress={onProfilePress}
+          style={[styles.iconBtn, styles.profileBtn]}
+        >
+          {profileImage ? (
+            <Image
+              source={{ uri: profileImage }}
+              style={styles.profileAvatar}
+            />
+          ) : (
+            <VectorIcon
+              type="Feather"
+              name="user"
+              size={wp(4.8)}
+              color={COLORS.darkText}
+            />
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -126,5 +153,17 @@ const styles = StyleSheet.create({
     height: wp(2),
     borderRadius: wp(1),
     backgroundColor: COLORS.red,
+  },
+  profileBtn: {
+    marginLeft: wp(1.5),
+    backgroundColor: COLORS.lightGrey,
+    borderWidth: 1,
+    borderColor: COLORS.cardBorder,
+    overflow: 'hidden',
+  },
+  profileAvatar: {
+    width: '100%',
+    height: '100%',
+    borderRadius: wp(4.25),
   },
 });

@@ -7,4 +7,8 @@ export type { RecipientSelectorProps } from './RecipientSelector';
 export { default as ConfirmBroadcastModal } from './ConfirmBroadcastModal';
 export type { ConfirmBroadcastModalProps } from './ConfirmBroadcastModal';
 
-export type { BroadcastRecipient, BroadcastType } from './types';
+export type {
+  BroadcastOptionItem,
+  BroadcastRecipient,
+  BroadcastType,
+} from './types';
