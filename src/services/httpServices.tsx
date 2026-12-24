@@ -4,8 +4,9 @@ import { BASE_URL } from '@env';
 import { RWA_USER_TOKEN_KEY } from '../utils/constants';
 import { showToast } from './helper';
 
-export const URL = BASE_URL || 'http://172.21.128.67:3000/api/rwa';
-// export const URL = BASE_URL || 'http://172.21.128.119:9090/api/rwa';
+// export const URL = BASE_URL || 'http://172.21.128.67:3000/api/rwa';
+export const URL = BASE_URL || 'http://172.21.128.119:9090/api/rwa';
+// export const URL = BASE_URL || 'http://172.21.128.125:3000/api/rwa';
 export const ROOT_URL = URL.replace(/\/api\/rwa\/?$/, '');
 export const SOS_BASE_URL = `${ROOT_URL}/api/sos`;
 
@@ -137,7 +138,12 @@ export const postData = async ({
 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        console.log('PATCH FormData Error -->', finalUrl, response.status, data);
+        console.log(
+          'PATCH FormData Error -->',
+          finalUrl,
+          response.status,
+          data,
+        );
         if (response.status === 403 || data?.statusCode === 403) {
           await AsyncStorage.clear();
           showToast({
@@ -224,7 +230,12 @@ export const patchData = async ({
 
       const data = await response.json().catch(() => null);
       if (!response.ok) {
-        console.log('PATCH FormData Error -->', finalUrl, response.status, data);
+        console.log(
+          'PATCH FormData Error -->',
+          finalUrl,
+          response.status,
+          data,
+        );
         if (response.status === 403 || data?.statusCode === 403) {
           await AsyncStorage.clear();
           showToast({

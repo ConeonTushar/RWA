@@ -85,7 +85,6 @@ const HomeScreen: React.FC = () => {
   const societyOverview = useAppSelector(selectDashboardSocietyOverview);
   const quickActionsData = useAppSelector(selectDashboardQuickActions);
   const onboardingProgress = useAppSelector(selectOnboardingProgress);
-  console.log('==========>', societyOverview);
   useEffect(() => {
     dispatch(fetchHomeDashboard());
   }, [dispatch]);

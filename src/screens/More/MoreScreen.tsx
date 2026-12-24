@@ -119,13 +119,6 @@ const MORE_SECTIONS: MoreSectionData[] = [
         route: INCIDENT_REPORTS_SCREEN,
       },
       {
-        id: 'blocklist',
-        label: 'Society Blocklist',
-        iconName: 'account-cancel-outline',
-        iconType: 'MaterialCommunityIcons',
-        route: BLOCKLIST_SCREEN,
-      },
-      {
         id: 'daily-help',
         label: 'Daily Help',
         iconName: 'account-details-outline',

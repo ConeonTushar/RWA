@@ -66,13 +66,23 @@ export const resendOtp = createAsyncThunk(
 export const verifyOtp = createAsyncThunk(
   'auth/verifyOtp',
   async (
-    { mobile, otp }: { mobile: string; otp: string },
+    {
+      mobile,
+      otp,
+      fcmToken,
+      platform,
+    }: {
+      mobile: string;
+      otp: string;
+      fcmToken?: string;
+      platform?: string;
+    },
     { rejectWithValue },
   ) => {
     try {
       const result: any = await postData({
         url: AUTH_API_URLS.VERIFY_OTP,
-        body: { mobile, otp },
+        body: { mobile, otp, fcmToken, platform },
         allowCallWithoutToken: true,
       });
       if (typeof result === 'string') return rejectWithValue(result);

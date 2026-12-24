@@ -1,7 +1,7 @@
 module.exports = {
   project: {
     android: {
-      packageName: 'com.rwa',
+      packageName: 'com.coneoncommunity.rwa',
     },
   },
   assets: ['./src/assets/font/'],

@@ -33,11 +33,9 @@ import {
   clearAuthError,
   fetchOnboardingProgress,
 } from '../Services/Auth.slices';
-import {
-  selectAuthLoading,
-  selectAuthMobile,
-} from '../Services/Auth.selector';
+import { selectAuthLoading, selectAuthMobile } from '../Services/Auth.selector';
 import { showToast } from '../../../services/helper';
+import { getFcmToken } from '../../../services/fcmService';
 
 type OtpRouteProp = RouteProp<SCREENPARAMS, typeof OTP_SCREEN>;
 type OtpNavigationProp = NativeStackNavigationProp<
@@ -83,8 +81,14 @@ const OtpScreen = () => {
       isSubmittingRef.current = true;
       setError('');
       try {
+        const fcmToken = await getFcmToken();
         const result = await dispatch(
-          verifyOtp({ mobile: mobileNumber, otp: enteredOtp }),
+          verifyOtp({
+            mobile: mobileNumber,
+            otp: enteredOtp,
+            fcmToken,
+            platform: Platform.OS,
+          }),
         ).unwrap();
         const verifiedOtp = result?.data?.otp ?? result?.data?.data?.otp;
         showToast({
