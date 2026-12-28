@@ -17,6 +17,7 @@ export interface MoneyQuickActionItem {
   title: string;
   subtitle: string;
   iconName?: string;
+  image?: string;
   onPress?: () => void;
 }
 

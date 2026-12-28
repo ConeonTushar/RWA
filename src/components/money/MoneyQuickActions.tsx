@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -37,7 +38,13 @@ const MoneyQuickActions: React.FC<MoneyQuickActionsProps> = ({
               style={styles.actionRow}
             >
               <View style={styles.iconCircle}>
-                {item.iconName ? (
+                {item.image ? (
+                  <Image
+                    source={{ uri: item.image }}
+                    style={styles.iconImage}
+                    resizeMode="cover"
+                  />
+                ) : item.iconName ? (
                   <VectorIcon
                     type="Feather"
                     name={item.iconName}
@@ -100,6 +107,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: wp(3.5),
+    overflow: 'hidden',
+  },
+  iconImage: {
+    width: wp(8),
+    height: wp(8),
   },
   textColumn: {
     flex: 1,

@@ -218,6 +218,7 @@ const MoneyScreen = () => {
         id: String(action.id),
         title: action.name,
         subtitle: action.desc,
+        image: action.image,
         onPress: () => handleQuickActionPress(action.id, action.name),
       })),
     [overview?.quickActions, handleQuickActionPress],
