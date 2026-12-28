@@ -11,33 +11,9 @@ export interface RecentActivitySectionProps {
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-export const DEFAULT_ACTIVITIES: ActivityItem[] = [
-  {
-    id: '1',
-    title: 'Resident request approved',
-    time: '10:30 AM',
-    subtitle: 'Secretary · Flat A-302',
-    iconName: 'check-circle-outline',
-  },
-  {
-    id: '2',
-    title: 'Payment received',
-    time: '09:20 AM',
-    subtitle: 'Treasurer · Flat C-101',
-    iconName: 'currency-inr',
-  },
-  {
-    id: '3',
-    title: 'New complaint assigned',
-    time: '09:20 AM',
-    subtitle: 'Facility Manager · Lift',
-    iconName: 'alert-circle-outline',
-  },
-];
-
 const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({
   title = 'RECENT ACTIVITY',
-  activities = DEFAULT_ACTIVITIES,
+  activities = [],
   onItemPress,
   containerStyle,
 }) => {
@@ -49,7 +25,11 @@ const RecentActivitySection: React.FC<RecentActivitySectionProps> = ({
           key={item.id}
           activity={item}
           showDivider={index < activities.length - 1}
-          onPress={() => onItemPress?.(item)}
+          onPress={
+            item.onPress || onItemPress
+              ? () => (item.onPress ? item.onPress() : onItemPress?.(item))
+              : undefined
+          }
         />
       ))}
     </View>

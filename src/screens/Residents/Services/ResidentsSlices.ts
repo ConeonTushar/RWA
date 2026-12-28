@@ -2,8 +2,11 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getData } from '../../../services/httpServices';
 import { RESIDENTS_API_URLS } from './ResidentsConstants';
 import {
+  FetchResidentFlatDetailParams,
   FetchResidentUsersParams,
   ResidentApiUser,
+  ResidentDetailApiData,
+  ResidentDetailResponse,
   ResidentsListResponse,
   ResidentsPagination,
   ResidentsState,
@@ -14,6 +17,9 @@ const initialState: ResidentsState = {
   pagination: null,
   loading: false,
   error: null,
+  selectedResident: null,
+  detailLoading: false,
+  detailError: null,
 };
 
 export const fetchResidentUsers = createAsyncThunk<
@@ -29,28 +35,69 @@ export const fetchResidentUsers = createAsyncThunk<
         allowCallWithoutToken: false,
       });
 
-    if (typeof result === 'string') {
-      return rejectWithValue(result);
-    }
-    if (result?.status === false || result?.success === false) {
-      return rejectWithValue(result?.message || 'Failed to fetch users');
-    }
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(result?.message || 'Failed to fetch users');
+      }
 
-    const data = (result as ResidentsListResponse)?.data;
-    const users = Array.isArray(data?.users) ? data.users : [];
-    const pagination = data?.pagination ?? null;
+      const data = (result as ResidentsListResponse)?.data;
+      const users = Array.isArray(data?.users) ? data.users : [];
+      const pagination = data?.pagination ?? null;
 
-    return { users, pagination };
-  } catch (error: any) {
-    return rejectWithValue(error?.message || 'Failed to fetch users');
-  }
+      return { users, pagination };
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch users');
+    }
+  },
+);
+
+export const fetchResidentUserDetail = createAsyncThunk<
+  ResidentDetailApiData,
+  FetchResidentFlatDetailParams,
+  { rejectValue: string }
+>(
+  'residents/fetchResidentUserDetail',
+  async ({ flatId, societyId }, { rejectWithValue }) => {
+    try {
+      const result: any = await getData({
+        url: RESIDENTS_API_URLS.GET_FLAT_DETAIL(flatId, societyId),
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to fetch resident details',
+        );
+      }
+
+      const detail = (result as ResidentDetailResponse)?.data;
+      if (!detail) {
+        return rejectWithValue('Resident details not found');
+      }
+
+      return detail;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to fetch resident details',
+      );
+    }
   },
 );
 
 const residentsSlice = createSlice({
   name: 'residents',
   initialState,
-  reducers: {},
+  reducers: {
+    clearSelectedResident: state => {
+      state.selectedResident = null;
+      state.detailError = null;
+    },
+  },
   extraReducers: builder => {
     builder
       .addCase(fetchResidentUsers.pending, state => {
@@ -66,8 +113,25 @@ const residentsSlice = createSlice({
         state.loading = false;
         state.error =
           action.payload || action.error.message || 'Failed to fetch users';
+      })
+      .addCase(fetchResidentUserDetail.pending, state => {
+        state.detailLoading = true;
+        state.detailError = null;
+      })
+      .addCase(fetchResidentUserDetail.fulfilled, (state, action) => {
+        state.detailLoading = false;
+        state.selectedResident = action.payload;
+      })
+      .addCase(fetchResidentUserDetail.rejected, (state, action) => {
+        state.detailLoading = false;
+        state.detailError =
+          action.payload ||
+          action.error.message ||
+          'Failed to fetch resident details';
       });
   },
 });
+
+export const { clearSelectedResident } = residentsSlice.actions;
 
 export default residentsSlice.reducer;

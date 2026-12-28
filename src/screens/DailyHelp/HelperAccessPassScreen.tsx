@@ -115,7 +115,9 @@ const HelperAccessPassScreen: React.FC = () => {
           apiPass.passStatus === 'active'
             ? 'Pass Active'
             : apiPass.passStatus
-            ? `Pass ${apiPass.passStatus.charAt(0).toUpperCase()}${apiPass.passStatus.slice(1)}`
+            ? `Pass ${apiPass.passStatus
+                .charAt(0)
+                .toUpperCase()}${apiPass.passStatus.slice(1)}`
             : 'Pass Inactive',
         profileImage: apiPass.profileImage || paramPass?.profileImage,
         qrToken: apiPass.qrToken,
@@ -146,7 +148,7 @@ const HelperAccessPassScreen: React.FC = () => {
   const handleSharePass = async () => {
     try {
       await Share.share({
-        message: `Resident Access Pass\nName: ${passData.name}\nRole: ${passData.role}\nHelper ID: ${passData.helperId}\nSociety: ${passData.societyName}\nWorking Days: ${passData.workingDays}`,
+        message: `Helper Access Pass\nName: ${passData.name}\nRole: ${passData.role}\nHelper ID: ${passData.helperId}\nSociety: ${passData.societyName}\nWorking Days: ${passData.workingDays}`,
       });
     } catch {
       // Ignore share cancellation
@@ -171,7 +173,9 @@ const HelperAccessPassScreen: React.FC = () => {
           barStyle="light-content"
           {...(Platform.OS === 'android' ? { backgroundColor: '#121216' } : {})}
         />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        >
           <ActivityIndicator size="large" color={COLORS.white} />
         </View>
       </View>
@@ -203,7 +207,7 @@ const HelperAccessPassScreen: React.FC = () => {
         </TouchableOpacity>
 
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>RESIDENT ACCESS PASS</Text>
+          <Text style={styles.headerTitle}>HELPER ACCESS PASS</Text>
           <Text style={styles.headerSubtitle}>Registered household staff</Text>
         </View>
 
@@ -269,14 +273,6 @@ const HelperAccessPassScreen: React.FC = () => {
         </View>
 
         <View style={styles.actionsRow}>
-          <SubmitButton
-            title="View Details"
-            variant="outline"
-            onPress={handleViewDetails}
-            containerStyle={styles.leftBtnContainer}
-            buttonStyle={styles.viewDetailsBtn}
-            textStyle={styles.viewDetailsText}
-          />
           <SubmitButton
             title="Share Pass"
             variant="primary"

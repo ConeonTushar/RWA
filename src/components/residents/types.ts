@@ -4,6 +4,8 @@ export type ResidentStatus = 'Active' | 'Pending' | 'Blocked';
 
 export interface ResidentItemData {
   id: string;
+  flatId?: string;
+  societyId?: string;
   name: string;
   flatNumber: string;
   tower: string;
@@ -32,6 +34,7 @@ export interface ResidentDocumentData {
   id: string;
   title: string;
   subtitle: string;
+  url?: string;
 }
 
 export interface FlatResidentDetailData {

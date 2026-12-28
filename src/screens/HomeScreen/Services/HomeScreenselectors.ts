@@ -29,3 +29,12 @@ export const selectDashboardQuickActions = (state: RootState) =>
 
 export const selectDashboardBottomNavigation = (state: RootState) =>
   state.homeScreen.dashboard?.bottomNavigation ?? [];
+
+export const selectRecentActivity = (state: RootState) =>
+  state.homeScreen.recentActivity;
+
+export const selectRecentActivityLoading = (state: RootState) =>
+  state.homeScreen.recentActivityLoading;
+
+export const selectRecentActivityError = (state: RootState) =>
+  state.homeScreen.recentActivityError;

@@ -10,3 +10,12 @@ export const selectResidentsLoading = (state: RootState) =>
 
 export const selectResidentsError = (state: RootState) =>
   state.residents.error;
+
+export const selectSelectedResident = (state: RootState) =>
+  state.residents.selectedResident;
+
+export const selectResidentDetailLoading = (state: RootState) =>
+  state.residents.detailLoading;
+
+export const selectResidentDetailError = (state: RootState) =>
+  state.residents.detailError;

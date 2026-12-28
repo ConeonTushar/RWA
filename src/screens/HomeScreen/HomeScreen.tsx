@@ -5,7 +5,6 @@ import {
   ScrollView,
   StatusBar,
   Platform,
-  Alert,
   RefreshControl,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -25,28 +24,46 @@ import {
 } from '../../components/home';
 import {
   APPROVAL_TAB,
+  BILLS_AND_PAYMENTS_SCREEN,
+  BOOKING_APPROVAL_DETAIL_SCREEN,
+  COMPLAINT_DETAIL_SCREEN,
   COMPLAINTS_TAB,
   CREATE_NOTICE_SCREEN,
   EVENTS_SCREEN,
+  EXPENSE_APPROVAL_SCREEN,
   EXPENSE_SUMMARY_SCREEN,
+  FLAT_LEDGER_SCREEN,
+  GUARD_DETAIL_SCREEN,
+  HELPER_APPLICATION_SCREEN,
+  INCIDENT_DETAIL_SCREEN,
   MONEY_TAB,
   NOTICES_SCREEN,
   NOTIFICATIONS_SCREEN,
+  PERMISSION_REQUEST_DETAIL_SCREEN,
+  POLL_RESULTS_SCREEN,
   REGISTRATION_STEPS_SCREEN,
+  RESIDENT_DETAIL_SCREEN,
+  RESIDENT_REQUEST_DETAIL_SCREEN,
   SOS_ALERTS_LIST_SCREEN,
+  SOS_MONITOR_SCREEN,
+  VENDOR_REQUEST_DETAIL_SCREEN,
   VISITOR_LOG_SCREEN,
 } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
-import { fetchHomeDashboard } from './Services/HomeScreenSlices';
+import {
+  fetchHomeDashboard,
+  fetchRecentActivity,
+} from './Services/HomeScreenSlices';
 import {
   selectDashboardEmergency,
   selectDashboardHeader,
   selectDashboardQuickActions,
   selectDashboardSocietyOverview,
   selectDashboardStatistics,
-  selectDashboardTheme,
   selectHomeDashboardLoading,
+  selectRecentActivity,
 } from './Services/HomeScreenselectors';
+import { RecentActivityApiItem } from './Services/HomeScreenTypes';
 import { fetchOnboardingProgress } from '../Onboarding/Services/Auth.slices';
 import { selectOnboardingProgress } from '../Onboarding/Services/Auth.selector';
 import { resolveOnboardingDestination } from '../Onboarding/Services/onboardingProgressHelper';
@@ -74,6 +91,30 @@ const SCREEN_ROUTE_MAP: Record<string, string> = {
   'expense-approvals': EXPENSE_SUMMARY_SCREEN,
 };
 
+const ACTIVITY_ICON_MAP: Record<string, string> = {
+  approval: 'check-circle-outline',
+  resident: 'check-circle-outline',
+  payment: 'currency-inr',
+  dues: 'currency-inr',
+  expense: 'currency-inr',
+  complaint: 'alert-circle-outline',
+  ticket: 'alert-circle-outline',
+  notice: 'bell-outline',
+  visitor: 'account-outline',
+  sos: 'alert-octagon-outline',
+  emergency: 'alert-octagon-outline',
+};
+
+const formatActivityTime = (item: RecentActivityApiItem): string => {
+  if (item.formattedTime) return item.formattedTime;
+  if (item.time) return item.time;
+  const rawDate = item.createdAt || item.timestamp;
+  if (!rawDate) return '';
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) return String(rawDate);
+  return parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const dispatch = useAppDispatch();
@@ -84,9 +125,11 @@ const HomeScreen: React.FC = () => {
   const statistics = useAppSelector(selectDashboardStatistics);
   const societyOverview = useAppSelector(selectDashboardSocietyOverview);
   const quickActionsData = useAppSelector(selectDashboardQuickActions);
+  const recentActivityData = useAppSelector(selectRecentActivity);
   const onboardingProgress = useAppSelector(selectOnboardingProgress);
   useEffect(() => {
     dispatch(fetchHomeDashboard());
+    dispatch(fetchRecentActivity({ page: 1, limit: 10, type: 'all' }));
   }, [dispatch]);
 
   useFocusEffect(
@@ -97,6 +140,7 @@ const HomeScreen: React.FC = () => {
 
   const handleRefresh = useCallback(() => {
     dispatch(fetchHomeDashboard());
+    dispatch(fetchRecentActivity({ page: 1, limit: 10, type: 'all' }));
     dispatch(fetchOnboardingProgress());
   }, [dispatch]);
 
@@ -140,9 +184,177 @@ const HomeScreen: React.FC = () => {
     navigation.navigate(SOS_ALERTS_LIST_SCREEN);
   };
 
-  const handleActivityPress = (activity: ActivityItem) => {
-    Alert.alert(activity.title, `${activity.subtitle}\nTime: ${activity.time}`);
-  };
+  const handleActivityPress = useCallback(
+    (item: RecentActivityApiItem) => {
+      const targetId =
+        item.entityId ?? item.referenceId ?? item.targetId ?? item.id;
+      const screenKey = (
+        item.action?.screen ||
+        item.screen ||
+        ''
+      ).toLowerCase();
+      const typeKey = (item.type || item.category || '').toLowerCase();
+      const key = screenKey || typeKey;
+
+      if (item.action?.screen && item.action?.params) {
+        const directRoute =
+          SCREEN_ROUTE_MAP[item.action.screen] || item.action.screen;
+        navigation.navigate(directRoute, item.action.params);
+        return;
+      }
+
+      if (key.includes('complaint') || key.includes('ticket')) {
+        if (targetId != null) {
+          navigation.navigate(COMPLAINT_DETAIL_SCREEN, {
+            item: { id: String(targetId), title: item.title },
+          });
+        } else {
+          navigation.navigate(COMPLAINTS_TAB);
+        }
+        return;
+      }
+
+      if (key.includes('vendor')) {
+        if (targetId != null) {
+          navigation.navigate(VENDOR_REQUEST_DETAIL_SCREEN, {
+            item: { id: String(targetId) },
+          });
+        } else {
+          navigation.navigate(APPROVAL_TAB);
+        }
+        return;
+      }
+
+      if (key.includes('permission')) {
+        if (targetId != null) {
+          navigation.navigate(PERMISSION_REQUEST_DETAIL_SCREEN, {
+            item: { id: String(targetId) },
+          });
+        } else {
+          navigation.navigate(APPROVAL_TAB);
+        }
+        return;
+      }
+
+      if (key.includes('booking') || key.includes('amenity')) {
+        if (targetId != null) {
+          navigation.navigate(BOOKING_APPROVAL_DETAIL_SCREEN, {
+            item: { id: String(targetId) },
+          });
+        } else {
+          navigation.navigate(EVENTS_SCREEN);
+        }
+        return;
+      }
+
+      if (key.includes('expense')) {
+        if (targetId != null) {
+          navigation.navigate(EXPENSE_APPROVAL_SCREEN, {
+            expenseId: targetId,
+          });
+        } else {
+          navigation.navigate(EXPENSE_SUMMARY_SCREEN);
+        }
+        return;
+      }
+
+      if (
+        key.includes('resident') ||
+        key.includes('approval') ||
+        key.includes('member')
+      ) {
+        if (item.flatId != null && !key.includes('approval')) {
+          navigation.navigate(RESIDENT_DETAIL_SCREEN, {
+            resident: {
+              id: String(targetId ?? item.flatId),
+              flatId: String(item.flatId),
+              name: item.userName || item.actor || item.title || 'Resident',
+              flatNumber: item.flatNumber || '-',
+              tower: '-',
+              roleLabel: 'Resident',
+              phone: '',
+              category: 'owners',
+              status: 'Active',
+            },
+          });
+        } else if (targetId != null) {
+          navigation.navigate(RESIDENT_REQUEST_DETAIL_SCREEN, {
+            item: { id: String(targetId) },
+          });
+        } else {
+          navigation.navigate(APPROVAL_TAB);
+        }
+        return;
+      }
+
+      if (
+        key.includes('payment') ||
+        key.includes('dues') ||
+        key.includes('bill') ||
+        key.includes('maintenance')
+      ) {
+        if (item.flatId != null) {
+          navigation.navigate(FLAT_LEDGER_SCREEN, {
+            flat: {
+              id: String(item.flatId),
+              flatNumber: item.flatNumber || '',
+            },
+          });
+        } else {
+          navigation.navigate(BILLS_AND_PAYMENTS_SCREEN);
+        }
+        return;
+      }
+
+      if (key.includes('sos') || key.includes('emergency')) {
+        if (targetId != null) {
+          navigation.navigate(SOS_MONITOR_SCREEN, { alertId: targetId });
+        } else {
+          navigation.navigate(SOS_ALERTS_LIST_SCREEN);
+        }
+        return;
+      }
+
+      if (key.includes('incident')) {
+        navigation.navigate(INCIDENT_DETAIL_SCREEN, {
+          incidentId: targetId,
+        });
+        return;
+      }
+
+      if (key.includes('guard')) {
+        navigation.navigate(GUARD_DETAIL_SCREEN, { guardId: targetId });
+        return;
+      }
+
+      if (key.includes('poll')) {
+        navigation.navigate(POLL_RESULTS_SCREEN, { pollId: targetId });
+        return;
+      }
+
+      if (key.includes('helper') || key.includes('daily_help')) {
+        navigation.navigate(HELPER_APPLICATION_SCREEN, {
+          assignmentId: targetId,
+        });
+        return;
+      }
+
+      if (key.includes('notice')) {
+        navigation.navigate(NOTICES_SCREEN);
+        return;
+      }
+
+      if (key.includes('visitor')) {
+        navigation.navigate(VISITOR_LOG_SCREEN);
+        return;
+      }
+
+      if (item.action?.screen) {
+        navigateByScreenKey(item.action.screen);
+      }
+    },
+    [navigateByScreenKey, navigation],
+  );
 
   const mappedQuickActions: QuickActionItem[] | undefined = useMemo(() => {
     const visibleItems = quickActionsData.filter(
@@ -159,6 +371,33 @@ const HomeScreen: React.FC = () => {
       onPress: () => navigateByScreenKey(item.action?.screen),
     }));
   }, [navigateByScreenKey, quickActionsData]);
+
+  const mappedActivities: ActivityItem[] = useMemo(() => {
+    return recentActivityData.map((item, index) => {
+      const typeKey = (item.type || item.category || '').toLowerCase();
+      const subtitle =
+        item.subtitle ||
+        item.description ||
+        item.message ||
+        [item.actor || item.userName, item.flatNumber]
+          .filter(Boolean)
+          .join(' · ') ||
+        '';
+      return {
+        id: String(item.id ?? `activity-${index}`),
+        title: item.title || item.message || 'Activity',
+        time: formatActivityTime(item),
+        subtitle,
+        iconName:
+          item.iconName ||
+          (item.icon && QUICK_ACTION_ICON_MAP[item.icon]) ||
+          ACTIVITY_ICON_MAP[typeKey] ||
+          'check-circle-outline',
+        iconType: 'MaterialCommunityIcons',
+        onPress: () => handleActivityPress(item),
+      };
+    });
+  }, [handleActivityPress, recentActivityData]);
 
   const statRows = useMemo(() => {
     const rows: Array<typeof statistics> = [];
@@ -209,7 +448,7 @@ const HomeScreen: React.FC = () => {
         {/* SOS Emergency Alert Card */}
         {emergencySection?.visible !== false && (
           <SosAlertCard
-            title={emergencySection?.title || 'SOS FROM B-402'}
+            title={emergencySection?.title || 'SOS ALERT'}
             description={
               emergencySection?.description ||
               'Emergency alert received. Tap to respond.'
@@ -259,7 +498,7 @@ const HomeScreen: React.FC = () => {
             title={societyOverview?.title || 'Expenses waiting for you'}
             subtitle={societyOverview?.subtitle || 'Pending expense approvals'}
             count={
-              societyOverview?.formattedCount ?? societyOverview?.count ?? '03'
+              societyOverview?.formattedCount ?? societyOverview?.count ?? ''
             }
             iconName={societyOverview?.icon || 'receipt'}
             backgroundColor={societyOverview?.backgroundColor}
@@ -288,7 +527,7 @@ const HomeScreen: React.FC = () => {
         {/* Recent Activity Feed */}
         <RecentActivitySection
           title="RECENT ACTIVITY"
-          onItemPress={handleActivityPress}
+          activities={mappedActivities}
         />
       </ScrollView>
     </View>

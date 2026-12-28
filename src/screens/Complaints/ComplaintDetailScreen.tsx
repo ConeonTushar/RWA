@@ -133,12 +133,14 @@ const ComplaintDetailScreen: React.FC = () => {
   const addingNote = useAppSelector(selectAddNoteLoading);
 
   const complaint =
-    (selectedComplaint && (!complaintId || selectedComplaint.id === complaintId)
+    selectedComplaint && (!complaintId || selectedComplaint.id === complaintId)
       ? selectedComplaint
-      : routeItem) ?? FALLBACK_COMPLAINT;
+      : routeItem
+      ? { ...FALLBACK_COMPLAINT, ...routeItem }
+      : FALLBACK_COMPLAINT;
 
   const [comments, setComments] = useState<ComplaintCommentItem[]>(
-    complaint.comments,
+    complaint.comments ?? [],
   );
   const scrollViewRef = useRef<any>(null);
 
@@ -158,7 +160,7 @@ const ComplaintDetailScreen: React.FC = () => {
   }, [complaintId, dispatch]);
 
   useEffect(() => {
-    setComments(complaint.comments);
+    setComments(complaint.comments ?? []);
   }, [complaint.comments]);
 
   const handleRefresh = useCallback(() => {

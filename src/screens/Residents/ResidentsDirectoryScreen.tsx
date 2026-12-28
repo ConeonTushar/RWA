@@ -64,6 +64,8 @@ const mapUserToResidentItem = (user: ResidentApiUser): ResidentItemData => {
 
   return {
     id: String(user.id),
+    flatId: user.flatId != null ? String(user.flatId) : undefined,
+    societyId: user.societyId != null ? String(user.societyId) : undefined,
     name: user.name || 'Unknown Resident',
     flatNumber: user.flatNumber || '-',
     tower: user.towerName || '-',
@@ -170,7 +172,7 @@ const ResidentsDirectoryScreen: React.FC = () => {
                     isActive ? styles.activeTabText : styles.inactiveTabText,
                   ]}
                 >
-                  {tab.label} 
+                  {tab.label}
                 </Text>
               </TouchableOpacity>
             );

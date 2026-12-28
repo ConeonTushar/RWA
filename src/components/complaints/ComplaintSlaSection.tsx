@@ -10,7 +10,7 @@ export interface ComplaintSlaSectionProps {
 }
 
 const ComplaintSlaSection: React.FC<ComplaintSlaSectionProps> = ({
-  metrics,
+  metrics = [],
   containerStyle,
 }) => {
   return (

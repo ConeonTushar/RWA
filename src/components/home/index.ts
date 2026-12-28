@@ -19,7 +19,7 @@ export type { QuickActionsProps, QuickActionItem } from './QuickActions';
 export { default as RecentActivityItem } from './RecentActivityItem';
 export type { RecentActivityItemProps, ActivityItem } from './RecentActivityItem';
 
-export { default as RecentActivitySection, DEFAULT_ACTIVITIES } from './RecentActivitySection';
+export { default as RecentActivitySection } from './RecentActivitySection';
 export type { RecentActivitySectionProps } from './RecentActivitySection';
 
 export { default as OnboardingIncompleteCard } from './OnboardingIncompleteCard';

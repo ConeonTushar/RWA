@@ -96,8 +96,42 @@ export interface DashboardData {
   bottomNavigation: DashboardBottomNavItem[];
 }
 
+export interface RecentActivityApiItem {
+  id?: number | string;
+  entityId?: number | string;
+  referenceId?: number | string;
+  targetId?: number | string;
+  flatId?: number | string;
+  screen?: string;
+  title?: string;
+  subtitle?: string;
+  description?: string;
+  message?: string;
+  type?: string;
+  category?: string;
+  time?: string;
+  formattedTime?: string;
+  createdAt?: string;
+  timestamp?: string;
+  actor?: string;
+  userName?: string;
+  flatNumber?: string;
+  icon?: string;
+  iconName?: string;
+  action?: DashboardAction & { params?: Record<string, any> };
+}
+
+export interface FetchRecentActivityParams {
+  page?: number;
+  limit?: number;
+  type?: string;
+}
+
 export interface HomeScreenState {
   loading: boolean;
   error: string | null;
   dashboard: DashboardData | null;
+  recentActivity: RecentActivityApiItem[];
+  recentActivityLoading: boolean;
+  recentActivityError: string | null;
 }

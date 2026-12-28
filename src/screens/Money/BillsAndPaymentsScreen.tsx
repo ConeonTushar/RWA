@@ -16,10 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SubmitButton, VectorIcon } from '../../components/elements';
 import { DashedDivider, MoneyDetailHeader } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
-import {
-  BILL_PREVIEW_SCREEN,
-  CREATE_BILL_SCREEN,
-} from '../../navigations/url';
+import { BILL_PREVIEW_SCREEN, CREATE_BILL_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
@@ -41,17 +38,15 @@ const formatLabel = (value?: string | null, fallback = '') => {
   if (!value) {
     return fallback;
   }
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, char => char.toUpperCase());
+  return value.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
 };
 
 const getScopeSubtitle = (item: BillRuleItem) => {
   const frequency = item.repeatFrequency
     ? formatLabel(item.repeatFrequency)
     : item.isRecurring
-      ? 'Every Month'
-      : 'One-Time';
+    ? 'Every Month'
+    : 'One-Time';
 
   let scope = formatLabel(item.billingScope, 'Entire Society');
   if (item.billingScope === 'individual') {
@@ -138,13 +133,17 @@ const BillsAndPaymentsScreen = () => {
             <View
               style={[
                 styles.statusBadge,
-                isActive ? styles.statusBadgeActive : styles.statusBadgeInactive,
+                isActive
+                  ? styles.statusBadgeActive
+                  : styles.statusBadgeInactive,
               ]}
             >
               <Text
                 style={[
                   styles.statusText,
-                  isActive ? styles.statusTextActive : styles.statusTextInactive,
+                  isActive
+                    ? styles.statusTextActive
+                    : styles.statusTextInactive,
                 ]}
               >
                 {isActive ? 'Active' : 'Inactive'}
@@ -201,9 +200,7 @@ const BillsAndPaymentsScreen = () => {
               type="Feather"
               name="sliders"
               size={wp(4.6)}
-              color={
-                activeStatusFilter ? COLORS.greenPrimary : COLORS.darkText
-              }
+              color={activeStatusFilter ? COLORS.greenPrimary : COLORS.darkText}
             />
           </TouchableOpacity>
         </View>
@@ -251,9 +248,10 @@ const BillsAndPaymentsScreen = () => {
       >
         <SubmitButton
           title="+ Create bill"
-          variant="outline"
+          variant="primary"
           onPress={() => navigation.navigate(CREATE_BILL_SCREEN)}
           containerStyle={styles.createBtnContainer}
+          buttonStyle={styles.createBtn}
         />
       </View>
     </SafeAreaView>
@@ -399,5 +397,8 @@ const styles = StyleSheet.create({
   },
   createBtnContainer: {
     paddingTop: 0,
+  },
+  createBtn: {
+    backgroundColor: COLORS.black,
   },
 });

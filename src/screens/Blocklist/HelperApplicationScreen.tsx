@@ -1,8 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Modal,
+  Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -59,6 +62,7 @@ const HelperApplicationScreen: React.FC = () => {
   const helperDetail = useAppSelector(selectDailyHelperDetail);
   const detailLoading = useAppSelector(selectDailyHelperDetailLoading);
   const updatingStatus = useAppSelector(selectUpdatingDailyHelperStatus);
+  const [previewVisible, setPreviewVisible] = useState(false);
 
   useEffect(() => {
     if (targetAssignmentId) {
@@ -106,6 +110,11 @@ const HelperApplicationScreen: React.FC = () => {
   }, [helperDetail, paramApp]);
 
   const status = application?.status ?? 'pending';
+  const identityProofUri =
+    helperDetail?.identityProof ||
+    (/^https?:\/\//i.test(application?.documentName ?? '')
+      ? application?.documentName
+      : undefined);
 
   const performStatusAction = async (
     action: DailyHelpStatusAction,
@@ -324,7 +333,9 @@ const HelperApplicationScreen: React.FC = () => {
             styles.statusBadge,
             status === 'approved'
               ? styles.approvedBadge
-              : status === 'rejected' || status === 'paused' || status === 'removed'
+              : status === 'rejected' ||
+                status === 'paused' ||
+                status === 'removed'
               ? styles.rejectedBadge
               : styles.pendingBadge,
           ]}
@@ -334,7 +345,9 @@ const HelperApplicationScreen: React.FC = () => {
               styles.statusBadgeText,
               status === 'approved'
                 ? styles.approvedText
-                : status === 'rejected' || status === 'paused' || status === 'removed'
+                : status === 'rejected' ||
+                  status === 'paused' ||
+                  status === 'removed'
                 ? styles.rejectedText
                 : styles.pendingText,
             ]}
@@ -345,6 +358,7 @@ const HelperApplicationScreen: React.FC = () => {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
@@ -406,21 +420,33 @@ const HelperApplicationScreen: React.FC = () => {
         <Text style={styles.sectionTitle}>IDENTITY DOCUMENT</Text>
         <TouchableOpacity
           activeOpacity={0.75}
-          onPress={() =>
-            Alert.alert(
-              application.documentName,
-              `Document Type: ${application.documentType}`,
-            )
-          }
+          onPress={() => {
+            if (identityProofUri) {
+              setPreviewVisible(true);
+            } else {
+              Alert.alert(
+                'Identity Proof',
+                'No identity document image available.',
+              );
+            }
+          }}
           style={styles.documentRow}
         >
           <View style={styles.docLeft}>
-            <View style={styles.docIconCircle} />
-            <View>
-              <Text style={styles.docTitle}>{application.documentName}</Text>
-              <Text style={styles.docSubtitle}>
-                {application.documentType}
+            <View style={styles.docIconCircle}>
+              <Image
+                source={{ uri: identityProofUri || '' }}
+                style={styles.avatarBox}
+              />
+            </View>
+            <View style={styles.docTextWrap}>
+              <Text style={styles.docTitle} numberOfLines={3}>
+                {/* {application.documentName} */}
+                Identity Proof
               </Text>
+              {/* <Text style={styles.docSubtitle} numberOfLines={1}>
+                {application.documentType}
+              </Text> */}
             </View>
           </View>
           <VectorIcon
@@ -430,8 +456,10 @@ const HelperApplicationScreen: React.FC = () => {
             color={COLORS.darkText}
           />
         </TouchableOpacity>
+      </ScrollView>
 
-        <View style={styles.actionsContainer}>
+      {status === 'pending' || status === 'approved' || status === 'paused' ? (
+        <View style={styles.bottomFooter}>
           {status === 'pending' ? (
             <>
               <SubmitButton
@@ -453,11 +481,11 @@ const HelperApplicationScreen: React.FC = () => {
 
           {status === 'approved' ? (
             <SubmitButton
-              title="Restrict entry"
+              title="Restrict Entry"
               onPress={handleRestrictEntry}
               disabled={updatingStatus}
               loading={updatingStatus}
-              containerStyle={styles.restrictBtnContainer}
+              containerStyle={styles.noTopPadding}
             />
           ) : null}
 
@@ -471,7 +499,43 @@ const HelperApplicationScreen: React.FC = () => {
             />
           ) : null}
         </View>
-      </ScrollView>
+      ) : null}
+
+      <Modal
+        visible={previewVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPreviewVisible(false)}
+      >
+        <Pressable
+          style={styles.modalBackdrop}
+          onPress={() => setPreviewVisible(false)}
+        >
+          <Pressable style={styles.modalCard} onPress={() => {}}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Identity Proof</Text>
+              <TouchableOpacity
+                onPress={() => setPreviewVisible(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <VectorIcon
+                  type="Feather"
+                  name="x"
+                  size={wp(5.5)}
+                  color={COLORS.darkText}
+                />
+              </TouchableOpacity>
+            </View>
+            {identityProofUri ? (
+              <Image
+                source={{ uri: identityProofUri }}
+                style={styles.modalImage}
+                resizeMode="contain"
+              />
+            ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 };
@@ -532,11 +596,14 @@ const styles = StyleSheet.create({
   rejectedText: {
     color: COLORS.badgeUrgentText,
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(1.5),
-    paddingBottom: hp(4),
+    paddingBottom: hp(3),
   },
   profileRow: {
     flexDirection: 'row',
@@ -613,6 +680,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: wp(3),
     paddingVertical: hp(0.6),
     marginBottom: hp(3.5),
   },
@@ -620,13 +688,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
+  },
+  docTextWrap: {
+    flex: 1,
+    minWidth: 0,
+    marginLeft: wp(10),
   },
   docIconCircle: {
     width: wp(9.5),
     height: wp(9.5),
     borderRadius: wp(4.75),
     backgroundColor: COLORS.avatarBg,
-    marginRight: wp(3),
   },
   docTitle: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
@@ -639,8 +712,13 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: hp(0.25),
   },
-  actionsContainer: {
-    marginTop: hp(1),
+  bottomFooter: {
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    paddingBottom: Platform.OS === 'ios' ? hp(3) : hp(2),
   },
   noTopPadding: {
     paddingTop: 0,
@@ -648,12 +726,39 @@ const styles = StyleSheet.create({
   secondaryBtnContainer: {
     paddingTop: hp(1.4),
   },
-  restrictBtnContainer: {
-    paddingTop: hp(2.4),
-  },
   loaderCenter: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: wp(5),
+  },
+  modalCard: {
+    width: '100%',
+    backgroundColor: COLORS.white,
+    borderRadius: wp(3.5),
+    padding: wp(4),
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: hp(1.5),
+  },
+  modalTitle: {
+    fontFamily: FONTS.SEMI_OUTFIT,
+    fontSize: FONTSIZE.small,
+    color: COLORS.darkText,
+  },
+  modalImage: {
+    width: '100%',
+    height: hp(45),
+    borderRadius: wp(2),
+    backgroundColor: COLORS.lightGrey,
   },
 });
