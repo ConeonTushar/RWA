@@ -22,6 +22,11 @@ export const selectDailyHelperPass = (state: RootState) =>
 export const selectDailyHelperPassLoading = (state: RootState) =>
   state.dailyHelp.passLoading;
 
+export const selectDailyHelpWorkTypes = (state: RootState) =>
+  state.dailyHelp.workTypes;
+export const selectDailyHelpWorkTypesLoading = (state: RootState) =>
+  state.dailyHelp.workTypesLoading;
+
 export const selectCheckingExistingDailyHelper = (state: RootState) =>
   state.dailyHelp.checkingExisting;
 export const selectCreatingDailyHelper = (state: RootState) =>

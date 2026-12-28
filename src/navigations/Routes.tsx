@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { navigationRef } from './types';
+import { flushPendingNotification } from '../services/fcmService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { RWA_USER_TOKEN_KEY } from '../utils/constants';
 import { COLORS } from '../utils/font';
@@ -259,7 +261,7 @@ const Routes = () => {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={flushPendingNotification}>
       <Stack.Navigator
         initialRouteName={initialRoute}
         screenOptions={{ gestureEnabled: false }}

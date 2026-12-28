@@ -1,4 +1,8 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import {
+  RWA_RESIDENTIAL_ACCESS_KEY,
+  RWA_RESIDENTIAL_SECRET_KEY,
+} from '@env';
 import { getData, patchData, postData } from '../../../services/httpServices';
 import { DAILY_HELP_API_URLS } from './DailyHelpConstants';
 import {
@@ -14,6 +18,8 @@ import {
   DailyHelpPassResponse,
   DailyHelpState,
   DailyHelpSummary,
+  DailyHelpWorkTypeOption,
+  DailyHelpWorkTypesResponse,
   FetchDailyHelpersParams,
   UpdateDailyHelperStatusPayload,
 } from './DailyHelpTypes';
@@ -27,6 +33,9 @@ const DEFAULT_SUMMARY: DailyHelpSummary = {
 };
 
 const initialState: DailyHelpState = {
+  workTypes: [],
+  workTypesLoading: false,
+
   helpers: [],
   summary: DEFAULT_SUMMARY,
   pagination: null,
@@ -300,6 +309,42 @@ export const fetchDailyHelperPass = createAsyncThunk<
   }
 });
 
+export const fetchDailyHelpWorkTypes = createAsyncThunk<
+  DailyHelpWorkTypeOption[],
+  { societyId?: number | string } | undefined,
+  { rejectValue: string }
+>('dailyHelp/fetchWorkTypes', async (params, { rejectWithValue }) => {
+  try {
+    const customHeaders: Record<string, string> = {};
+    if (RWA_RESIDENTIAL_ACCESS_KEY) {
+      customHeaders['x-access-key'] = RWA_RESIDENTIAL_ACCESS_KEY;
+    }
+    if (RWA_RESIDENTIAL_SECRET_KEY) {
+      customHeaders['x-secret-key'] = RWA_RESIDENTIAL_SECRET_KEY;
+    }
+
+    const result: any = await getData({
+      url: DAILY_HELP_API_URLS.WORK_TYPES,
+      params: params?.societyId ? { societyId: params.societyId } : undefined,
+      customHeaders:
+        Object.keys(customHeaders).length > 0 ? customHeaders : undefined,
+      allowCallWithoutToken: false,
+    });
+
+    if (typeof result === 'string') {
+      return rejectWithValue(result);
+    }
+    if (result?.status === false || result?.success === false) {
+      return rejectWithValue(result?.message || 'Failed to fetch work types');
+    }
+
+    const workTypes = (result as DailyHelpWorkTypesResponse)?.data?.workTypes;
+    return Array.isArray(workTypes) ? workTypes : [];
+  } catch (error: any) {
+    return rejectWithValue(error?.message || 'Failed to fetch work types');
+  }
+});
+
 const dailyHelpSlice = createSlice({
   name: 'dailyHelp',
   initialState,
@@ -315,6 +360,17 @@ const dailyHelpSlice = createSlice({
   },
   extraReducers: builder => {
     builder
+      .addCase(fetchDailyHelpWorkTypes.pending, state => {
+        state.workTypesLoading = true;
+      })
+      .addCase(fetchDailyHelpWorkTypes.fulfilled, (state, action) => {
+        state.workTypesLoading = false;
+        state.workTypes = action.payload;
+      })
+      .addCase(fetchDailyHelpWorkTypes.rejected, state => {
+        state.workTypesLoading = false;
+      })
+
       .addCase(fetchDailyHelpers.pending, state => {
         state.listLoading = true;
         state.listError = null;

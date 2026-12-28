@@ -10,6 +10,7 @@ export const URL = 'http://172.21.128.60:9090/api/rwa';
 // export const URL = BASE_URL || 'http://172.21.128.125:3000/api/rwa';
 export const ROOT_URL = URL.replace(/\/api\/rwa\/?$/, '');
 export const SOS_BASE_URL = `${ROOT_URL}/api/sos`;
+export const RESIDENT_BASE_URL = `${ROOT_URL}/api/resident`;
 
 interface CustomHeadersProps {
   [key: string]: string | number | null;

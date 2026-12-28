@@ -43,20 +43,29 @@ import { selectResidentUsers } from '../Residents/Services/ResidentsSelectors';
 import {
   checkExistingDailyHelper,
   createDailyHelper,
+  fetchDailyHelpWorkTypes,
 } from './Services/DailyHelpSlices';
 import {
   selectCheckingExistingDailyHelper,
   selectCreatingDailyHelper,
+  selectDailyHelpWorkTypes,
 } from './Services/DailyHelpSelectors';
 import { DailyHelpPassData } from './Services/DailyHelpTypes';
 
 const WORKING_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-const WORK_TYPES: DropdownItem[] = [
+const DEFAULT_WORK_TYPES: DropdownItem[] = [
   { id: 'maid', name: 'Maid' },
   { id: 'cook', name: 'Cook' },
   { id: 'driver', name: 'Driver' },
+  { id: 'nanny', name: 'Nanny' },
   { id: 'gardener', name: 'Gardener' },
+  { id: 'plumber', name: 'Plumber' },
+  { id: 'electrician', name: 'Electrician' },
+  { id: 'car_cleaner', name: 'Car Cleaner' },
+  { id: 'milk_delivery', name: 'Milk Delivery' },
+  { id: 'newspaper', name: 'Newspaper' },
+  { id: 'other', name: 'Other' },
 ];
 
 const ARRIVAL_TIMES = [
@@ -100,6 +109,7 @@ const AddDailyHelpScreen: React.FC = () => {
 
   const societyId = useAppSelector(selectSocietyId);
   const residentUsers = useAppSelector(selectResidentUsers);
+  const apiWorkTypes = useAppSelector(selectDailyHelpWorkTypes);
   const checkingExisting = useAppSelector(selectCheckingExistingDailyHelper);
   const creating = useAppSelector(selectCreatingDailyHelper);
 
@@ -136,10 +146,23 @@ const AddDailyHelpScreen: React.FC = () => {
   const [existingHelperId, setExistingHelperId] = useState<number | null>(null);
 
   useEffect(() => {
-    if (societyId && residentUsers.length === 0) {
-      dispatch(fetchResidentUsers({ societyId, page: 1, limit: 100 }));
+    if (societyId) {
+      dispatch(fetchDailyHelpWorkTypes({ societyId }));
+      if (residentUsers.length === 0) {
+        dispatch(fetchResidentUsers({ societyId, page: 1, limit: 100 }));
+      }
     }
   }, [dispatch, societyId, residentUsers.length]);
+
+  const workTypeOptions: DropdownItem[] = useMemo(() => {
+    if (apiWorkTypes.length === 0) {
+      return DEFAULT_WORK_TYPES;
+    }
+    return apiWorkTypes.map(item => ({
+      id: item.value,
+      name: item.label,
+    }));
+  }, [apiWorkTypes]);
 
   const flatResidentOptions: DropdownItem[] = useMemo(() => {
     return residentUsers
@@ -443,7 +466,7 @@ const AddDailyHelpScreen: React.FC = () => {
         <CustomDropdown
           label="Work Type"
           required
-          data={WORK_TYPES}
+          data={workTypeOptions}
           value={workType}
           onChange={val => setWorkType(String(val))}
           placeholder="Select work type"

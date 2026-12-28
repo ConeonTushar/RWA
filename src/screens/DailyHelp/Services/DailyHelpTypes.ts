@@ -5,7 +5,32 @@ export type DailyHelpApiStatus =
   | 'paused'
   | 'removed';
 
-export type DailyHelpWorkType = 'maid' | 'cook' | 'driver' | 'gardener';
+export type DailyHelpWorkType =
+  | 'maid'
+  | 'cook'
+  | 'driver'
+  | 'nanny'
+  | 'gardener'
+  | 'plumber'
+  | 'electrician'
+  | 'car_cleaner'
+  | 'milk_delivery'
+  | 'newspaper'
+  | 'other';
+
+export interface DailyHelpWorkTypeOption {
+  value: string;
+  label: string;
+}
+
+export interface DailyHelpWorkTypesResponse {
+  status: boolean;
+  statusCode: number;
+  message: string;
+  data: {
+    workTypes: DailyHelpWorkTypeOption[];
+  };
+}
 
 export type DailyHelpStatusAction =
   | 'approve'
@@ -174,6 +199,9 @@ export interface UpdateDailyHelperStatusPayload {
 }
 
 export interface DailyHelpState {
+  workTypes: DailyHelpWorkTypeOption[];
+  workTypesLoading: boolean;
+
   helpers: DailyHelpApiItem[];
   summary: DailyHelpSummary;
   pagination: DailyHelpPagination | null;
