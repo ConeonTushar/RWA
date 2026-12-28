@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -67,8 +67,6 @@ const AddPromotionBannerScreen: React.FC = () => {
   const isSubmitting = creatingBanner || updatingBanner;
 
   const [bannerImage, setBannerImage] = useState<PickedImage | null>(null);
-  const [bannerImageMobile, setBannerImageMobile] =
-    useState<PickedImage | null>(null);
   const [title, setTitle] = useState(editingBanner?.title || '');
   const [description, setDescription] = useState(
     editingBanner?.description || '',
@@ -120,7 +118,10 @@ const AddPromotionBannerScreen: React.FC = () => {
       setRedirectUrl(selectedBanner.redirectUrl || '');
       setDisplayOrder(String(selectedBanner.displayOrder ?? 1));
       setStatus(selectedBanner.status || 'active');
-      if (selectedBanner.startDate && moment(selectedBanner.startDate).isValid()) {
+      if (
+        selectedBanner.startDate &&
+        moment(selectedBanner.startDate).isValid()
+      ) {
         setStartDate(moment(selectedBanner.startDate).toDate());
       }
       if (selectedBanner.endDate && moment(selectedBanner.endDate).isValid()) {
@@ -130,18 +131,12 @@ const AddPromotionBannerScreen: React.FC = () => {
   }, [selectedBanner, editingBanner]);
 
   const [isPickerVisible, setIsPickerVisible] = useState(false);
-  const [pickerTitle, setPickerTitle] = useState('Upload Desktop Banner');
-  const activePickerTargetRef = useRef<'desktop' | 'mobile'>('desktop');
 
   const [activeDateTarget, setActiveDateTarget] = useState<
     'start' | 'end' | null
   >(null);
 
-  const openImagePicker = (target: 'desktop' | 'mobile') => {
-    activePickerTargetRef.current = target;
-    setPickerTitle(
-      target === 'mobile' ? 'Upload Mobile Banner' : 'Upload Desktop Banner',
-    );
+  const openImagePicker = () => {
     setIsPickerVisible(true);
   };
 
@@ -169,17 +164,13 @@ const AddPromotionBannerScreen: React.FC = () => {
     if (isSubmitting) {
       return;
     }
-    const hasDesktopPreview = Boolean(
-      bannerImage?.uri || editingBanner?.bannerImage,
+    const hasBannerPreview = Boolean(
+      bannerImage?.uri ||
+        editingBanner?.bannerImage ||
+        editingBanner?.bannerImageMobile,
     );
-    const hasMobilePreview = Boolean(
-      bannerImageMobile?.uri || editingBanner?.bannerImageMobile,
-    );
-    if (!hasDesktopPreview && !hasMobilePreview) {
-      Alert.alert(
-        'Missing banner image',
-        'Please upload at least a desktop or mobile banner image.',
-      );
+    if (!hasBannerPreview) {
+      Alert.alert('Missing banner image', 'Please upload a banner image.');
       return;
     }
     if (!title.trim()) {
@@ -197,7 +188,7 @@ const AddPromotionBannerScreen: React.FC = () => {
       title: title.trim(),
       description: description.trim(),
       bannerImage,
-      bannerImageMobile,
+      bannerImageMobile: bannerImage,
       redirectUrl: redirectUrl.trim(),
       displayOrder: Number.isNaN(parsedOrder) ? 1 : parsedOrder,
       status,
@@ -250,13 +241,12 @@ const AddPromotionBannerScreen: React.FC = () => {
       ? selectedBanner
       : editingBanner;
 
-  const desktopPreviewUri =
-    bannerImage?.uri || activeBannerSource?.bannerImage;
-  const mobilePreviewUri =
-    bannerImageMobile?.uri || activeBannerSource?.bannerImageMobile;
+  const bannerPreviewUri =
+    bannerImage?.uri ||
+    activeBannerSource?.bannerImage ||
+    activeBannerSource?.bannerImageMobile;
 
-  const activeDateValue =
-    activeDateTarget === 'end' ? endDate : startDate;
+  const activeDateValue = activeDateTarget === 'end' ? endDate : startDate;
 
   return (
     <KeyboardAvoidingView
@@ -282,17 +272,17 @@ const AddPromotionBannerScreen: React.FC = () => {
             style={styles.detailLoader}
           />
         ) : null}
-        {/* Desktop Banner Image */}
-        <Text style={styles.sectionLabel}>BANNER IMAGE (DESKTOP)</Text>
+        {/* Banner Image */}
+        <Text style={styles.sectionLabel}>BANNER IMAGE</Text>
         <TouchableOpacity
           activeOpacity={0.8}
-          onPress={() => openImagePicker('desktop')}
+          onPress={openImagePicker}
           style={styles.uploadBox}
         >
-          {desktopPreviewUri ? (
+          {bannerPreviewUri ? (
             <View style={styles.previewWrapper}>
               <Image
-                source={{ uri: desktopPreviewUri }}
+                source={{ uri: bannerPreviewUri }}
                 style={styles.previewImage}
                 resizeMode="cover"
               />
@@ -316,51 +306,9 @@ const AddPromotionBannerScreen: React.FC = () => {
                   color={COLORS.greenPrimary}
                 />
               </View>
-              <Text style={styles.uploadTitle}>Upload desktop banner</Text>
+              <Text style={styles.uploadTitle}>Upload banner</Text>
               <Text style={styles.uploadSubtitle}>
                 Recommended: 1200 × 600 px (PNG, JPG)
-              </Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        {/* Mobile Banner Image */}
-        <Text style={styles.sectionLabel}>BANNER IMAGE (MOBILE)</Text>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() => openImagePicker('mobile')}
-          style={styles.uploadBox}
-        >
-          {mobilePreviewUri ? (
-            <View style={styles.previewWrapper}>
-              <Image
-                source={{ uri: mobilePreviewUri }}
-                style={styles.previewImage}
-                resizeMode="cover"
-              />
-              <View style={styles.changeBadge}>
-                <VectorIcon
-                  type="Feather"
-                  name="edit-2"
-                  size={wp(3.5)}
-                  color={COLORS.white}
-                />
-                <Text style={styles.changeBadgeText}>Change</Text>
-              </View>
-            </View>
-          ) : (
-            <View style={styles.uploadPlaceholder}>
-              <View style={styles.uploadIconCircle}>
-                <VectorIcon
-                  type="Feather"
-                  name="smartphone"
-                  size={wp(5.5)}
-                  color={COLORS.greenPrimary}
-                />
-              </View>
-              <Text style={styles.uploadTitle}>Upload mobile banner</Text>
-              <Text style={styles.uploadSubtitle}>
-                Recommended: 800 × 450 px (PNG, JPG)
               </Text>
             </View>
           )}
@@ -495,26 +443,10 @@ const AddPromotionBannerScreen: React.FC = () => {
       <ImagePickerModal
         visible={isPickerVisible}
         onClose={() => setIsPickerVisible(false)}
-        title={pickerTitle}
-        hasImage={
-          activePickerTargetRef.current === 'mobile'
-            ? Boolean(bannerImageMobile?.uri)
-            : Boolean(bannerImage?.uri)
-        }
-        onRemoveImage={() => {
-          if (activePickerTargetRef.current === 'mobile') {
-            setBannerImageMobile(null);
-          } else {
-            setBannerImage(null);
-          }
-        }}
-        onImagePicked={img => {
-          if (activePickerTargetRef.current === 'mobile') {
-            setBannerImageMobile(img);
-          } else {
-            setBannerImage(img);
-          }
-        }}
+        title="Upload Banner"
+        hasImage={Boolean(bannerImage?.uri)}
+        onRemoveImage={() => setBannerImage(null)}
+        onImagePicked={img => setBannerImage(img)}
       />
 
       {/* iOS Date Picker Modal */}

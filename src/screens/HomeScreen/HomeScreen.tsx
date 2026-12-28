@@ -80,6 +80,7 @@ const QUICK_ACTION_ICON_MAP: Record<string, string> = {
 const SCREEN_ROUTE_MAP: Record<string, string> = {
   emergency: SOS_ALERTS_LIST_SCREEN,
   visitors: VISITOR_LOG_SCREEN,
+  approvals: APPROVAL_TAB,
   members: APPROVAL_TAB,
   flats: APPROVAL_TAB,
   'occupied-flats': APPROVAL_TAB,
