@@ -19,7 +19,7 @@ import {
   MoreSection,
   MoreSectionData,
 } from '../../components/more';
-import VectorIcon from '../../components/elements/VectorIcon';
+import { ConfirmModal, VectorIcon } from '../../components/elements';
 import {
   BLOCKLIST_SCREEN,
   DAILY_HELP_SCREEN,
@@ -170,6 +170,7 @@ const MoreScreen = () => {
   }, [dispatch, profile]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false);
 
   const filteredSections = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -213,6 +214,7 @@ const MoreScreen = () => {
       await asyncStorageService.clearAll();
       dispatch(logout());
       setIsLoggingOut(false);
+      setLogoutModalVisible(false);
       const rootNavigation = navigation.getParent() ?? navigation;
       rootNavigation.reset({
         index: 0,
@@ -222,14 +224,7 @@ const MoreScreen = () => {
   };
 
   const handleLogoutPress = () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: performLogout,
-      },
-    ]);
+    setLogoutModalVisible(true);
   };
 
   return (
@@ -300,6 +295,20 @@ const MoreScreen = () => {
           )}
         </TouchableOpacity>
       </View>
+
+      <ConfirmModal
+        visible={logoutModalVisible}
+        title="Logout"
+        message="Are you sure you want to logout?"
+        confirmText="Logout"
+        cancelText="Cancel"
+        destructive
+        loading={isLoggingOut}
+        iconName="log-out"
+        iconType="Feather"
+        onCancel={() => setLogoutModalVisible(false)}
+        onConfirm={performLogout}
+      />
     </View>
   );
 };
@@ -336,8 +345,7 @@ const styles = StyleSheet.create({
   },
   footerContainer: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(1.5),
-    paddingBottom: hp(1.5),
+    paddingTop: hp(2),
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
     borderTopColor: COLORS.cardBorder,

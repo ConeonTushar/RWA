@@ -449,7 +449,7 @@ const HomeScreen: React.FC = () => {
         {/* SOS Emergency Alert Card */}
         {emergencySection?.visible !== false && (
           <SosAlertCard
-            title={emergencySection?.title || 'SOS ALERT'}
+            title={emergencySection?.title || 'Emergency SOS'}
             description={
               emergencySection?.description ||
               'Emergency alert received. Tap to respond.'

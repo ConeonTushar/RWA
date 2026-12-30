@@ -6,3 +6,5 @@ export { default as SubmitButton } from './SubmitButton';
 export * from './SubmitButton';
 export { default as VectorIcon } from './VectorIcon';
 export * from './VectorIcon';
+export { default as ConfirmModal } from './ConfirmModal';
+export * from './ConfirmModal';

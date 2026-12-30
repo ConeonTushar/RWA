@@ -44,12 +44,14 @@ const StatsGrid: React.FC<StatsGridProps> = ({
         <StatCard
           title="Pending approvals"
           value={pendingApprovals}
+          iconName="account-clock-outline"
           onPress={onPressPendingApprovals}
         />
         <View style={styles.gap} />
         <StatCard
           title="Open complaints"
           value={openComplaints}
+          iconName="alert-circle-outline"
           onPress={onPressOpenComplaints}
         />
       </View>
@@ -65,12 +67,14 @@ const StatsGrid: React.FC<StatsGridProps> = ({
               : undefined
           }
           isMoney
+          iconName="currency-inr"
           onPress={onPressDues}
         />
         <View style={styles.gap} />
         <StatCard
           title="Visitors today"
           value={visitorsToday}
+          iconName="account-group-outline"
           onPress={onPressVisitors}
         />
       </View>

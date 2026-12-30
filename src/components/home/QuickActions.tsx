@@ -32,45 +32,12 @@ export interface QuickActionsProps {
 
 const QuickActions: React.FC<QuickActionsProps> = ({
   title = 'QUICK ACTIONS',
-  onPressPost,
-  onPressEmergency,
-  onPressApprove,
-  onPressRecord,
-  actions,
+  actions = [],
   containerStyle,
 }) => {
-  const defaultActions: QuickActionItem[] = [
-    {
-      id: 'post',
-      label: 'post',
-      iconName: 'pencil-outline',
-      iconType: 'MaterialCommunityIcons',
-      onPress: onPressPost,
-    },
-    {
-      id: 'emergency',
-      label: 'emergency',
-      iconName: 'alert-outline',
-      iconType: 'MaterialCommunityIcons',
-      onPress: onPressEmergency,
-    },
-    {
-      id: 'approve',
-      label: 'approve',
-      iconName: 'check-circle-outline',
-      iconType: 'MaterialCommunityIcons',
-      onPress: onPressApprove,
-    },
-    {
-      id: 'record',
-      label: 'record',
-      iconName: 'notebook-outline',
-      iconType: 'MaterialCommunityIcons',
-      onPress: onPressRecord,
-    },
-  ];
-
-  const itemsToRender = actions || defaultActions;
+  if (actions.length === 0) {
+    return null;
+  }
 
   return (
     <View style={[styles.container, containerStyle]}>
@@ -81,7 +48,7 @@ const QuickActions: React.FC<QuickActionsProps> = ({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.actionsRow}
       >
-        {itemsToRender.map(item => (
+        {actions.map(item => (
           <TouchableOpacity
             key={item.id}
             activeOpacity={0.7}

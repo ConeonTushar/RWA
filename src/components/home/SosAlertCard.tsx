@@ -25,7 +25,7 @@ export interface SosAlertCardProps {
 const SosAlertCard: React.FC<SosAlertCardProps> = ({
   title = 'SOS FROM B-402',
   description = 'Emergency alert received. Tap to respond.',
-  iconName,
+  iconName = 'alert-outline',
   iconType = 'MaterialCommunityIcons',
   onPress,
   containerStyle,
@@ -55,20 +55,18 @@ const SosAlertCard: React.FC<SosAlertCardProps> = ({
         {/* Top row: Red circle + Title */}
         <View style={styles.topRow}>
           <View style={styles.redCircle}>
-            {iconName && (
-              <VectorIcon
-                type={iconType}
-                name={iconName}
-                size={14}
-                color={COLORS.white}
-              />
-            )}
+            <VectorIcon
+              type={iconType}
+              name={iconName}
+              size={wp(4)}
+              color={COLORS.white}
+            />
           </View>
           <Text style={styles.titleText}>{title}</Text>
         </View>
 
         {/* Bottom row: Description left-aligned under the red circle */}
-        <Text style={styles.descText}>{description}</Text>
+        {/* <Text style={styles.descText}>{description}</Text> */}
       </View>
     </TouchableOpacity>
   );

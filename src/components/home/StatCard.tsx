@@ -36,6 +36,25 @@ const isMoneyStat = (title: string, value: string | number): boolean => {
   );
 };
 
+const getDefaultStatIcon = (title: string): string => {
+  const lower = title.toLowerCase();
+  if (lower.includes('approval')) return 'account-clock-outline';
+  if (lower.includes('complaint')) return 'alert-circle-outline';
+  if (
+    lower.includes('due') ||
+    lower.includes('collect') ||
+    lower.includes('amount') ||
+    lower.includes('revenue') ||
+    lower.includes('expense')
+  ) {
+    return 'currency-inr';
+  }
+  if (lower.includes('visitor') || lower.includes('gate')) {
+    return 'account-group-outline';
+  }
+  return 'chart-box-outline';
+};
+
 const StatCard: React.FC<StatCardProps> = ({
   title,
   value,
@@ -50,6 +69,7 @@ const StatCard: React.FC<StatCardProps> = ({
   const displayValue = shouldFormatMoney ? formatMoneyValue(value) : value;
   const displaySubValue =
     subValue && shouldFormatMoney ? formatMoneyValue(subValue, '') : subValue;
+  const resolvedIconName = iconName || getDefaultStatIcon(title);
   return (
     <TouchableOpacity
       activeOpacity={onPress ? 0.75 : 1}
@@ -59,14 +79,12 @@ const StatCard: React.FC<StatCardProps> = ({
       {/* Top row: Circle placeholder/icon + Label */}
       <View style={styles.topRow}>
         <View style={styles.circlePlaceholder}>
-          {iconName && (
-            <VectorIcon
-              type={iconType}
-              name={iconName}
-              size={12}
-              color={COLORS.textSecondary}
-            />
-          )}
+          <VectorIcon
+            type={iconType}
+            name={resolvedIconName}
+            size={12}
+            color={COLORS.textSecondary}
+          />
         </View>
         <Text style={styles.titleText} numberOfLines={1}>
           {title}
