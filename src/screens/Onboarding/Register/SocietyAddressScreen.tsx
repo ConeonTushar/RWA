@@ -14,6 +14,7 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboardHeight } from '../../../hooks';
 import InputBox from '../../../components/elements/InputBox';
 import CustomDropdown from '../../../components/elements/CustomDropdown';
 import SubmitButton from '../../../components/elements/SubmitButton';
@@ -55,6 +56,7 @@ const SocietyAddressScreen = () => {
   const navigation = useNavigation<SocietyAddressNavigationProp>();
   const route = useRoute<SocietyAddressRouteProp>();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const dispatch = useAppDispatch();
 
   const submitting = useAppSelector(selectSaveAddressLoading);
@@ -277,7 +279,12 @@ const SocietyAddressScreen = () => {
       />
 
       <KeyboardAvoidingView
-        style={styles.keyboardView}
+        style={[
+          styles.keyboardView,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >

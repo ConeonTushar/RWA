@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Image,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
@@ -11,6 +12,8 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboardHeight } from '../../../hooks';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
 import { wp, textScale, vs } from '../../../utils/helper';
 import { IMAGES } from '../../../assets/Images';
@@ -49,6 +52,8 @@ const SOCIETY_OPTIONS: SocietyOption[] = [
 
 const SelectSocietyScreen = () => {
   const navigation = useNavigation<SelectSocietyNavigationProp>();
+  const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const [selectedOption, setSelectedOption] =
     useState<SocietyOptionType>('register');
 
@@ -74,11 +79,22 @@ const SelectSocietyScreen = () => {
           : {})}
       />
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
+      <KeyboardAvoidingView
+        style={[
+          styles.keyboardView,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+        >
         {/* Top Header & Content */}
         <View style={styles.topSection}>
           {/* Header Bar */}
@@ -143,6 +159,7 @@ const SelectSocietyScreen = () => {
         {/* Bottom Button */}
         <SubmitButton onPress={handleContinue} />
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };
@@ -153,6 +170,9 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.white,
+  },
+  keyboardView: {
+    flex: 1,
   },
   scrollContent: {
     flexGrow: 1,

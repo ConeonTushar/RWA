@@ -14,6 +14,7 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboardHeight } from '../../../hooks';
 import SubmitButton from '../../../components/elements/SubmitButton';
 import OnboardingProgressBar from './Components/OnboardingProgressBar';
 import ImagePickerModal, { PickedImage } from '../../../utils/ImagePickerModal';
@@ -74,6 +75,7 @@ const SocietyDocumentsScreen = () => {
   const navigation = useNavigation<SocietyDocumentsNavigationProp>();
   const route = useRoute<SocietyDocumentsRouteProp>();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const dispatch = useAppDispatch();
 
   const submitting = useAppSelector(selectUploadDocumentsLoading);
@@ -312,7 +314,12 @@ const SocietyDocumentsScreen = () => {
       />
 
       <KeyboardAvoidingView
-        style={styles.keyboardView}
+        style={[
+          styles.keyboardView,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >

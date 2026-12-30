@@ -15,6 +15,7 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboardHeight } from '../../../hooks';
 import InputBox from '../../../components/elements/InputBox';
 import CustomDropdown, {
   DropdownItem,
@@ -57,6 +58,7 @@ const SocietyStructureScreen = () => {
   const navigation = useNavigation<SocietyStructureNavigationProp>();
   const route = useRoute<SocietyStructureRouteProp>();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const dispatch = useAppDispatch();
 
   const submitting = useAppSelector(selectSaveDetailsLoading);
@@ -300,7 +302,12 @@ const SocietyStructureScreen = () => {
       />
 
       <KeyboardAvoidingView
-        style={styles.keyboardView}
+        style={[
+          styles.keyboardView,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >

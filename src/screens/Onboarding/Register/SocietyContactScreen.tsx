@@ -16,6 +16,7 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboardHeight } from '../../../hooks';
 import InputBox from '../../../components/elements/InputBox';
 import SubmitButton from '../../../components/elements/SubmitButton';
 import VectorIcon from '../../../components/elements/VectorIcon';
@@ -112,6 +113,7 @@ const formatTimeTo24Hour = (timeStr: string): string | undefined => {
 const SocietyContactScreen = () => {
   const navigation = useNavigation<SocietyContactNavigationProp>();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const route = useRoute<SocietyContactRouteProp>();
   const dispatch = useAppDispatch();
 
@@ -336,7 +338,12 @@ const SocietyContactScreen = () => {
       />
 
       <KeyboardAvoidingView
-        style={styles.keyboardView}
+        style={[
+          styles.keyboardView,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
