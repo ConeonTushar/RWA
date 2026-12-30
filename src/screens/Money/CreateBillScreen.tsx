@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -28,10 +29,7 @@ import {
 } from '../../components/elements';
 import { MoneyDetailHeader } from '../../components/money';
 import { SCREENPARAMS } from '../../navigations/types';
-import {
-  BILL_PREVIEW_SCREEN,
-  CREATE_BILL_SCREEN,
-} from '../../navigations/url';
+import { BILL_PREVIEW_SCREEN, CREATE_BILL_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
 import { showToast } from '../../services/helper';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -147,9 +145,25 @@ const normalizeOptionId = (
 
 const CreateBillScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
-  const route =
-    useRoute<RouteProp<SCREENPARAMS, typeof CREATE_BILL_SCREEN>>();
+  const route = useRoute<RouteProp<SCREENPARAMS, typeof CREATE_BILL_SCREEN>>();
   const insets = useSafeAreaInsets();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+    const showSub = Keyboard.addListener('keyboardDidShow', e => {
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   const dispatch = useAppDispatch();
 
   const existingRule = route.params?.billRule;
@@ -332,7 +346,9 @@ const CreateBillScreen = () => {
     const graceDays = Number(gracePeriod.trim() || '0');
     const validGraceDays =
       Number.isNaN(graceDays) || graceDays < 0 ? 0 : graceDays;
-    const numericLateFee = Number(lateFeeAmount.replace(/,/g, '').trim() || '0');
+    const numericLateFee = Number(
+      lateFeeAmount.replace(/,/g, '').trim() || '0',
+    );
     const validLateFeeAmount =
       Number.isNaN(numericLateFee) || numericLateFee < 0 ? 0 : numericLateFee;
 
@@ -421,11 +437,7 @@ const CreateBillScreen = () => {
       billDate: moment(billDate).format('DD MMMM YYYY'),
       dueDate: moment(dueDate).format('DD MMMM YYYY'),
       gracePeriod: `${validGraceDays} ${validGraceDays === 1 ? 'Day' : 'Days'}`,
-      lateFeeType: findOptionLabel(
-        LATE_FEE_TYPE_OPTIONS,
-        lateFeeType,
-        'None',
-      ),
+      lateFeeType: findOptionLabel(LATE_FEE_TYPE_OPTIONS, lateFeeType, 'None'),
       lateFeeAmount: formattedLateFeeAmount,
       lateFeeStarts: lateFeeStartsDate.format('DD MMMM YYYY'),
       repeatBill: isMonthlyRecurring ? 'Yes' : 'No',
@@ -493,9 +505,7 @@ const CreateBillScreen = () => {
         <Text
           style={[
             styles.togglePillText,
-            value
-              ? styles.togglePillTextActive
-              : styles.togglePillTextInactive,
+            value ? styles.togglePillTextActive : styles.togglePillTextInactive,
           ]}
         >
           {value ? activeLabel : inactiveLabel}
@@ -506,24 +516,30 @@ const CreateBillScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flexOne}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <View style={styles.headerWrapper}>
-          <MoneyDetailHeader
-            title={isEditMode ? 'Edit Bill' : 'Create Bill'}
-            onBackPress={() => navigation.goBack()}
-          />
-        </View>
+      <View style={styles.headerWrapper}>
+        <MoneyDetailHeader
+          title={isEditMode ? 'Edit Bill' : 'Create Bill'}
+          onBackPress={() => navigation.goBack()}
+        />
+      </View>
 
+      <KeyboardAvoidingView
+        style={[
+          styles.flexOne,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
+      >
         <ScrollView
+          style={styles.flexOne}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: Math.max(insets.bottom, hp(3)) },
-          ]}
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={styles.scrollContent}
         >
           <InputBox
             label="Bill Title"
@@ -682,14 +698,16 @@ const CreateBillScreen = () => {
             'Active',
             'Inactive',
           )}
+        </ScrollView>
 
+        <View style={styles.footerContainer}>
           <SubmitButton
             title={isEditMode ? 'Save Changes' : 'Submit'}
             loading={updatingBillRule}
             onPress={handleSubmit}
             containerStyle={styles.submitSpacing}
           />
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
 
       <Modal
@@ -756,10 +774,20 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(1.5),
+    paddingTop: hp(0.8),
+    paddingBottom: hp(1),
+  },
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(1.2),
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
   },
   fieldSpacing: {
-    marginBottom: hp(2.2),
+    marginBottom: hp(1.5),
   },
   rupeePrefix: {
     fontFamily: FONTS.REGULAR_OUTFIT,
@@ -770,8 +798,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: hp(0.8),
-    marginBottom: hp(1.8),
+    paddingVertical: hp(0.6),
+    marginBottom: hp(1),
   },
   toggleLabel: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
@@ -800,7 +828,8 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   submitSpacing: {
-    marginTop: hp(1),
+    paddingTop: 0,
+    marginTop: 0,
   },
   modalBackdrop: {
     flex: 1,

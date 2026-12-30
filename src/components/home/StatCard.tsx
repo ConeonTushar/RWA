@@ -8,28 +8,48 @@ import {
   ViewStyle,
 } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { hp, wp } from '../../utils/helper';
+import { formatMoneyValue, hp, wp } from '../../utils/helper';
 import VectorIcon, { IconType } from '../elements/VectorIcon';
 
 export interface StatCardProps {
   title: string;
   value: string | number;
   subValue?: string;
+  isMoney?: boolean;
   iconName?: string;
   iconType?: IconType;
   onPress?: () => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
+const isMoneyStat = (title: string, value: string | number): boolean => {
+  if (typeof value === 'string' && value.trim().startsWith('₹')) {
+    return true;
+  }
+  const lower = title.toLowerCase();
+  return (
+    lower.includes('due') ||
+    lower.includes('collect') ||
+    lower.includes('amount') ||
+    lower.includes('revenue') ||
+    lower.includes('expense')
+  );
+};
+
 const StatCard: React.FC<StatCardProps> = ({
   title,
   value,
   subValue,
+  isMoney,
   iconName,
   iconType = 'MaterialCommunityIcons',
   onPress,
   containerStyle,
 }) => {
+  const shouldFormatMoney = isMoney ?? isMoneyStat(title, value);
+  const displayValue = shouldFormatMoney ? formatMoneyValue(value) : value;
+  const displaySubValue =
+    subValue && shouldFormatMoney ? formatMoneyValue(subValue, '') : subValue;
   return (
     <TouchableOpacity
       activeOpacity={onPress ? 0.75 : 1}
@@ -55,8 +75,10 @@ const StatCard: React.FC<StatCardProps> = ({
 
       {/* Bottom row: Primary stat value + optional subValue */}
       <View style={styles.valueRow}>
-        <Text style={styles.valueText}>{value}</Text>
-        {subValue ? <Text style={styles.subValueText}> {subValue}</Text> : null}
+        <Text style={styles.valueText}>{displayValue}</Text>
+        {displaySubValue ? (
+          <Text style={styles.subValueText}> {displaySubValue}</Text>
+        ) : null}
       </View>
     </TouchableOpacity>
   );

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -45,15 +46,76 @@ import {
 import { addExpense, fetchExpenseCategories } from './Services/MoneySlices';
 
 const PAYMENT_MODES: SelectableGridOption[] = [
-  { id: 'cash', label: 'Cash' },
-  { id: 'cheque', label: 'Cheque' },
-  { id: 'upi', label: 'UPI to society account' },
-  { id: 'bank', label: 'Bank transfer' },
+  {
+    id: 'cash',
+    label: 'Cash',
+    icon: (
+      <VectorIcon
+        type="MaterialCommunityIcons"
+        name="cash"
+        size={wp(5.5)}
+        color={COLORS.textSecondary}
+      />
+    ),
+  },
+  {
+    id: 'cheque',
+    label: 'Cheque',
+    icon: (
+      <VectorIcon
+        type="MaterialCommunityIcons"
+        name="checkbook"
+        size={wp(5.5)}
+        color={COLORS.textSecondary}
+      />
+    ),
+  },
+  {
+    id: 'upi',
+    label: 'UPI to society account',
+    icon: (
+      <VectorIcon
+        type="MaterialIcons"
+        name="qr-code-2"
+        size={wp(5.5)}
+        color={COLORS.textSecondary}
+      />
+    ),
+  },
+  {
+    id: 'bank',
+    label: 'Bank transfer',
+    icon: (
+      <VectorIcon
+        type="MaterialCommunityIcons"
+        name="bank-outline"
+        size={wp(5.5)}
+        color={COLORS.textSecondary}
+      />
+    ),
+  },
 ];
 
 const AddExpenseScreen = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const insets = useSafeAreaInsets();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+    const showSub = Keyboard.addListener('keyboardDidShow', e => {
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
   const dispatch = useAppDispatch();
   const addingExpense = useAppSelector(selectAddingExpense);
   const expenseCategories = useAppSelector(selectExpenseCategories);
@@ -159,22 +221,29 @@ const AddExpenseScreen = () => {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <View style={styles.headerWrapper}>
+        <MoneyDetailHeader
+          title="Add Expense"
+          onBackPress={() => navigation.goBack()}
+        />
+      </View>
+
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={[
+          styles.flex,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
-        <View style={styles.headerWrapper}>
-          <MoneyDetailHeader
-            title="Add Expense"
-            onBackPress={() => navigation.goBack()}
-          />
-        </View>
-
         <ScrollView
           style={styles.flex}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.scrollContent}
         >
           <FloatingLabelInput

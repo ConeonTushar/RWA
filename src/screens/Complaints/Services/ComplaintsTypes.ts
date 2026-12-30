@@ -347,6 +347,8 @@ const mapComments = (
         ? comment.createdBy
         : null;
     const rawAuthor =
+      comment?.createdByName ??
+      comment?.created_by_name ??
       comment?.author ??
       comment?.name ??
       comment?.user?.name ??

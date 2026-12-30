@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Modal,
   Platform,
   RefreshControl,
   SafeAreaView,
@@ -21,24 +20,17 @@ import VectorIcon from '../../components/elements/VectorIcon';
 import { SCREENPARAMS } from '../../navigations/types';
 import { SOS_MONITOR_SCREEN } from '../../navigations/url';
 import { useAppDispatch, useAppSelector } from '../../stores/hooks';
-import {
-  selectProfile,
-  selectSocietyId,
-} from '../Onboarding/Services/Auth.selector';
+import { selectSocietyId } from '../Onboarding/Services/Auth.selector';
 import {
   selectSosAlerts,
   selectSosAlertsError,
   selectSosAlertsLoading,
   selectSosAlertsLoadingMore,
-  selectSosContacts,
-  selectSosContactsError,
-  selectSosContactsLoading,
   selectSosPagination,
 } from './Services/SosSelectors';
-import { fetchSosAlerts, fetchSosContacts } from './Services/SosSlices';
+import { fetchSosAlerts } from './Services/SosSlices';
 import { SosAlertItem, SosAlertStatusFilter } from './Services/SosTypes';
 import {
-  dialPhoneNumber,
   formatAckStatusLabel,
   formatAlertStatusLabel,
   formatSosDateTime,
@@ -50,17 +42,13 @@ import {
   getAlertStatus,
   getAlertStatusColors,
   getAlertTower,
-  getContactName,
-  getContactPhone,
-  getContactSubtitle,
 } from './Services/sosHelpers';
 
 const STATUS_TABS: Array<{ id: SosAlertStatusFilter; label: string }> = [
+  { id: 'all', label: 'All' },
   { id: 'active', label: 'Active' },
   { id: 'resolved', label: 'Resolved' },
   { id: 'cancelled', label: 'Cancelled' },
-  { id: 'false_alarm', label: 'False Alarm' },
-  { id: 'all', label: 'All' },
 ];
 
 const PAGE_LIMIT = 20;
@@ -70,21 +58,13 @@ const SosAlertsListScreen: React.FC = () => {
   const dispatch = useAppDispatch();
 
   const societyId = useAppSelector(selectSocietyId);
-  const profile = useAppSelector(selectProfile);
   const alerts = useAppSelector(selectSosAlerts);
   const loading = useAppSelector(selectSosAlertsLoading);
   const loadingMore = useAppSelector(selectSosAlertsLoadingMore);
   const error = useAppSelector(selectSosAlertsError);
   const pagination = useAppSelector(selectSosPagination);
 
-  const contacts = useAppSelector(selectSosContacts);
-  const contactsLoading = useAppSelector(selectSosContactsLoading);
-  const contactsError = useAppSelector(selectSosContactsError);
-
-  const [activeTab, setActiveTab] = useState<SosAlertStatusFilter>('active');
-  const [contactsModalVisible, setContactsModalVisible] = useState(false);
-
-  const memberId = profile?.id;
+  const [activeTab, setActiveTab] = useState<SosAlertStatusFilter>('all');
 
   const loadAlerts = useCallback(
     (page = 1, statusFilter: SosAlertStatusFilter = activeTab) => {
@@ -119,16 +99,6 @@ const SosAlertsListScreen: React.FC = () => {
     }
   };
 
-  const handleOpenContacts = () => {
-    setContactsModalVisible(true);
-    dispatch(
-      fetchSosContacts({
-        society_id: societyId,
-        ...(memberId ? { member_id: memberId } : {}),
-      }),
-    );
-  };
-
   const handleAlertPress = (item: SosAlertItem) => {
     navigation.navigate(SOS_MONITOR_SCREEN, { alertId: item.id });
   };
@@ -151,11 +121,15 @@ const SosAlertsListScreen: React.FC = () => {
         style={styles.card}
       >
         <View style={styles.cardTopRow}>
-          <View style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}>
+          <View
+            style={[styles.statusBadge, { backgroundColor: statusColors.bg }]}
+          >
             <View
               style={[styles.statusDot, { backgroundColor: statusColors.text }]}
             />
-            <Text style={[styles.statusBadgeText, { color: statusColors.text }]}>
+            <Text
+              style={[styles.statusBadgeText, { color: statusColors.text }]}
+            >
               {formatAlertStatusLabel(status)}
             </Text>
           </View>
@@ -221,20 +195,6 @@ const SosAlertsListScreen: React.FC = () => {
           <Text style={styles.headerTitle}>SOS Alerts</Text>
         </TouchableOpacity>
 
-        {/* Screen 1 Gear Icon -> Emergency / Family Contacts */}
-        <TouchableOpacity
-          activeOpacity={0.7}
-          onPress={handleOpenContacts}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={styles.gearButton}
-        >
-          <VectorIcon
-            type="Feather"
-            name="settings"
-            size={wp(5)}
-            color={COLORS.darkText}
-          />
-        </TouchableOpacity>
       </View>
 
       {/* Filter Tabs */}
@@ -311,7 +271,9 @@ const SosAlertsListScreen: React.FC = () => {
                 {error
                   ? error
                   : `There are no ${
-                      activeTab === 'all' ? '' : `${activeTab.replace('_', ' ')} `
+                      activeTab === 'all'
+                        ? ''
+                        : `${activeTab.replace('_', ' ')} `
                     }SOS alerts right now.`}
               </Text>
               {error && (
@@ -327,93 +289,6 @@ const SosAlertsListScreen: React.FC = () => {
           }
         />
       )}
-
-      {/* Emergency / Family Contacts Modal */}
-      <Modal
-        visible={contactsModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setContactsModalVisible(false)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalSheet}>
-            <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Emergency & Family Contacts</Text>
-              <TouchableOpacity
-                onPress={() => setContactsModalVisible(false)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              >
-                <VectorIcon
-                  type="Feather"
-                  name="x"
-                  size={wp(5.5)}
-                  color={COLORS.darkText}
-                />
-              </TouchableOpacity>
-            </View>
-
-            {contactsLoading ? (
-              <View style={styles.modalCenter}>
-                <ActivityIndicator size="small" color={COLORS.sosRed} />
-                <Text style={styles.loadingText}>Loading contacts...</Text>
-              </View>
-            ) : contactsError ? (
-              <View style={styles.modalCenter}>
-                <Text style={styles.emptySubtitle}>{contactsError}</Text>
-                <TouchableOpacity
-                  onPress={handleOpenContacts}
-                  style={styles.retryButton}
-                >
-                  <Text style={styles.retryButtonText}>Retry</Text>
-                </TouchableOpacity>
-              </View>
-            ) : contacts.length === 0 ? (
-              <View style={styles.modalCenter}>
-                <Text style={styles.emptySubtitle}>
-                  No emergency or family contacts found.
-                </Text>
-              </View>
-            ) : (
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.contactsList}
-              >
-                {contacts.map((contact, idx) => {
-                  const name = getContactName(contact);
-                  const phone = getContactPhone(contact);
-                  const subtitle = getContactSubtitle(contact);
-                  return (
-                    <View
-                      key={String(contact.id ?? idx)}
-                      style={styles.contactRow}
-                    >
-                      <View style={styles.contactInfo}>
-                        <Text style={styles.contactName}>{name}</Text>
-                        <Text style={styles.contactSub}>
-                          {subtitle}
-                          {phone ? ` · ${phone}` : ''}
-                        </Text>
-                      </View>
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={() => dialPhoneNumber(phone)}
-                        style={styles.contactCallBtn}
-                      >
-                        <VectorIcon
-                          type="Feather"
-                          name="phone"
-                          size={wp(4)}
-                          color={COLORS.white}
-                        />
-                      </TouchableOpacity>
-                    </View>
-                  );
-                })}
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 };
@@ -442,16 +317,6 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.small,
     color: COLORS.darkText,
     marginLeft: wp(1),
-  },
-  gearButton: {
-    width: wp(9.5),
-    height: wp(9.5),
-    borderRadius: wp(4.75),
-    backgroundColor: COLORS.lightGrey,
-    borderWidth: 1,
-    borderColor: COLORS.inputBorder,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
   tabsWrapper: {
     paddingVertical: hp(0.8),
@@ -612,68 +477,5 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.MEDIUM_OUTFIT,
     fontSize: FONTSIZE.minTiny,
     color: COLORS.white,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    backgroundColor: COLORS.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: wp(5),
-    paddingTop: hp(2.2),
-    paddingBottom: hp(4),
-    maxHeight: '75%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: hp(2),
-  },
-  modalTitle: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.small,
-    color: COLORS.darkText,
-  },
-  modalCenter: {
-    paddingVertical: hp(5),
-    alignItems: 'center',
-  },
-  contactsList: {
-    paddingBottom: hp(2),
-  },
-  contactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: hp(1.4),
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.statCardBorder,
-  },
-  contactInfo: {
-    flex: 1,
-    paddingRight: wp(3),
-  },
-  contactName: {
-    fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.tiny,
-    color: COLORS.darkText,
-  },
-  contactSub: {
-    fontFamily: FONTS.REGULAR_OUTFIT,
-    fontSize: FONTSIZE.xsmall,
-    color: COLORS.textSecondary,
-    marginTop: hp(0.2),
-  },
-  contactCallBtn: {
-    width: wp(9.5),
-    height: wp(9.5),
-    borderRadius: wp(4.75),
-    backgroundColor: COLORS.sosRed,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });

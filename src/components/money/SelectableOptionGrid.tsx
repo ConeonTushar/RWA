@@ -44,8 +44,9 @@ const SelectableOptionGrid: React.FC<SelectableOptionGridProps> = ({
       </Text>
 
       <View style={styles.grid}>
-        {options.map((option) => {
+        {options.map(option => {
           const isSelected = option.id === selectedId;
+          console.log('======>', option);
           return (
             <TouchableOpacity
               key={option.id}

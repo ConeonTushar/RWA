@@ -41,6 +41,113 @@ const formatTime = (sentTime?: number): string => {
 const toLabel = (value: unknown): string =>
   typeof value === 'string' && value.trim().length > 0 ? value.trim() : '';
 
+const COLOR_NAME_MAP: Record<string, string> = {
+  red: '#EF4444',
+  orange: '#F97316',
+  amber: '#F59E0B',
+  yellow: '#EAB308',
+  green: '#0B6A4C',
+  emerald: '#10B981',
+  blue: '#2563EB',
+  purple: '#7C3AED',
+};
+
+const normalizeHexColor = (value: unknown): string | null => {
+  const raw = toLabel(value);
+  if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw)) {
+    return null;
+  }
+  if (raw.length === 4) {
+    const [, r, g, b] = raw;
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  return raw.toUpperCase();
+};
+
+const hexToRgb = (hex: string): { r: number; g: number; b: number } => {
+  const clean = hex.replace('#', '');
+  return {
+    r: parseInt(clean.slice(0, 2), 16),
+    g: parseInt(clean.slice(2, 4), 16),
+    b: parseInt(clean.slice(4, 6), 16),
+  };
+};
+
+const rgbToHex = (r: number, g: number, b: number): string => {
+  const clamp = (n: number) =>
+    Math.max(0, Math.min(255, Math.round(n)))
+      .toString(16)
+      .padStart(2, '0');
+  return `#${clamp(r)}${clamp(g)}${clamp(b)}`.toUpperCase();
+};
+
+const darkenHex = (hex: string, amount: number): string => {
+  const { r, g, b } = hexToRgb(hex);
+  const factor = 1 - amount;
+  return rgbToHex(r * factor, g * factor, b * factor);
+};
+
+const tintHexWithWhite = (hex: string, whiteRatio = 0.88): string => {
+  const { r, g, b } = hexToRgb(hex);
+  const mix = (channel: number) => channel + (255 - channel) * whiteRatio;
+  return rgbToHex(mix(r), mix(g), mix(b));
+};
+
+const resolveThemeColor = (
+  colorValue: unknown,
+  colorNameValue: unknown,
+): string | null => {
+  const hex = normalizeHexColor(colorValue);
+  if (hex) {
+    return hex;
+  }
+  const colorName = toLabel(colorNameValue).toLowerCase();
+  return COLOR_NAME_MAP[colorName] ?? null;
+};
+
+interface OverlayTheme {
+  accent: string;
+  softBg: string;
+  buttonBg: string;
+  gradient: [string, string, string];
+}
+
+const getOverlayTheme = (
+  isSos: boolean,
+  colorValue: unknown,
+  colorNameValue: unknown,
+): OverlayTheme => {
+  const resolvedHex = resolveThemeColor(colorValue, colorNameValue);
+  if (resolvedHex) {
+    return {
+      accent: resolvedHex,
+      softBg: tintHexWithWhite(resolvedHex, 0.88),
+      buttonBg: resolvedHex,
+      gradient: [
+        resolvedHex,
+        darkenHex(resolvedHex, 0.12),
+        darkenHex(resolvedHex, 0.24),
+      ],
+    };
+  }
+
+  if (isSos) {
+    return {
+      accent: COLORS.sosRed,
+      softBg: COLORS.badgeUrgentBg,
+      buttonBg: COLORS.sosRed,
+      gradient: ['#F3323B', '#E5202A', '#D61822'],
+    };
+  }
+
+  return {
+    accent: COLORS.greenPrimary,
+    softBg: COLORS.badgeGreenBg,
+    buttonBg: COLORS.darkBtn,
+    gradient: [COLORS.greenPrimary, '#0A5A40', '#084A35'],
+  };
+};
+
 const NotificationOverlayModal: React.FC = () => {
   const insets = useSafeAreaInsets();
   const [remoteMessage, setRemoteMessage] = useState<RemoteMessage | null>(
@@ -124,9 +231,7 @@ const NotificationOverlayModal: React.FC = () => {
     .filter(Boolean)
     .join(' • ');
 
-  const gradientColors = isSos
-    ? ['#F3323B', '#E5202A', '#D61822']
-    : [COLORS.greenPrimary, '#0A5A40', '#084A35'];
+  const theme = getOverlayTheme(isSos, data.color, data.colorName);
 
   const handleClose = () => {
     stopAlertSound();
@@ -154,7 +259,7 @@ const NotificationOverlayModal: React.FC = () => {
     >
       <StatusBar barStyle="light-content" />
       <LinearGradient
-        colors={gradientColors}
+        colors={theme.gradient}
         style={[
           styles.container,
           {
@@ -243,9 +348,13 @@ const NotificationOverlayModal: React.FC = () => {
                       type="Feather"
                       name="bell"
                       size={wp(10)}
-                      color={COLORS.greenPrimary}
+                      color={theme.accent}
                     />
-                    <Text style={styles.notifSubText}>ALERT</Text>
+                    <Text
+                      style={[styles.notifSubText, { color: theme.accent }]}
+                    >
+                      ALERT
+                    </Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -258,16 +367,13 @@ const NotificationOverlayModal: React.FC = () => {
           <View style={styles.infoCard}>
             <View style={styles.infoCardHeader}>
               <View
-                style={[
-                  styles.avatarBox,
-                  isSos ? styles.sosAvatarBox : styles.defaultAvatarBox,
-                ]}
+                style={[styles.avatarBox, { backgroundColor: theme.softBg }]}
               >
                 <VectorIcon
                   type="Feather"
                   name={isSos ? 'alert-triangle' : 'bell'}
                   size={wp(6)}
-                  color={isSos ? COLORS.sosRed : COLORS.greenPrimary}
+                  color={theme.accent}
                 />
               </View>
 
@@ -283,18 +389,10 @@ const NotificationOverlayModal: React.FC = () => {
               </View>
 
               <View
-                style={[
-                  styles.statusBadge,
-                  isSos ? styles.sosStatusBadge : styles.defaultStatusBadge,
-                ]}
+                style={[styles.statusBadge, { backgroundColor: theme.softBg }]}
               >
                 <Text
-                  style={[
-                    styles.statusBadgeText,
-                    isSos
-                      ? styles.sosStatusBadgeText
-                      : styles.defaultStatusBadgeText,
-                  ]}
+                  style={[styles.statusBadgeText, { color: theme.accent }]}
                 >
                   {emergencyType
                     ? emergencyType.toUpperCase()
@@ -322,7 +420,7 @@ const NotificationOverlayModal: React.FC = () => {
                 {emergencyType ? (
                   <View style={styles.metaRow}>
                     <Text style={styles.metaLabel}>Emergency Type</Text>
-                    <Text style={[styles.metaValue, styles.sosMetaValue]}>
+                    <Text style={[styles.metaValue, { color: theme.accent }]}>
                       {emergencyType.toUpperCase()}
                     </Text>
                   </View>
@@ -350,10 +448,7 @@ const NotificationOverlayModal: React.FC = () => {
                 accessibilityRole="button"
                 activeOpacity={0.85}
                 onPress={handlePrimaryAction}
-                style={[
-                  styles.primaryBtn,
-                  isSos ? styles.sosPrimaryBtn : styles.defaultPrimaryBtn,
-                ]}
+                style={[styles.primaryBtn, { backgroundColor: theme.buttonBg }]}
               >
                 <Text style={styles.primaryBtnText}>
                   {isSos ? 'View SOS Alert' : 'View Notifications'}
@@ -513,12 +608,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sosAvatarBox: {
-    backgroundColor: COLORS.badgeUrgentBg,
-  },
-  defaultAvatarBox: {
-    backgroundColor: COLORS.badgeGreenBg,
-  },
   infoPrimary: {
     flex: 1,
   },
@@ -538,21 +627,9 @@ const styles = StyleSheet.create({
     paddingVertical: hp(0.5),
     borderRadius: wp(4),
   },
-  sosStatusBadge: {
-    backgroundColor: COLORS.badgeUrgentBg,
-  },
-  defaultStatusBadge: {
-    backgroundColor: COLORS.badgeGreenBg,
-  },
   statusBadgeText: {
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.minTiny,
-  },
-  sosStatusBadgeText: {
-    color: COLORS.sosRed,
-  },
-  defaultStatusBadgeText: {
-    color: COLORS.greenPrimary,
   },
   metaGrid: {
     marginTop: hp(1.5),
@@ -575,9 +652,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.minSmall,
     color: COLORS.darkText,
-  },
-  sosMetaValue: {
-    color: COLORS.sosRed,
   },
   actionRow: {
     flexDirection: 'row',
@@ -605,12 +679,6 @@ const styles = StyleSheet.create({
     borderRadius: wp(3),
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  sosPrimaryBtn: {
-    backgroundColor: COLORS.sosRed,
-  },
-  defaultPrimaryBtn: {
-    backgroundColor: COLORS.darkBtn,
   },
   primaryBtnText: {
     fontFamily: FONTS.SEMI_OUTFIT,

@@ -210,7 +210,7 @@ const ReportsSummaryScreen = () => {
           style={styles.periodCard}
         >
           <LinearGradient
-            colors={['#F8F8FA', '#EAECEF']}
+            colors={[COLORS.applicantMintStart, COLORS.applicantMintEnd]}
             start={{ x: 0.5, y: 0 }}
             end={{ x: 0.5, y: 1 }}
             style={StyleSheet.absoluteFill}
@@ -352,11 +352,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderRadius: wp(4),
     borderWidth: 1,
-    borderColor: COLORS.statCardBorder,
+    borderColor: COLORS.applicantMintBorder,
     overflow: 'hidden',
     paddingHorizontal: wp(4.5),
     paddingVertical: hp(1.6),
-    backgroundColor: COLORS.lightGrey,
+    backgroundColor: COLORS.white,
   },
   periodTextColumn: {
     flex: 1,

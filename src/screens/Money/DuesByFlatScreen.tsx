@@ -360,14 +360,14 @@ const styles = StyleSheet.create({
     height: hp(6.2),
     borderRadius: wp(3.5),
     borderWidth: 1,
-    borderColor: COLORS.darkText,
-    backgroundColor: COLORS.white,
+    borderColor: COLORS.black,
+    backgroundColor: COLORS.black,
     alignItems: 'center',
     justifyContent: 'center',
   },
   reminderBtnText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
     fontSize: FONTSIZE.small,
-    color: COLORS.darkText,
+    color: COLORS.white,
   },
 });

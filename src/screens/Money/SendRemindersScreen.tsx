@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -8,6 +11,7 @@ import {
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   AudienceOption,
   ConfirmRemindersModal,
@@ -184,6 +188,30 @@ const SendRemindersScreen = () => {
     [templates, templateId],
   );
 
+  const insets = useSafeAreaInsets();
+  const [messageText, setMessageText] = useState(TEMPLATES[0].previewBody);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    setMessageText(activeTemplate.previewBody);
+  }, [activeTemplate.previewBody]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+    const showSub = Keyboard.addListener('keyboardDidShow', e => {
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
   const enabledChannels = useMemo(
     () => channels.filter(c => c.enabled),
     [channels],
@@ -198,6 +226,10 @@ const SendRemindersScreen = () => {
   };
 
   const handleOpenConfirm = () => {
+    if (!messageText.trim()) {
+      Alert.alert('Enter message', 'Please enter a reminder message.');
+      return;
+    }
     if (enabledChannels.length === 0) {
       Alert.alert('Select a channel', 'Enable at least one delivery channel.');
       return;
@@ -223,7 +255,7 @@ const SendRemindersScreen = () => {
             ? { flat_ids: flatIds }
             : {}),
           template: activeTemplate.id,
-          message: activeTemplate.previewBody,
+          message: messageText.trim(),
           channels: channelsPayload,
           schedule_type: schedule,
         }),
@@ -262,41 +294,59 @@ const SendRemindersScreen = () => {
         />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+      <KeyboardAvoidingView
+        style={[
+          styles.flex,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
-        <ReminderAudienceSelector
-          options={audienceOptions}
-          selectedId={audience}
-          onSelect={setAudience}
-        />
+        <ScrollView
+          style={styles.flex}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+          contentContainerStyle={styles.scrollContent}
+        >
+          <ReminderAudienceSelector
+            options={audienceOptions}
+            selectedId={audience}
+            onSelect={setAudience}
+          />
 
-        <ReminderTemplateCard
-          templates={templates}
-          selectedId={templateId}
-          onSelect={setTemplateId}
-          containerStyle={styles.sectionSpacing}
-        />
+          <ReminderTemplateCard
+            templates={templates}
+            selectedId={templateId}
+            onSelect={setTemplateId}
+            containerStyle={styles.sectionSpacing}
+          />
 
-        <ReminderMessagePreview
-          message={activeTemplate.previewBody}
-          containerStyle={styles.sectionSpacing}
-        />
+          <ReminderMessagePreview
+            message={messageText}
+            onChangeMessage={setMessageText}
+            containerStyle={styles.sectionSpacing}
+          />
 
-        <ReminderChannelsCard
-          channels={channels}
-          onToggleChannel={handleToggleChannel}
-          containerStyle={styles.sectionSpacing}
-        />
+          <ReminderChannelsCard
+            channels={channels}
+            onToggleChannel={handleToggleChannel}
+            containerStyle={styles.sectionSpacing}
+          />
+        </ScrollView>
 
-        <SubmitButton
-          title="Send reminders"
-          loading={sendingReminders}
-          onPress={handleOpenConfirm}
-          containerStyle={styles.submitSpacing}
-        />
-      </ScrollView>
+        <View style={styles.footerContainer}>
+          <SubmitButton
+            title="Send reminders"
+            loading={sendingReminders}
+            onPress={handleOpenConfirm}
+            containerStyle={styles.submitSpacing}
+          />
+        </View>
+      </KeyboardAvoidingView>
 
       <ConfirmRemindersModal
         visible={confirmVisible}
@@ -317,18 +367,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.white,
   },
+  flex: {
+    flex: 1,
+  },
   headerWrapper: {
     paddingHorizontal: wp(5),
   },
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingTop: hp(1),
-    paddingBottom: hp(4),
+    paddingBottom: hp(3),
   },
   sectionSpacing: {
     marginTop: hp(2.4),
   },
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.2),
+    paddingBottom: hp(2.5),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+  },
   submitSpacing: {
-    marginTop: hp(2),
+    paddingTop: 0,
   },
 });

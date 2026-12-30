@@ -156,7 +156,7 @@ const FlatLedgerScreen = () => {
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
-            refreshing={loading && Boolean(flatLedger)}
+          refreshing={loading && Boolean(flatLedger)}
             onRefresh={() => loadLedger(1)}
           />
         }
@@ -282,7 +282,6 @@ const styles = StyleSheet.create({
   footerContainer: {
     paddingHorizontal: wp(5),
     paddingTop: hp(1),
-    paddingBottom: hp(2),
     backgroundColor: COLORS.white,
   },
   loaderContainer: {

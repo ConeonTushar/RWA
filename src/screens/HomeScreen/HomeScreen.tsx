@@ -482,11 +482,6 @@ const HomeScreen: React.FC = () => {
           </View>
         ) : (
           <StatsGrid
-            pendingApprovals="00"
-            openComplaints="00"
-            duesCollected="₹0L"
-            duesTotal="₹0 total"
-            visitorsToday="0"
             onPressPendingApprovals={() => navigation.navigate(APPROVAL_TAB)}
             onPressOpenComplaints={() => navigation.navigate(COMPLAINTS_TAB)}
             onPressDues={() => navigation.navigate(MONEY_TAB)}

@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { SubmitButton } from '../../components/elements';
 import VectorIcon from '../../components/elements/VectorIcon';
 import {
   MoneyHeader,
@@ -218,17 +217,32 @@ const MoneyScreen = () => {
     [navigation],
   );
 
-  const quickActions: MoneyQuickActionItem[] = useMemo(
-    () =>
-      (overview?.quickActions ?? []).map(action => ({
-        id: String(action.id),
-        title: action.name,
-        subtitle: action.desc,
-        image: action.image,
-        onPress: () => handleQuickActionPress(action.id, action.name),
-      })),
-    [overview?.quickActions, handleQuickActionPress],
-  );
+  const quickActions: MoneyQuickActionItem[] = useMemo(() => {
+    const apiActions: MoneyQuickActionItem[] = (
+      overview?.quickActions ?? []
+    ).map(action => ({
+      id: String(action.id),
+      title: action.name,
+      subtitle: action.desc,
+      image: action.image,
+      onPress: () => handleQuickActionPress(action.id, action.name),
+    }));
+
+    const hasViewAllBills = apiActions.some(a =>
+      a.title.toLowerCase().includes('all bills'),
+    );
+    if (!hasViewAllBills) {
+      apiActions.push({
+        id: 'view-all-bills',
+        title: 'View All Bills',
+        subtitle: 'Browse all society bills & payment schedules',
+        iconName: 'file-text',
+        onPress: () => navigation.navigate(BILLS_AND_PAYMENTS_SCREEN),
+      });
+    }
+
+    return apiActions;
+  }, [overview?.quickActions, handleQuickActionPress, navigation]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -279,13 +293,6 @@ const MoneyScreen = () => {
           containerStyle={styles.actionsSpacing}
         />
       </ScrollView>
-
-      <View style={styles.fixedBottomContainer}>
-        <SubmitButton
-          title="View All Bills"
-          onPress={() => navigation.navigate(BILLS_AND_PAYMENTS_SCREEN)}
-        />
-      </View>
 
       {/* Reporting period month & year picker modal */}
       <Modal

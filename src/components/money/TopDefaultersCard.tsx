@@ -37,12 +37,12 @@ const TopDefaultersCard: React.FC<TopDefaultersCardProps> = ({
       <View style={styles.headerRow}>
         <Text style={styles.sectionTitle}>TOP DEFAULTERS</Text>
         <TouchableOpacity activeOpacity={0.7} onPress={onPressSeeAll}>
-          <Text style={styles.seeAllText}>see all</Text>
+          <Text style={styles.seeAllText}>See all</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.list}>
-        {items.map((item) => (
+        {items.map(item => (
           <TouchableOpacity
             key={item.id}
             activeOpacity={0.7}

@@ -30,11 +30,13 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
   submitting = false,
   containerStyle,
 }) => {
-  const [activeTab, setActiveTab] = useState<'internal' | 'resident'>('internal');
+  const [activeTab, setActiveTab] = useState<'internal' | 'resident'>(
+    'internal',
+  );
   const [isComposerVisible, setIsComposerVisible] = useState(false);
   const [draftText, setDraftText] = useState('');
 
-  const filteredComments = comments.filter((c) => c.type === activeTab);
+  const filteredComments = comments.filter(c => c.type === activeTab);
 
   const handleSubmit = async () => {
     if (submitting) return;
@@ -47,8 +49,7 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
     }
   };
 
-  const buttonLabel =
-    activeTab === 'internal' ? 'Add note' : 'Send reply';
+  const buttonLabel = activeTab === 'internal' ? 'Add note' : 'Send reply';
 
   return (
     <View style={[styles.container, containerStyle]}>
@@ -79,7 +80,7 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
+        {/* <TouchableOpacity
           activeOpacity={0.75}
           onPress={() => {
             setActiveTab('resident');
@@ -100,7 +101,7 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
           >
             Reply to resident
           </Text>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
 
       {/* Comment Card */}
@@ -123,7 +124,11 @@ const ComplaintCommentsSection: React.FC<ComplaintCommentsSectionProps> = ({
           ))
         ) : (
           <Text style={styles.emptyCommentText}>
-            No {activeTab === 'internal' ? 'internal notes' : 'replies to resident'} yet.
+            No{' '}
+            {activeTab === 'internal'
+              ? 'internal notes'
+              : 'replies to resident'}{' '}
+            yet.
           </Text>
         )}
 

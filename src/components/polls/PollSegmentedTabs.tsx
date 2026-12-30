@@ -35,47 +35,29 @@ const PollSegmentedTabs: React.FC<PollSegmentedTabsProps> = ({
       {TABS.map(tab => {
         const isActive = tab.id === activeTab;
         const count = counts?.[tab.id];
-        const showBadge = typeof count === 'number' && count > 0;
+        const label =
+          typeof count === 'number' && count > 0
+            ? `${tab.label} (${count})`
+            : tab.label;
 
         return (
           <TouchableOpacity
             key={tab.id}
-            activeOpacity={0.8}
+            activeOpacity={0.75}
             onPress={() => onSelectTab(tab.id)}
             style={[
-              styles.tabCard,
-              isActive ? styles.activeTabCard : styles.inactiveTabCard,
+              styles.tabChip,
+              isActive ? styles.activeTabChip : styles.inactiveTabChip,
             ]}
           >
-            <View style={styles.tabInner}>
-              <Text
-                style={[
-                  styles.tabLabel,
-                  isActive ? styles.activeTabLabel : styles.inactiveTabLabel,
-                ]}
-              >
-                {tab.label}
-              </Text>
-              {showBadge ? (
-                <View
-                  style={[
-                    styles.countBadge,
-                    tab.id === 'pending' && styles.pendingCountBadge,
-                    isActive && styles.activeCountBadge,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.countText,
-                      tab.id === 'pending' && styles.pendingCountText,
-                      isActive && styles.activeCountText,
-                    ]}
-                  >
-                    {count}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+            <Text
+              style={[
+                styles.tabLabel,
+                isActive ? styles.activeTabLabel : styles.inactiveTabLabel,
+              ]}
+            >
+              {label}
+            </Text>
           </TouchableOpacity>
         );
       })}
@@ -89,69 +71,34 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: wp(2.5),
+    gap: wp(2.2),
     width: '100%',
   },
-  tabCard: {
-    flex: 1,
-    height: hp(5.4),
-    borderRadius: wp(3.5),
+  tabChip: {
+    paddingHorizontal: wp(4.2),
+    paddingVertical: hp(0.75),
+    borderRadius: wp(5),
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 1,
   },
-  tabInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: wp(1.5),
+  activeTabChip: {
+    backgroundColor: COLORS.approvalChipActiveBg,
+    borderColor: 'transparent',
   },
-  activeTabCard: {
-    backgroundColor: COLORS.applicantMintEnd,
-    borderColor: COLORS.applicantMintBorder,
-  },
-  inactiveTabCard: {
+  inactiveTabChip: {
     backgroundColor: COLORS.white,
-    borderColor: COLORS.statCardBorder,
-    shadowColor: COLORS.shadowBlack,
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    borderColor: COLORS.cardBorder,
   },
   tabLabel: {
-    fontSize: FONTSIZE.minTiny,
-    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.xsmall,
+    fontFamily: FONTS.REGULAR_OUTFIT,
   },
   activeTabLabel: {
-    color: COLORS.darkText,
+    color: COLORS.approvalChipActiveText,
+    fontFamily: FONTS.MEDIUM_OUTFIT,
   },
   inactiveTabLabel: {
-    color: COLORS.mutedText,
-  },
-  countBadge: {
-    minWidth: wp(5),
-    height: wp(5),
-    borderRadius: wp(2.5),
-    paddingHorizontal: wp(1.2),
-    backgroundColor: COLORS.lightGrey,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pendingCountBadge: {
-    backgroundColor: COLORS.ownerWaitingBg,
-  },
-  activeCountBadge: {
-    backgroundColor: COLORS.badgeGreenBg,
-  },
-  countText: {
-    fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.xxsmall,
     color: COLORS.textSecondary,
-  },
-  pendingCountText: {
-    color: COLORS.ownerWaitingText,
-  },
-  activeCountText: {
-    color: COLORS.greenPrimary,
   },
 });

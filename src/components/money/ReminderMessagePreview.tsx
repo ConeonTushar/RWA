@@ -1,25 +1,50 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import {
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 
 export interface ReminderMessagePreviewProps {
   message: string;
+  onChangeMessage?: (text: string) => void;
+  editable?: boolean;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
 /**
- * Read-only preview card showing the reminder message that will be sent.
+ * Preview/editor card showing the reminder message that will be sent.
  */
 const ReminderMessagePreview: React.FC<ReminderMessagePreviewProps> = ({
   message,
+  onChangeMessage,
+  editable = true,
   containerStyle,
 }) => {
+  const isEditable = editable && Boolean(onChangeMessage);
+
   return (
     <View style={[styles.wrapper, containerStyle]}>
       <Text style={styles.sectionLabel}>Message Preview</Text>
       <View style={styles.card}>
-        <Text style={styles.previewText}>{message}</Text>
+        {isEditable ? (
+          <TextInput
+            value={message}
+            onChangeText={onChangeMessage}
+            multiline
+            textAlignVertical="top"
+            placeholder="Enter reminder message..."
+            placeholderTextColor={COLORS.placeholder}
+            style={[styles.previewText, styles.previewInput]}
+          />
+        ) : (
+          <Text style={styles.previewText}>{message}</Text>
+        )}
       </View>
     </View>
   );
@@ -51,5 +76,9 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.small,
     color: COLORS.charcoalText,
     lineHeight: FONTSIZE.small * 1.5,
+  },
+  previewInput: {
+    minHeight: hp(14),
+    padding: 0,
   },
 });

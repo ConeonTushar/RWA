@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, StyleProp, ViewStyle } from 'react-native';
-import { hp, wp } from '../../utils/helper';
+import { formatMoneyValue, hp, wp } from '../../utils/helper';
 import StatCard from './StatCard';
 
 export interface StatData {
@@ -15,8 +15,8 @@ export interface StatData {
 export interface StatsGridProps {
   pendingApprovals?: string | number;
   openComplaints?: string | number;
-  duesCollected?: string;
-  duesTotal?: string;
+  duesCollected?: string | number;
+  duesTotal?: string | number;
   visitorsToday?: string | number;
   onPressPendingApprovals?: () => void;
   onPressOpenComplaints?: () => void;
@@ -26,11 +26,11 @@ export interface StatsGridProps {
 }
 
 const StatsGrid: React.FC<StatsGridProps> = ({
-  pendingApprovals = '08',
-  openComplaints = '12',
-  duesCollected = '₹8.4L',
-  duesTotal = '₹10L total',
-  visitorsToday = '24',
+  pendingApprovals = '0',
+  openComplaints = '0',
+  duesCollected = 0,
+  duesTotal,
+  visitorsToday = '0',
   onPressPendingApprovals,
   onPressOpenComplaints,
   onPressDues,
@@ -58,8 +58,13 @@ const StatsGrid: React.FC<StatsGridProps> = ({
       <View style={styles.row}>
         <StatCard
           title="Dues collected"
-          value={duesCollected}
-          subValue={duesTotal}
+          value={formatMoneyValue(duesCollected)}
+          subValue={
+            duesTotal !== undefined
+              ? formatMoneyValue(duesTotal, '')
+              : undefined
+          }
+          isMoney
           onPress={onPressDues}
         />
         <View style={styles.gap} />

@@ -44,7 +44,7 @@ const MoneySearchBar: React.FC<MoneySearchBarProps> = ({
         returnKeyType="search"
       />
 
-      {onFilterPress ? (
+      {/* {onFilterPress ? (
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Filter flats"
@@ -60,7 +60,7 @@ const MoneySearchBar: React.FC<MoneySearchBarProps> = ({
             color={COLORS.darkText}
           />
         </TouchableOpacity>
-      ) : null}
+      ) : null} */}
     </View>
   );
 };

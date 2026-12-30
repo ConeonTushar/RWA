@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import { DetailKeyValueRow } from '../../components/approvals';
@@ -22,7 +23,6 @@ import {
   ComplaintCommentsSection,
   ComplaintDetailActionButtons,
   ComplaintDetailHeader,
-  ComplaintItemData,
   ComplaintSlaSection,
   ComplaintTimelineCard,
 } from '../../components/complaints';
@@ -51,77 +51,11 @@ import { showToast } from '../../services/helper';
 
 type RouteProps = RouteProp<SCREENPARAMS, typeof COMPLAINT_DETAIL_SCREEN>;
 
-const FALLBACK_COMPLAINT: ComplaintItemData = {
-  id: 'cmp-1',
-  ticketId: '#CMP-1024',
-  title: 'Lift not working',
-  category: 'Lift',
-  location: 'Tower B',
-  flat: 'B-302',
-  assignedTo: 'Facility Manager',
-  statusLabel: 'In progress',
-  statusVariant: 'in_progress',
-  overdueLabel: 'Overdue 1 d',
-  reportedText: 'Reported 2 days ago',
-  filterCategory: 'inside',
-  description:
-    'The lift in Tower B has stopped working. Residents are unable to use it, and the issue has not yet been resolved.',
-  reportedBy: 'Rahul Sharma',
-  visibility: 'Public',
-  upvotes: 12,
-  mediaCount: 2,
-  slaMetrics: [
-    {
-      label: 'Response time',
-      statusLabel: 'Responded',
-      statusVariant: 'success',
-      progress: 1,
-      caption: 'Response received',
-    },
-    {
-      label: 'Resolution time',
-      statusLabel: 'Overdue',
-      statusVariant: 'overdue',
-      progress: 1,
-      caption: 'Resolution deadline crossed',
-    },
-  ],
-  timeline: [
-    {
-      step: 1,
-      title: 'Created',
-      timestamp: '18 Nov · 09:00 AM',
-      actor: 'Rahul Sharma',
-    },
-    {
-      step: 2,
-      title: 'Assigned',
-      timestamp: '18 Nov · 10:00 AM',
-      actor: 'President',
-    },
-    {
-      step: 3,
-      title: 'In progress',
-      timestamp: '18 Nov · 11:30 AM',
-      actor: 'Facility Manager',
-    },
-  ],
-  comments: [
-    {
-      id: 'c-1',
-      type: 'internal',
-      author: 'Facility Manager',
-      timestamp: '18 Nov · 11:30 AM',
-      message:
-        'Technician has inspected the lift. Replacement part is required.',
-    },
-  ],
-};
-
 const ComplaintDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProps>();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
 
   const routeItem = route.params?.item;
   const complaintId = routeItem?.id;
@@ -135,12 +69,10 @@ const ComplaintDetailScreen: React.FC = () => {
   const complaint =
     selectedComplaint && (!complaintId || selectedComplaint.id === complaintId)
       ? selectedComplaint
-      : routeItem
-      ? { ...FALLBACK_COMPLAINT, ...routeItem }
-      : FALLBACK_COMPLAINT;
+      : routeItem;
 
   const [comments, setComments] = useState<ComplaintCommentItem[]>(
-    complaint.comments ?? [],
+    complaint?.comments ?? [],
   );
   const scrollViewRef = useRef<any>(null);
 
@@ -160,8 +92,8 @@ const ComplaintDetailScreen: React.FC = () => {
   }, [complaintId, dispatch]);
 
   useEffect(() => {
-    setComments(complaint.comments ?? []);
-  }, [complaint.comments]);
+    setComments(complaint?.comments ?? []);
+  }, [complaint?.comments]);
 
   const handleRefresh = useCallback(() => {
     if (complaintId) {
@@ -174,7 +106,7 @@ const ComplaintDetailScreen: React.FC = () => {
     message: string,
   ): Promise<boolean> => {
     if (type === 'internal') {
-      if (!complaint.id) {
+      if (!complaint?.id) {
         showToast({
           type: 'error',
           title: 'Complaint ID is missing',
@@ -213,18 +145,15 @@ const ComplaintDetailScreen: React.FC = () => {
       }
     }
 
-    const newComment: ComplaintCommentItem = {
-      id: `c-${Date.now()}`,
-      type,
-      author: 'You (President)',
-      timestamp: 'Just now',
-      message,
-    };
-    setComments(prev => [...prev, newComment]);
-    return true;
+    showToast({
+      type: 'info',
+      title: 'Reply to resident is not available yet',
+    });
+    return false;
   };
 
   const handleMediaPress = (index: number) => {
+    if (!complaint) return;
     Alert.alert(
       'Attachment Preview',
       `Viewing attachment ${index + 1} for ${complaint.ticketId}`,
@@ -232,14 +161,17 @@ const ComplaintDetailScreen: React.FC = () => {
   };
 
   const handleAssign = () => {
+    if (!complaint) return;
     navigation.navigate(ASSIGN_COMPLAINT_SCREEN, { item: complaint });
   };
 
   const handleUpdateStatus = () => {
+    if (!complaint) return;
     navigation.navigate(UPDATE_COMPLAINT_SCREEN, { item: complaint });
   };
 
   const handleEscalate = () => {
+    if (!complaint) return;
     Alert.alert(
       'Escalate Complaint',
       `Escalate ${complaint.ticketId} to Managing Committee?`,
@@ -247,6 +179,7 @@ const ComplaintDetailScreen: React.FC = () => {
   };
 
   const handleMergeDuplicate = () => {
+    if (!complaint) return;
     Alert.alert(
       'Merge Duplicate',
       `Select a duplicate complaint to merge with ${complaint.ticketId}.`,
@@ -255,14 +188,13 @@ const ComplaintDetailScreen: React.FC = () => {
 
   const handleCloseComplaint = () => {
     if (closing) return;
-    if (!complaint.id) {
+    if (!complaint?.id) {
       showToast({
         type: 'error',
         title: 'Complaint ID is missing',
       });
       return;
     }
-    console.log('======>', complaint);
     Alert.alert(
       'Close Complaint',
       `Are you sure you want to close ${complaint.ticketId}?`,
@@ -297,7 +229,7 @@ const ComplaintDetailScreen: React.FC = () => {
   };
 
   const mediaSlots = Array.from(
-    { length: Math.max(complaint.mediaCount, 0) },
+    { length: Math.max(complaint?.mediaCount ?? 0, 0) },
     (_, i) => i,
   );
 
@@ -317,6 +249,7 @@ const ComplaintDetailScreen: React.FC = () => {
       >
         <ScrollView
           ref={scrollViewRef}
+          style={styles.scrollView}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
@@ -345,8 +278,10 @@ const ComplaintDetailScreen: React.FC = () => {
             <Text style={styles.errorText}>{detailError}</Text>
           ) : null}
 
-          {/* Ticket Summary */}
-          <View style={styles.summarySection}>
+          {complaint ? (
+            <>
+              {/* Ticket Summary */}
+              <View style={styles.summarySection}>
             <View style={styles.ticketRow}>
               <Text style={styles.ticketIdText}>{complaint.ticketId}</Text>
               {complaint.overdueLabel ? (
@@ -435,8 +370,12 @@ const ComplaintDetailScreen: React.FC = () => {
             submitting={addingNote}
             containerStyle={styles.sectionSpacing}
           />
+            </>
+          ) : null}
+        </ScrollView>
 
-          {/* Bottom Action Buttons */}
+        {/* Bottom Action Buttons */}
+        {complaint ? (
           <ComplaintDetailActionButtons
             onAssign={handleAssign}
             onUpdateStatus={handleUpdateStatus}
@@ -445,8 +384,12 @@ const ComplaintDetailScreen: React.FC = () => {
             onCloseComplaint={handleCloseComplaint}
             closing={closing}
             availableActions={complaint.availableActions}
+            containerStyle={[
+              styles.bottomActions,
+              { paddingBottom: Math.max(insets.bottom, hp(2)) },
+            ]}
           />
-        </ScrollView>
+        ) : null}
       </KeyboardAvoidingView>
     </View>
   );
@@ -462,10 +405,21 @@ const styles = StyleSheet.create({
   keyboardView: {
     flex: 1,
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingTop: Platform.OS === 'ios' ? hp(1) : 0,
-    paddingBottom: hp(4),
+    paddingBottom: hp(2.5),
+  },
+  bottomActions: {
+    marginTop: 0,
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
   },
   summarySection: {
     marginTop: hp(1.2),

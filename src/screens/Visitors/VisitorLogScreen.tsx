@@ -200,7 +200,7 @@ const VisitorLogScreen: React.FC = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>VISITOR ENTRIES</Text>
-          <Text style={styles.countText}>{totalCount}</Text>
+          {/* <Text style={styles.countText}>{totalCount}</Text> */}
         </View>
       </View>
 

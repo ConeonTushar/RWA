@@ -405,8 +405,6 @@ const styles = StyleSheet.create({
   },
   footer: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(1.2),
-    paddingBottom: hp(2),
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
     borderTopColor: COLORS.cardBorder,

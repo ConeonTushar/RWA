@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
-import { hp, wp } from '../../utils/helper';
+import { hp, vs, wp } from '../../utils/helper';
 import VectorIcon from '../elements/VectorIcon';
 
 export interface LedgerActionRow {
@@ -67,8 +67,8 @@ const styles = StyleSheet.create({
     borderRadius: wp(4),
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
-    paddingHorizontal: wp(4.5),
-    paddingVertical: hp(2),
+    paddingHorizontal: wp(3),
+    paddingVertical: vs(5),
   },
   row: {
     flexDirection: 'row',

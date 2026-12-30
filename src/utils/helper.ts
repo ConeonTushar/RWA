@@ -60,6 +60,56 @@ export const isAndroid = Platform.OS === 'android';
 export const formatCurrency = (amount?: number): string =>
   `₹${(amount ?? 0).toLocaleString('en-IN')}`;
 
+/**
+ * Formats a money value (number or string) with Indian comma grouping (en-IN).
+ * Preserves existing suffixes (e.g. "total") and compact units (e.g. "L", "Cr", "K").
+ */
+export const formatMoneyValue = (
+  value?: string | number | null,
+  fallback = '₹0',
+): string => {
+  if (value === null || value === undefined) {
+    return fallback;
+  }
+
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) {
+      return fallback;
+    }
+    return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return fallback;
+  }
+
+  // Match optional ₹ prefix, numeric value (with optional commas/decimals), and optional trailing text
+  const match = trimmed.match(
+    /^₹?\s*(-?[\d,]+(?:\.\d+)?)\s*(.*)$/,
+  );
+  if (!match) {
+    return trimmed;
+  }
+
+  const [, rawNum, suffix] = match;
+  // Keep compact suffixes like L, Cr, K attached without reformatting
+  if (/^(?:[kKlL]|[cC][rR])\b/.test(suffix)) {
+    const cleanNum = rawNum.replace(/,/g, '');
+    return `₹${cleanNum}${suffix ? `${suffix.startsWith(' ') ? '' : ''}${suffix}` : ''}`;
+  }
+
+  const parsed = Number(rawNum.replace(/,/g, ''));
+  if (!Number.isFinite(parsed)) {
+    return trimmed;
+  }
+
+  const formattedNumber = parsed.toLocaleString('en-IN', {
+    maximumFractionDigits: 2,
+  });
+  return suffix ? `₹${formattedNumber} ${suffix}` : `₹${formattedNumber}`;
+};
+
 export interface LedgerStatusStyle {
   label: string;
   backgroundColor: string;
