@@ -203,6 +203,7 @@ const linking: LinkingOptions<SCREENPARAMS> = {
       [NOTIFICATIONS_SCREEN]: 'notifications',
       [SOS_MONITOR_SCREEN]: 'sos/:alertId?',
       [VENDOR_REQUEST_DETAIL_SCREEN]: 'vendor-request/:merchantId?',
+      [INCIDENT_DETAIL_SCREEN]: 'incident/:incidentId?',
     },
   },
 };

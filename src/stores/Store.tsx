@@ -16,6 +16,7 @@ import approvalsReducer from '../screens/Approvals/Services/ApprovalsSlices';
 import dailyHelpReducer from '../screens/DailyHelp/Services/DailyHelpSlices';
 import incidentsReducer from '../screens/Incidents/Services/IncidentsSlices';
 import visitorsReducer from '../screens/Visitors/Services/VisitorsSlices';
+import notificationsReducer from '../screens/Notifications/Services/NotificationsSlices';
 
 const Store = configureStore({
   reducer: {
@@ -36,6 +37,7 @@ const Store = configureStore({
     dailyHelp: dailyHelpReducer,
     incidents: incidentsReducer,
     visitors: visitorsReducer,
+    notifications: notificationsReducer,
   },
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({

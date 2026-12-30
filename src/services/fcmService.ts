@@ -10,6 +10,7 @@ import Toast from 'react-native-toast-message';
 import type { RemoteMessage } from '@react-native-firebase/messaging';
 import { navigationRef } from '../navigations/types';
 import {
+  INCIDENT_DETAIL_SCREEN,
   NOTIFICATIONS_SCREEN,
   SOS_MONITOR_SCREEN,
   VENDOR_REQUEST_DETAIL_SCREEN,
@@ -216,6 +217,49 @@ const getVendorRequestMerchantId = (
   return undefined;
 };
 
+const getIncidentId = (
+  data: Record<string, unknown>,
+): string | number | undefined => {
+  const rawType = toNonEmptyString(data.type).toLowerCase();
+  const rawCategory = toNonEmptyString(data.category).toLowerCase();
+  const rawEventType = toNonEmptyString(data.eventType).toLowerCase();
+  const rawScreen = toNonEmptyString(data.screen);
+  const rawDeepLink =
+    toNonEmptyString(data.deepLink) ||
+    toNonEmptyString(data.deeplink) ||
+    toNonEmptyString(data.url);
+
+  const deepLinkMatch = rawDeepLink.match(
+    /(?:incident|IncidentDetailScreen)\/([^/?#]+)/i,
+  );
+  if (deepLinkMatch?.[1]) {
+    return decodeURIComponent(deepLinkMatch[1]);
+  }
+
+  const isIncidentNotification =
+    rawType.includes('incident') ||
+    rawCategory.includes('incident') ||
+    rawEventType.includes('incident') ||
+    rawScreen === INCIDENT_DETAIL_SCREEN ||
+    rawDeepLink.includes(INCIDENT_DETAIL_SCREEN) ||
+    rawDeepLink.includes('incident') ||
+    data.incidentId !== undefined;
+
+  if (!isIncidentNotification) {
+    return undefined;
+  }
+
+  const candidate = data.incidentId ?? data.targetId ?? data.id;
+  if (typeof candidate === 'string' && candidate.trim().length > 0) {
+    return candidate.trim();
+  }
+  if (typeof candidate === 'number' && !Number.isNaN(candidate)) {
+    return candidate;
+  }
+
+  return undefined;
+};
+
 export const navigateToNotificationTarget = (
   remoteMessage?: RemoteMessage | null,
 ): void => {
@@ -252,6 +296,14 @@ export const navigateToNotificationTarget = (
               ? { requestId: data.requestId }
               : {}),
           },
+        });
+        return;
+      }
+
+      const incidentId = getIncidentId(data);
+      if (incidentId !== undefined) {
+        navigationRef.current.navigate(INCIDENT_DETAIL_SCREEN, {
+          incidentId,
         });
         return;
       }

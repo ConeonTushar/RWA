@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
@@ -47,6 +48,7 @@ const CreateNoticeScreen: React.FC = () => {
   const route =
     useRoute<RouteProp<SCREENPARAMS, typeof CREATE_NOTICE_SCREEN>>();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
 
   const categories = useAppSelector(selectNoticeCategories);
   const audienceOptions = useAppSelector(selectNoticeAudienceOptions);
@@ -321,10 +323,7 @@ const CreateNoticeScreen: React.FC = () => {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.screen}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View style={styles.screen}>
       <View style={styles.headerWrapper}>
         <NoticeHeader
           title={isEditMode ? 'Edit Notice' : 'Create Notice'}
@@ -332,102 +331,112 @@ const CreateNoticeScreen: React.FC = () => {
         />
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 30}
       >
-        <InputBox
-          label="Title"
-          required
-          value={title}
-          onChangeText={setTitle}
-          placeholder="For example Water supply cut on Friday"
-          containerStyle={styles.fieldSpacing}
-        />
-
-        <InputBox
-          label="Message"
-          required
-          multiline
-          numberOfLines={4}
-          value={message}
-          onChangeText={setMessage}
-          placeholder="Write your notice message here..."
-          containerStyle={styles.fieldSpacing}
-        />
-
-        {menuLoading ? (
-          <View style={styles.loaderContainer}>
-            <ActivityIndicator size="small" color={COLORS.darkBtn} />
-          </View>
-        ) : (
-          <>
-            <NoticeCategorySelector
-              categories={categories}
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-              containerStyle={styles.sectionSpacing}
-            />
-
-            <NoticeAudienceSelector
-              options={audienceOptions}
-              selectedAudiences={selectedAudiences}
-              onToggleAudience={handleToggleAudience}
-              containerStyle={styles.sectionSpacing}
-            />
-          </>
-        )}
-
-        <NoticeAttachmentPicker
-          attachments={attachments}
-          onAddFile={() => setIsAttachmentPickerVisible(true)}
-          onRemoveFile={handleRemoveAttachment}
-          containerStyle={styles.sectionSpacing}
-        />
-      </ScrollView>
-
-      <View style={styles.actionsContainer}>
-        {isEditMode ? (
-          <SubmitButton
-            title="Save Changes"
-            loading={submitLoading}
-            disabled={submitLoading}
-            onPress={handleUpdateNotice}
-            containerStyle={styles.noTopPadding}
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets
+        >
+          <InputBox
+            label="Title"
+            required
+            value={title}
+            onChangeText={setTitle}
+            placeholder="For example Water supply cut on Friday"
+            containerStyle={styles.fieldSpacing}
           />
-        ) : (
-          publishOptions.map(option => {
-            const isSchedule = option.value === 'schedule';
-            return (
-              <SubmitButton
-                key={option.id}
-                title={option.name}
-                variant={isSchedule ? 'outline' : undefined}
-                loading={!isSchedule && submitLoading && !isScheduleModalVisible}
-                disabled={submitLoading}
-                onPress={isSchedule ? handleOpenSchedule : handlePublishNow}
-                containerStyle={styles.noTopPadding}
+
+          <InputBox
+            label="Message"
+            required
+            multiline
+            numberOfLines={4}
+            value={message}
+            onChangeText={setMessage}
+            placeholder="Write your notice message here..."
+            containerStyle={styles.fieldSpacing}
+          />
+
+          {menuLoading ? (
+            <View style={styles.loaderContainer}>
+              <ActivityIndicator size="small" color={COLORS.darkBtn} />
+            </View>
+          ) : (
+            <>
+              <NoticeCategorySelector
+                categories={categories}
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                containerStyle={styles.sectionSpacing}
               />
-            );
-          })
-        )}
-      </View>
 
-      <ScheduleNoticeModal
-        visible={isScheduleModalVisible}
-        loading={submitLoading}
-        onSchedule={handleConfirmSchedule}
-        onCancel={() => setIsScheduleModalVisible(false)}
-      />
+              <NoticeAudienceSelector
+                options={audienceOptions}
+                selectedAudiences={selectedAudiences}
+                onToggleAudience={handleToggleAudience}
+                containerStyle={styles.sectionSpacing}
+              />
+            </>
+          )}
 
-      <ImagePickerModal
-        visible={isAttachmentPickerVisible}
-        onClose={() => setIsAttachmentPickerVisible(false)}
-        onImagePicked={handlePickedAttachment}
-        title="Add Attachment"
-      />
-    </KeyboardAvoidingView>
+          <NoticeAttachmentPicker
+            attachments={attachments}
+            onAddFile={() => setIsAttachmentPickerVisible(true)}
+            onRemoveFile={handleRemoveAttachment}
+            containerStyle={styles.sectionSpacing}
+          />
+        </ScrollView>
+
+        <View style={styles.actionsContainer}>
+          {isEditMode ? (
+            <SubmitButton
+              title="Save Changes"
+              loading={submitLoading}
+              disabled={submitLoading}
+              onPress={handleUpdateNotice}
+              containerStyle={styles.noTopPadding}
+            />
+          ) : (
+            publishOptions.map(option => {
+              const isSchedule = option.value === 'schedule';
+              return (
+                <SubmitButton
+                  key={option.id}
+                  title={option.name}
+                  variant={isSchedule ? 'outline' : undefined}
+                  loading={
+                    !isSchedule && submitLoading && !isScheduleModalVisible
+                  }
+                  disabled={submitLoading}
+                  onPress={isSchedule ? handleOpenSchedule : handlePublishNow}
+                  containerStyle={styles.noTopPadding}
+                />
+              );
+            })
+          )}
+        </View>
+
+        <ScheduleNoticeModal
+          visible={isScheduleModalVisible}
+          loading={submitLoading}
+          onSchedule={handleConfirmSchedule}
+          onCancel={() => setIsScheduleModalVisible(false)}
+        />
+
+        <ImagePickerModal
+          visible={isAttachmentPickerVisible}
+          onClose={() => setIsAttachmentPickerVisible(false)}
+          onImagePicked={handlePickedAttachment}
+          title="Add Attachment"
+        />
+      </KeyboardAvoidingView>
+    </View>
   );
 };
 
@@ -437,6 +446,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.white,
+  },
+  keyboardView: {
+    flex: 1,
   },
   headerWrapper: {
     paddingHorizontal: wp(5),

@@ -139,6 +139,13 @@ const VisitorLogScreen: React.FC = () => {
     });
   }, [visitors, activeTab, searchQuery]);
 
+  const totalCount = useMemo(() => {
+    if (searchQuery.trim()) {
+      return filteredVisitors.length;
+    }
+    return pagination?.total ?? filteredVisitors.length;
+  }, [filteredVisitors.length, pagination?.total, searchQuery]);
+
   const modalVisitor = useMemo(() => {
     if (!apiVisitorDetail) {
       return null;
@@ -184,7 +191,7 @@ const VisitorLogScreen: React.FC = () => {
                     isActive ? styles.activeTabText : styles.inactiveTabText,
                   ]}
                 >
-                  {tab.label}
+                  {`${tab.label} (${totalCount})`}
                 </Text>
               </TouchableOpacity>
             );
@@ -193,7 +200,7 @@ const VisitorLogScreen: React.FC = () => {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>VISITOR ENTRIES</Text>
-          <Text style={styles.countText}>{filteredVisitors.length}</Text>
+          <Text style={styles.countText}>{totalCount}</Text>
         </View>
       </View>
 
@@ -343,9 +350,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   countText: {
-    fontFamily: FONTS.REGULAR_OUTFIT,
+    fontFamily: FONTS.MEDIUM_OUTFIT,
     fontSize: FONTSIZE.xsmall,
-    color: COLORS.textSecondary,
+    color: COLORS.darkText,
   },
   listContent: {
     flexGrow: 1,
