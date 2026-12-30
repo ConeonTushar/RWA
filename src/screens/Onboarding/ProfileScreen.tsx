@@ -251,6 +251,7 @@ const ProfileScreen = () => {
                 activeOpacity={0.8}
                 onPress={handleProfilePhotoPress}
               >
+                {console.log('==========>', profileImage)}
                 {profileImage?.uri || existingProfileImageUrl ? (
                   <Image
                     source={{

@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit';
+import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import authReducer from '../screens/Onboarding/Services/Auth.slices';
 import societyRegisterReducer from '../screens/Onboarding/Register/Services/SocietyRegister.slices';
 import homeScreenReducer from '../screens/HomeScreen/Services/HomeScreenSlices';
@@ -18,27 +18,36 @@ import incidentsReducer from '../screens/Incidents/Services/IncidentsSlices';
 import visitorsReducer from '../screens/Visitors/Services/VisitorsSlices';
 import notificationsReducer from '../screens/Notifications/Services/NotificationsSlices';
 
+const appReducer = combineReducers({
+  auth: authReducer,
+  societyRegister: societyRegisterReducer,
+  homeScreen: homeScreenReducer,
+  complaints: complaintsReducer,
+  money: moneyReducer,
+  notices: noticesReducer,
+  emergencyBroadcast: emergencyBroadcastReducer,
+  polls: pollsReducer,
+  guards: guardsReducer,
+  promotionBanner: promotionBannerReducer,
+  residents: residentsReducer,
+  sos: sosReducer,
+  events: eventsReducer,
+  approvals: approvalsReducer,
+  dailyHelp: dailyHelpReducer,
+  incidents: incidentsReducer,
+  visitors: visitorsReducer,
+  notifications: notificationsReducer,
+});
+
+const rootReducer: typeof appReducer = (state, action) => {
+  if (action.type === 'auth/logout') {
+    return appReducer(undefined, action);
+  }
+  return appReducer(state, action);
+};
+
 const Store = configureStore({
-  reducer: {
-    auth: authReducer,
-    societyRegister: societyRegisterReducer,
-    homeScreen: homeScreenReducer,
-    complaints: complaintsReducer,
-    money: moneyReducer,
-    notices: noticesReducer,
-    emergencyBroadcast: emergencyBroadcastReducer,
-    polls: pollsReducer,
-    guards: guardsReducer,
-    promotionBanner: promotionBannerReducer,
-    residents: residentsReducer,
-    sos: sosReducer,
-    events: eventsReducer,
-    approvals: approvalsReducer,
-    dailyHelp: dailyHelpReducer,
-    incidents: incidentsReducer,
-    visitors: visitorsReducer,
-    notifications: notificationsReducer,
-  },
+  reducer: rootReducer,
   middleware: getDefaultMiddleware =>
     getDefaultMiddleware({
       serializableCheck: false,

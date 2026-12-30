@@ -210,6 +210,7 @@ const MoreScreen = () => {
       // Proceed with local token cleanup even if logout API fails
     } finally {
       await asyncStorageService.removeItem(RWA_USER_TOKEN_KEY);
+      await asyncStorageService.clearAll();
       dispatch(logout());
       setIsLoggingOut(false);
       const rootNavigation = navigation.getParent() ?? navigation;
