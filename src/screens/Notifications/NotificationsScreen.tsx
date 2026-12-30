@@ -806,6 +806,7 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: COLORS.inputBorder,
     marginHorizontal: wp(5),
+    marginVertical: hp(0.2),
   },
   emptyContainer: {
     alignItems: 'center',
