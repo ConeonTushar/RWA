@@ -11,6 +11,7 @@ import {
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import ApprovalStatusBadge, { BadgeVariant } from './ApprovalStatusBadge';
+import VectorIcon from '../elements/VectorIcon';
 
 const resolveBadgeVariant = (
   badgeVariant?: BadgeVariant,
@@ -84,7 +85,14 @@ const ApprovalRequestCard: React.FC<ApprovalRequestCardProps> = ({
               style={styles.avatarPlaceholder}
             />
           ) : (
-            <View style={styles.avatarPlaceholder} />
+            <View style={styles.avatarPlaceholder}>
+              <VectorIcon
+                type="Feather"
+                name="user"
+                size={wp(5.5)}
+                color={COLORS.textSecondary}
+              />
+            </View>
           )}
 
           {/* Title and Subtitle */}
@@ -160,6 +168,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     marginRight: wp(3),
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   headerInfo: {
     flex: 1,

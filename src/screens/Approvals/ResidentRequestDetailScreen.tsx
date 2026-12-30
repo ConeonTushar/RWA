@@ -329,16 +329,21 @@ const ResidentRequestDetailScreen: React.FC = () => {
                 />
               </View>
             </View>
-
-            {/* Action Buttons: Approve, Reject, Ask for more information */}
-            <ApprovalDetailActionButtons
-              onApprove={handleApprove}
-              onReject={handleReject}
-              onAskMoreInfo={handleAskMoreInfo}
-            />
           </>
         )}
       </ScrollView>
+
+      {/* Fixed Bottom Action Buttons: Approve, Reject, Ask for more information */}
+      {!(detailLoading && !detail) ? (
+        <View style={styles.footerContainer}>
+          <ApprovalDetailActionButtons
+            onApprove={handleApprove}
+            onReject={handleReject}
+            onAskMoreInfo={handleAskMoreInfo}
+            containerStyle={styles.footerButtons}
+          />
+        </View>
+      ) : null}
 
       {/* Confirmation Modal for Approve Request */}
       <ApproveRequestModal
@@ -366,7 +371,19 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingTop: Platform.OS === 'ios' ? hp(1) : 0,
-    paddingBottom: hp(4),
+    paddingBottom: hp(3),
+  },
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.2),
+    paddingBottom: hp(1),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
+  },
+  footerButtons: {
+    marginTop: 0,
+    paddingBottom: 0,
   },
   topCard: {
     marginTop: hp(1.5),
