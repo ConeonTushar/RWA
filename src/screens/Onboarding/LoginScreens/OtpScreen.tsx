@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   NativeSyntheticEvent,
   Platform,
@@ -12,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, FONTS, FONTSIZE } from '../../../utils/font';
@@ -52,12 +54,28 @@ const OtpScreen = () => {
   const loading = useAppSelector(selectAuthLoading);
   const storedMobile = useAppSelector(selectAuthMobile);
 
+  const insets = useSafeAreaInsets();
   const [otp, setOtp] = useState<string[]>(['', '', '', '']);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [error, setError] = useState<string>('');
 
   const inputRefs = useRef<Array<any>>([]);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const isSubmittingRef = useRef(false);
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const subscription = Keyboard.addListener(showEvent, () => {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 60);
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   const mobileNumber = route.params?.mobile || storedMobile;
   const maskedMobile = mobileNumber
@@ -253,10 +271,13 @@ const OtpScreen = () => {
 
       <KeyboardAvoidingView
         style={styles.keyboardView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? vs(10) : 0}
+        behavior="padding"
+        keyboardVerticalOffset={
+          Platform.OS === 'ios' ? Math.max(insets.top, vs(10)) : insets.top
+        }
       >
         <ScrollView
+          ref={scrollViewRef}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
@@ -319,7 +340,10 @@ const OtpScreen = () => {
                       value={digit}
                       onChangeText={text => handleOtpChange(text, index)}
                       onKeyPress={e => handleKeyPress(e, index)}
-                      onFocus={() => setFocusedIndex(index)}
+                      onFocus={() => {
+                        setFocusedIndex(index);
+                        scrollViewRef.current?.scrollToEnd({ animated: true });
+                      }}
                       onBlur={() => setFocusedIndex(null)}
                       keyboardType="number-pad"
                       maxLength={1}
