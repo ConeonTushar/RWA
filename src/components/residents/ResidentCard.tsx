@@ -11,6 +11,7 @@ import {
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import { ResidentItemData, ResidentStatus } from './types';
+import VectorIcon from '../elements/VectorIcon';
 
 export interface ResidentCardProps {
   resident: ResidentItemData;
@@ -19,10 +20,7 @@ export interface ResidentCardProps {
   containerStyle?: StyleProp<ViewStyle>;
 }
 
-const STATUS_STYLE_MAP: Record<
-  ResidentStatus,
-  { bg: string; text: string }
-> = {
+const STATUS_STYLE_MAP: Record<ResidentStatus, { bg: string; text: string }> = {
   Active: {
     bg: COLORS.approvalChipActiveBg,
     text: COLORS.badgeGreenText,
@@ -49,11 +47,7 @@ const ResidentCard: React.FC<ResidentCardProps> = ({
     <TouchableOpacity
       activeOpacity={0.75}
       onPress={() => onPress?.(resident)}
-      style={[
-        styles.card,
-        showDivider && styles.dashedDivider,
-        containerStyle,
-      ]}
+      style={[styles.card, showDivider && styles.dashedDivider, containerStyle]}
     >
       {resident.profileImage ? (
         <Image
@@ -61,7 +55,14 @@ const ResidentCard: React.FC<ResidentCardProps> = ({
           style={styles.avatarCircle}
         />
       ) : (
-        <View style={styles.avatarCircle} />
+        <View style={styles.avatarCircle}>
+          <VectorIcon
+            type="Feather"
+            name="user"
+            size={wp(6)}
+            color={COLORS.textSecondary}
+          />
+        </View>
       )}
 
       <View style={styles.infoColumn}>
@@ -104,6 +105,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     marginRight: wp(3.5),
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   infoColumn: {
     flex: 1,

@@ -719,7 +719,6 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   scrollContent: {
-    paddingHorizontal: wp(5),
     paddingBottom: hp(4),
   },
   sectionContainer: {
@@ -730,17 +729,16 @@ const styles = StyleSheet.create({
     fontSize: FONTSIZE.xxsmall,
     color: COLORS.darkText,
     letterSpacing: 0.8,
+    paddingHorizontal: wp(5),
     marginTop: hp(1),
-    marginBottom: hp(1.8),
+    marginBottom: hp(1.2),
   },
   cardContainer: {
-    paddingVertical: hp(0.5),
+    paddingHorizontal: wp(5),
+    paddingVertical: hp(1.4),
   },
   cardContainerUnread: {
     backgroundColor: COLORS.badgeGreenBg,
-    borderRadius: 12,
-    paddingHorizontal: wp(3),
-    paddingVertical: hp(1),
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -807,7 +805,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderStyle: 'dashed',
     borderColor: COLORS.inputBorder,
-    marginVertical: hp(1.8),
+    marginHorizontal: wp(5),
   },
   emptyContainer: {
     alignItems: 'center',
