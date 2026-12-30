@@ -13,7 +13,10 @@ const AppNavigator = () => {
   }
 
   return (
-    <SafeAreaView edges={['top']} style={appNavigatoStyle.viewContainer}>
+    <SafeAreaView
+      edges={isAndroid ? ['top', 'bottom'] : ['top']}
+      style={appNavigatoStyle.viewContainer}
+    >
       <Routes />
     </SafeAreaView>
   );

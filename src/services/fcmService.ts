@@ -163,6 +163,11 @@ export const extractNotificationContent = (
  * Navigates to the notifications screen once NavigationContainer is ready.
  * Queues the notification if called during cold start before NavigationContainer mounts.
  */
+const isSosNotification = (remoteMessage?: RemoteMessage | null): boolean => {
+  const type = remoteMessage?.data?.type;
+  return typeof type === 'string' && type.trim().toLowerCase() === 'sos';
+};
+
 export const navigateToNotificationTarget = (
   remoteMessage?: RemoteMessage | null,
 ): void => {
@@ -174,15 +179,12 @@ export const navigateToNotificationTarget = (
     if (navigationRef.current?.isReady?.()) {
       pendingNavigationNotification = null;
       const data = remoteMessage.data ?? {};
-      const isSos =
-        (typeof data.type === 'string' && data.type.toLowerCase() === 'sos') ||
-        Boolean(data.sosId);
+      const alertId =
+        typeof data.sosId === 'string' || typeof data.sosId === 'number'
+          ? data.sosId
+          : undefined;
 
-      if (isSos) {
-        const alertId =
-          typeof data.sosId === 'string' || typeof data.sosId === 'number'
-            ? data.sosId
-            : undefined;
+      if (isSosNotification(remoteMessage) || alertId !== undefined) {
         navigationRef.current.navigate(
           SOS_MONITOR_SCREEN,
           alertId !== undefined ? { alertId } : undefined,
@@ -240,7 +242,7 @@ export const checkInitialNotification = async (
         remoteMessage,
       );
       AsyncStorage.removeItem(PENDING_BG_NOTIFICATION_KEY).catch(() => {});
-      triggerNotificationModal(remoteMessage);
+      triggerNotificationModal(remoteMessage, true);
       return;
     }
 
@@ -273,42 +275,13 @@ export const flushPendingNotification = (): void => {
   navigateToNotificationTarget(queued);
 };
 
-/**
- * Triggers the NotificationOverlayModal for any state (foreground, background, quit).
- * Deduplicates by messageId and queues if the modal hasn't mounted yet.
- */
-export const triggerNotificationModal = (
-  remoteMessage?: RemoteMessage | null,
+const showStandardToastNotification = (
+  remoteMessage: RemoteMessage,
 ): void => {
-  if (!remoteMessage) {
-    return;
-  }
-
   const { title, body, hasContent } = extractNotificationContent(remoteMessage);
   if (!hasContent) {
     return;
   }
-
-  if (
-    remoteMessage.messageId &&
-    remoteMessage.messageId === lastDisplayedMessageId
-  ) {
-    return;
-  }
-  lastDisplayedMessageId = remoteMessage.messageId ?? null;
-
-  if (overlayListeners.size > 0) {
-    overlayListeners.forEach(listener => {
-      try {
-        listener(remoteMessage);
-      } catch (error) {
-        console.warn('[FCM] Overlay listener error:', error);
-      }
-    });
-    return;
-  }
-
-  pendingOverlayNotification = remoteMessage;
 
   Toast.show({
     type: 'info',
@@ -322,6 +295,56 @@ export const triggerNotificationModal = (
       navigateToNotificationTarget(remoteMessage);
     },
   });
+};
+
+/**
+ * Triggers the NotificationOverlayModal ONLY when data.type === "sos".
+ * For all other types (e.g. "acknowledge"), shows a normal toast in foreground
+ * or navigates on tap without opening the modal.
+ */
+export const triggerNotificationModal = (
+  remoteMessage?: RemoteMessage | null,
+  fromTap = false,
+): void => {
+  if (!remoteMessage) {
+    return;
+  }
+
+  const { hasContent } = extractNotificationContent(remoteMessage);
+  if (!hasContent) {
+    return;
+  }
+
+  if (
+    remoteMessage.messageId &&
+    remoteMessage.messageId === lastDisplayedMessageId
+  ) {
+    return;
+  }
+  lastDisplayedMessageId = remoteMessage.messageId ?? null;
+
+  if (!isSosNotification(remoteMessage)) {
+    if (fromTap) {
+      navigateToNotificationTarget(remoteMessage);
+    } else {
+      showStandardToastNotification(remoteMessage);
+    }
+    return;
+  }
+
+  if (overlayListeners.size > 0) {
+    overlayListeners.forEach(listener => {
+      try {
+        listener(remoteMessage);
+      } catch (error) {
+        console.warn('[FCM] Overlay listener error:', error);
+      }
+    });
+    return;
+  }
+
+  pendingOverlayNotification = remoteMessage;
+  showStandardToastNotification(remoteMessage);
 };
 
 const consumePendingBackgroundNotification = async (): Promise<void> => {
@@ -359,7 +382,7 @@ export const registerBackgroundNotificationHandler = (): void => {
     setBackgroundMessageHandler(messaging, async remoteMessage => {
       console.log('[FCM] Background notification received:', remoteMessage);
       try {
-        if (remoteMessage) {
+        if (remoteMessage && isSosNotification(remoteMessage)) {
           await AsyncStorage.setItem(
             PENDING_BG_NOTIFICATION_KEY,
             JSON.stringify(remoteMessage),
@@ -416,7 +439,7 @@ export const setupNotificationListeners = (): (() => void) => {
           remoteMessage,
         );
         AsyncStorage.removeItem(PENDING_BG_NOTIFICATION_KEY).catch(() => {});
-        triggerNotificationModal(remoteMessage);
+        triggerNotificationModal(remoteMessage, true);
       },
     );
     unsubscribers.push(unsubscribeOnOpened);

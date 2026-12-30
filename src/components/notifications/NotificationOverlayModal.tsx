@@ -90,11 +90,7 @@ const NotificationOverlayModal: React.FC = () => {
 
     const data = remoteMessage.data ?? {};
     const type = toLabel(data.type).toLowerCase();
-    const emergency = (
-      toLabel(data.emergencyType) || toLabel(data.sosType)
-    ).toLowerCase();
-    const shouldPlayAlert =
-      type === 'sos' || Boolean(data.sosId) || emergency === 'medical';
+    const shouldPlayAlert = type === 'sos';
 
     if (shouldPlayAlert && !isMuted) {
       playMedicalAlertSound();
@@ -114,7 +110,7 @@ const NotificationOverlayModal: React.FC = () => {
   const { title, body } = extractNotificationContent(remoteMessage);
   const data = remoteMessage.data ?? {};
   const notificationType = toLabel(data.type).toLowerCase();
-  const isSos = notificationType === 'sos' || Boolean(data.sosId);
+  const isSos = notificationType === 'sos';
 
   const residentName = toLabel(data.residentName);
   const towerName = toLabel(data.towerName);

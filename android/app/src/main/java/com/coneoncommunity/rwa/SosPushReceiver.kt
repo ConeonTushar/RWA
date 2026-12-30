@@ -31,6 +31,13 @@ class SosPushReceiver : BroadcastReceiver() {
 
     val payloadJson = buildRemoteMessageJson(extras) ?: return
 
+    // Only auto-launch the full-screen modal for type === "sos"
+    val dataObj = payloadJson.optJSONObject("data")
+    val type = dataObj?.optString("type")?.trim()
+    if (!type.equals("sos", ignoreCase = true)) {
+      return
+    }
+
     val launchIntent = Intent(context, MainActivity::class.java).apply {
       flags = Intent.FLAG_ACTIVITY_NEW_TASK or
         Intent.FLAG_ACTIVITY_SINGLE_TOP or

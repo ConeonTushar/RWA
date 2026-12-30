@@ -84,7 +84,8 @@ type MoneyQuickActionRoute =
   | typeof ADD_EXPENSE_SCREEN
   | typeof SEND_REMINDERS_SCREEN
   | typeof EXPENSE_SUMMARY_SCREEN
-  | typeof REPORTS_SUMMARY_SCREEN;
+  | typeof REPORTS_SUMMARY_SCREEN
+  | typeof CREATE_BILL_SCREEN;
 
 const QUICK_ACTION_ROUTE_BY_ID: Record<number, MoneyQuickActionRoute> = {
   1: DUES_BY_FLAT_SCREEN,
@@ -92,6 +93,7 @@ const QUICK_ACTION_ROUTE_BY_ID: Record<number, MoneyQuickActionRoute> = {
   3: SEND_REMINDERS_SCREEN,
   4: EXPENSE_SUMMARY_SCREEN,
   5: REPORTS_SUMMARY_SCREEN,
+  6: CREATE_BILL_SCREEN,
 };
 
 const resolveQuickActionRoute = (
@@ -116,6 +118,9 @@ const resolveQuickActionRoute = (
   }
   if (normalized.includes('report')) {
     return REPORTS_SUMMARY_SCREEN;
+  }
+  if (normalized.includes('bill')) {
+    return CREATE_BILL_SCREEN;
   }
   return undefined;
 };
