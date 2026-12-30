@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: wp(5),
-    paddingTop: hp(1),
+    paddingTop: Platform.OS === 'ios' ? hp(1) : 0,
     paddingBottom: hp(4),
     justifyContent: 'space-between',
   },

@@ -26,7 +26,7 @@ export const appNavigatoStyle = StyleSheet.create({
   viewContainer: {
     flex: 1,
     backgroundColor: 'white',
-    paddingTop: isAndroid ? 10 : StatusBar.currentHeight,
+    paddingTop: isAndroid ? 0 : StatusBar.currentHeight,
   },
 });
 

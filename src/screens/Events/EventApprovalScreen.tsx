@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Platform,
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -293,7 +294,7 @@ const styles = StyleSheet.create({
   },
   headerWrapper: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(0.8),
+    paddingTop: Platform.OS === 'ios' ? hp(0.8) : 0,
     backgroundColor: COLORS.white,
   },
   scrollContent: {

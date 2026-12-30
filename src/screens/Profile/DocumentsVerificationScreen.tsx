@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -188,7 +189,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingBottom: hp(5),
-    paddingTop: hp(2),
+    paddingTop: Platform.OS === 'ios' ? hp(2) : 0,
     gap: hp(2.6),
   },
   docRow: {

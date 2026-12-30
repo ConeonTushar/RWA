@@ -5,6 +5,7 @@ import {
   Image,
   Modal,
   Platform,
+  RefreshControl,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -85,10 +86,23 @@ const VendorRequestDetailScreen: React.FC = () => {
   const reviewedBy = profile?.id ?? 1;
 
   const [isApproveModalVisible, setIsApproveModalVisible] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<{
     title: string;
     url: string;
   } | null>(null);
+
+  const handleRefresh = useCallback(async () => {
+    if (!merchantId) {
+      return;
+    }
+    setRefreshing(true);
+    try {
+      await dispatch(fetchVendorRequestDetail(merchantId));
+    } finally {
+      setRefreshing(false);
+    }
+  }, [dispatch, merchantId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -238,6 +252,14 @@ const VendorRequestDetailScreen: React.FC = () => {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[COLORS.greenPrimary]}
+            tintColor={COLORS.greenPrimary}
+          />
+        }
       >
         {/* Header */}
         <ResidentRequestHeader
@@ -430,7 +452,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(1),
+    paddingTop: Platform.OS === 'ios' ? hp(1) : 0,
     paddingBottom: hp(3),
   },
   footerContainer: {

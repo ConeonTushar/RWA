@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: wp(5),
-    paddingTop: hp(2),
+    paddingTop: Platform.OS === 'ios' ? hp(2) : 0,
     paddingBottom: hp(1),
   },
   backBtn: {

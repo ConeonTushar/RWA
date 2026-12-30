@@ -11,6 +11,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Platform,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -314,7 +315,7 @@ const styles = StyleSheet.create({
   },
   topContainer: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(0.8),
+    paddingTop: Platform.OS === 'ios' ? hp(0.8) : 0,
     backgroundColor: COLORS.white,
   },
   sectionHeader: {

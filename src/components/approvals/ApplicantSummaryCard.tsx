@@ -11,6 +11,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 import ApprovalStatusBadge, { BadgeVariant } from './ApprovalStatusBadge';
+import VectorIcon from '../elements/VectorIcon';
 
 export interface ApplicantSummaryCardProps {
   name: string;
@@ -42,7 +43,14 @@ const ApplicantSummaryCard: React.FC<ApplicantSummaryCardProps> = ({
       <View style={styles.avatarPlaceholder}>
         {imageUrl ? (
           <Image source={{ uri: imageUrl }} style={styles.avatarImage} />
-        ) : null}
+        ) : (
+          <VectorIcon
+            type="Feather"
+            name="user"
+            size={wp(7.5)}
+            color={COLORS.textSecondary}
+          />
+        )}
       </View>
 
       {/* Text info */}
@@ -90,6 +98,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.cardBorder,
     marginRight: wp(3.5),
     overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   avatarImage: {
     width: '100%',

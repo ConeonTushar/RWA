@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(1),
+    paddingTop: Platform.OS === 'ios' ? hp(1) : 0,
     paddingBottom: hp(4),
   },
   topCard: {

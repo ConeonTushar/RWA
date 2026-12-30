@@ -7,6 +7,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
@@ -312,7 +313,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: wp(5),
-    paddingTop: hp(1.2),
+    paddingTop: Platform.OS === 'ios' ? hp(1.2) : 0,
     paddingBottom: hp(2),
   },
   emptyState: {

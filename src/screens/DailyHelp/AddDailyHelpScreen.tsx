@@ -692,7 +692,7 @@ const styles = StyleSheet.create({
   },
   headerWrapper: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(0.8),
+    paddingTop: Platform.OS === 'ios' ? hp(0.8) : 0,
     backgroundColor: COLORS.white,
   },
   scrollView: {

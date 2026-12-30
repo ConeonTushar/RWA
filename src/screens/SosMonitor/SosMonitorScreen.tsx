@@ -991,7 +991,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: wp(5),
-    paddingTop: hp(1),
+    paddingTop: Platform.OS === 'ios' ? hp(1) : 0,
     paddingBottom: hp(1.5),
   },
   backButton: {

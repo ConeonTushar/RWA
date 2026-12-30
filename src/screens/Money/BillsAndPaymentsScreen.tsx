@@ -9,6 +9,7 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Platform,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   },
   headerWrapper: {
     paddingHorizontal: wp(4),
-    paddingTop: hp(0.5),
+    paddingTop: Platform.OS === 'ios' ? hp(0.5) : 0,
   },
   searchWrapper: {
     paddingHorizontal: wp(5),

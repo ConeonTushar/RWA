@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
   ViewStyle,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -270,7 +271,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingBottom: hp(5),
-    paddingTop: hp(1.5),
+    paddingTop: Platform.OS === 'ios' ? hp(1.5) : 0,
   },
   sectionHeaderRow: {
     flexDirection: 'row',

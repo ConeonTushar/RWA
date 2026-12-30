@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Platform,
 } from 'react-native';
 import moment from 'moment';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
   },
   headerWrapper: {
     paddingHorizontal: wp(4),
-    paddingTop: hp(0.5),
+    paddingTop: Platform.OS === 'ios' ? hp(0.5) : 0,
   },
   scrollContent: {
     paddingHorizontal: wp(5),

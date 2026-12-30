@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import {ActivityIndicator, ScrollView, StyleSheet, View, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS } from '../../utils/font';
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: wp(5),
     paddingBottom: hp(5),
-    paddingTop: hp(2),
+    paddingTop: Platform.OS === 'ios' ? hp(2) : 0,
   },
   rowsGroup: {
     gap: hp(0.4),
