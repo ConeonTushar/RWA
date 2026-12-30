@@ -73,6 +73,7 @@ const VendorRequestDetailScreen: React.FC = () => {
 
   const item = route.params?.item;
   const merchantId =
+    route.params?.merchantId ??
     item?.merchantId ??
     (item?.id ? String(item.id).replace(/^vendor-/, '') : undefined);
 

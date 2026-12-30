@@ -9,7 +9,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Toast from 'react-native-toast-message';
 import type { RemoteMessage } from '@react-native-firebase/messaging';
 import { navigationRef } from '../navigations/types';
-import { NOTIFICATIONS_SCREEN, SOS_MONITOR_SCREEN } from '../navigations/url';
+import {
+  NOTIFICATIONS_SCREEN,
+  SOS_MONITOR_SCREEN,
+  VENDOR_REQUEST_DETAIL_SCREEN,
+} from '../navigations/url';
 
 type MessagingModule = typeof import('@react-native-firebase/messaging');
 type NotificationOverlayListener = (remoteMessage: RemoteMessage) => void;
@@ -168,6 +172,50 @@ const isSosNotification = (remoteMessage?: RemoteMessage | null): boolean => {
   return typeof type === 'string' && type.trim().toLowerCase() === 'sos';
 };
 
+const getVendorRequestMerchantId = (
+  data: Record<string, unknown>,
+): string | number | undefined => {
+  const rawType = toNonEmptyString(data.type).toLowerCase();
+  const rawScreen = toNonEmptyString(data.screen);
+  const rawDeepLink =
+    toNonEmptyString(data.deepLink) ||
+    toNonEmptyString(data.deeplink) ||
+    toNonEmptyString(data.url);
+
+  const deepLinkMatch = rawDeepLink.match(
+    /(?:vendor-request|VendorRequestDetailScreen)\/([^/?#]+)/i,
+  );
+  if (deepLinkMatch?.[1]) {
+    return decodeURIComponent(deepLinkMatch[1]);
+  }
+
+  const isVendorNotification =
+    rawType.includes('vendor') ||
+    rawScreen === VENDOR_REQUEST_DETAIL_SCREEN ||
+    rawDeepLink.includes(VENDOR_REQUEST_DETAIL_SCREEN) ||
+    rawDeepLink.includes('vendor-request');
+
+  if (!isVendorNotification) {
+    return undefined;
+  }
+
+  const candidate =
+    data.merchantId ??
+    data.vendorId ??
+    data.requestId ??
+    data.targetId ??
+    data.id;
+
+  if (typeof candidate === 'string' && candidate.trim().length > 0) {
+    return candidate.trim().replace(/^vendor-/, '');
+  }
+  if (typeof candidate === 'number' && !Number.isNaN(candidate)) {
+    return candidate;
+  }
+
+  return undefined;
+};
+
 export const navigateToNotificationTarget = (
   remoteMessage?: RemoteMessage | null,
 ): void => {
@@ -178,7 +226,7 @@ export const navigateToNotificationTarget = (
   try {
     if (navigationRef.current?.isReady?.()) {
       pendingNavigationNotification = null;
-      const data = remoteMessage.data ?? {};
+      const data = (remoteMessage.data ?? {}) as Record<string, unknown>;
       const alertId =
         typeof data.sosId === 'string' || typeof data.sosId === 'number'
           ? data.sosId
@@ -189,6 +237,22 @@ export const navigateToNotificationTarget = (
           SOS_MONITOR_SCREEN,
           alertId !== undefined ? { alertId } : undefined,
         );
+        return;
+      }
+
+      const merchantId = getVendorRequestMerchantId(data);
+      if (merchantId !== undefined) {
+        navigationRef.current.navigate(VENDOR_REQUEST_DETAIL_SCREEN, {
+          merchantId,
+          item: {
+            id: `vendor-${merchantId}`,
+            merchantId,
+            ...(typeof data.requestId === 'string' ||
+            typeof data.requestId === 'number'
+              ? { requestId: data.requestId }
+              : {}),
+          },
+        });
         return;
       }
 

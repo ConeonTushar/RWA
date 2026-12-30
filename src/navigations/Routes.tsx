@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  LinkingOptions,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { navigationRef } from './types';
 import { flushPendingNotification } from '../services/fcmService';
@@ -193,6 +196,17 @@ import {
 } from '../screens/Profile';
 
 const Stack = createNativeStackNavigator<SCREENPARAMS>();
+const linking: LinkingOptions<SCREENPARAMS> = {
+  prefixes: ['rwa://', 'https://rwa.app'],
+  config: {
+    screens: {
+      [NOTIFICATIONS_SCREEN]: 'notifications',
+      [SOS_MONITOR_SCREEN]: 'sos/:alertId?',
+      [VENDOR_REQUEST_DETAIL_SCREEN]: 'vendor-request/:merchantId?',
+    },
+  },
+};
+
 const Routes = () => {
   const dispatch = useAppDispatch();
   const [initialRoute, setInitialRoute] = useState<keyof SCREENPARAMS | null>(
@@ -261,7 +275,11 @@ const Routes = () => {
   }
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={flushPendingNotification}>
+    <NavigationContainer
+      ref={navigationRef}
+      linking={linking}
+      onReady={flushPendingNotification}
+    >
       <Stack.Navigator
         initialRouteName={initialRoute}
         screenOptions={{ gestureEnabled: false }}

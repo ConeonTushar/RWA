@@ -147,7 +147,9 @@ export type SCREENPARAMS = {
     | undefined;
   [RESIDENT_REQUEST_DETAIL_SCREEN]: { item?: ApprovalItemData } | undefined;
   [REQUEST_MORE_INFO_SCREEN]: RequestMoreInfoScreenParams | undefined;
-  [VENDOR_REQUEST_DETAIL_SCREEN]: { item?: ApprovalItemData } | undefined;
+  [VENDOR_REQUEST_DETAIL_SCREEN]:
+    | { item?: ApprovalItemData; merchantId?: string | number }
+    | undefined;
   [PERMISSION_REQUEST_DETAIL_SCREEN]: { item?: ApprovalItemData } | undefined;
   [BOOKING_APPROVAL_DETAIL_SCREEN]: { item?: ApprovalItemData } | undefined;
   [LOCAL_BUSINESSES_SCREEN]: undefined;
