@@ -46,6 +46,7 @@ type OtpNavigationProp = NativeStackNavigationProp<
 >;
 
 const OTP_LENGTH = 4;
+const RESEND_OTP_SECONDS = 30;
 
 const OtpScreen = () => {
   const navigation = useNavigation<OtpNavigationProp>();
@@ -58,6 +59,17 @@ const OtpScreen = () => {
   const [otp, setOtp] = useState<string[]>(['', '', '', '']);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
   const [error, setError] = useState<string>('');
+  const [secondsLeft, setSecondsLeft] = useState<number>(RESEND_OTP_SECONDS);
+
+  useEffect(() => {
+    if (secondsLeft <= 0) {
+      return;
+    }
+    const timer = setInterval(() => {
+      setSecondsLeft(prev => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [secondsLeft]);
 
   const inputRefs = useRef<Array<any>>([]);
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -227,6 +239,9 @@ const OtpScreen = () => {
   };
 
   const handleResend = async () => {
+    if (secondsLeft > 0 || loading) {
+      return;
+    }
     setOtp(['', '', '', '']);
     setError('');
     dispatch(clearAuthError());
@@ -238,6 +253,7 @@ const OtpScreen = () => {
 
     try {
       const result = await dispatch(resendOtp(mobileNumber)).unwrap();
+      setSecondsLeft(RESEND_OTP_SECONDS);
       const resentOtp = result?.data?.otp ?? result?.data?.data?.otp;
       showToast({
         type: 'success',
@@ -362,14 +378,20 @@ const OtpScreen = () => {
               <Text style={styles.resendQuestion}>
                 Didn’t received the code?
               </Text>
-              <TouchableOpacity
-                onPress={handleResend}
-                disabled={loading}
-                activeOpacity={0.7}
-                style={styles.resendButton}
-              >
-                <Text style={styles.resendText}>Resend OTP</Text>
-              </TouchableOpacity>
+              {secondsLeft > 0 ? (
+                <Text style={styles.resendTimerText}>
+                  Resend OTP in 00:{String(secondsLeft).padStart(2, '0')}
+                </Text>
+              ) : (
+                <TouchableOpacity
+                  onPress={handleResend}
+                  disabled={loading}
+                  activeOpacity={0.7}
+                  style={styles.resendButton}
+                >
+                  <Text style={styles.resendText}>Resend OTP</Text>
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Verify Button */}
@@ -510,6 +532,12 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.SEMI_OUTFIT,
     fontSize: FONTSIZE.tiny,
     color: COLORS.darkText,
+  },
+  resendTimerText: {
+    fontFamily: FONTS.MEDIUM_OUTFIT,
+    fontSize: FONTSIZE.tiny,
+    color: COLORS.textSecondary,
+    paddingVertical: vs(2),
   },
   verifyButtonContainer: {
     paddingTop: vs(8),
