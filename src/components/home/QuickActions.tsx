@@ -17,6 +17,9 @@ export interface QuickActionItem {
   label: string;
   iconName?: string;
   iconType?: IconType;
+  iconColor?: string;
+  textColor?: string;
+  backgroundColor?: string;
   onPress?: () => void;
 }
 
@@ -55,17 +58,30 @@ const QuickActions: React.FC<QuickActionsProps> = ({
             onPress={item.onPress}
             style={styles.actionBtn}
           >
-            <View style={styles.circle}>
+            <View
+              style={[
+                styles.circle,
+                item.backgroundColor
+                  ? { backgroundColor: item.backgroundColor }
+                  : null,
+              ]}
+            >
               {item.iconName && (
                 <VectorIcon
                   type={item.iconType || 'MaterialCommunityIcons'}
                   name={item.iconName}
                   size={18}
-                  color={COLORS.darkText}
+                  color={item.iconColor || COLORS.darkText}
                 />
               )}
             </View>
-            <Text style={styles.actionLabel} numberOfLines={1}>
+            <Text
+              style={[
+                styles.actionLabel,
+                item.textColor ? { color: item.textColor } : null,
+              ]}
+              numberOfLines={1}
+            >
               {item.label}
             </Text>
           </TouchableOpacity>

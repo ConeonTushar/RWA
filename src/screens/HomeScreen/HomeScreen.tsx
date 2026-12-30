@@ -71,8 +71,10 @@ import { resolveOnboardingDestination } from '../Onboarding/Services/onboardingP
 const QUICK_ACTION_ICON_MAP: Record<string, string> = {
   users: 'account-group-outline',
   'user-round': 'account-outline',
+  'user-check': 'account-check-outline',
   'message-square-warning': 'alert-circle-outline',
   wallet: 'wallet-outline',
+  'indian-rupee': 'currency-inr',
   bell: 'bell-outline',
   'calendar-check': 'calendar-check-outline',
 };
@@ -369,6 +371,9 @@ const HomeScreen: React.FC = () => {
       label: item.title,
       iconName: QUICK_ACTION_ICON_MAP[item.icon] || 'circle-outline',
       iconType: 'MaterialCommunityIcons',
+      iconColor: item.iconColor,
+      textColor: item.textColor,
+      backgroundColor: item.backgroundColor,
       onPress: () => navigateByScreenKey(item.action?.screen),
     }));
   }, [navigateByScreenKey, quickActionsData]);
@@ -472,7 +477,16 @@ const HomeScreen: React.FC = () => {
                     {colIndex > 0 && <View style={styles.statsGap} />}
                     <StatCard
                       title={stat.title}
-                      value={stat.value ?? 0}
+                      value={stat.formattedValue ?? stat.value ?? 0}
+                      iconName={
+                        stat.icon ? QUICK_ACTION_ICON_MAP[stat.icon] : undefined
+                      }
+                      iconColor={stat.iconColor}
+                      iconBgColor={stat.iconBgColor}
+                      textColor={stat.textColor}
+                      backgroundColor={stat.backgroundColor}
+                      borderColor={stat.borderColor}
+                      gradientColors={stat.gradientColors}
                       onPress={() => navigateByScreenKey(stat.action?.screen)}
                     />
                   </React.Fragment>

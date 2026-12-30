@@ -10,6 +10,7 @@ import {
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { formatMoneyValue, hp, wp } from '../../utils/helper';
 import VectorIcon, { IconType } from '../elements/VectorIcon';
+import LinearGradient from 'react-native-linear-gradient';
 
 export interface StatCardProps {
   title: string;
@@ -18,6 +19,12 @@ export interface StatCardProps {
   isMoney?: boolean;
   iconName?: string;
   iconType?: IconType;
+  iconColor?: string;
+  iconBgColor?: string;
+  textColor?: string;
+  backgroundColor?: string;
+  borderColor?: string;
+  gradientColors?: string[];
   onPress?: () => void;
   containerStyle?: StyleProp<ViewStyle>;
 }
@@ -62,6 +69,12 @@ const StatCard: React.FC<StatCardProps> = ({
   isMoney,
   iconName,
   iconType = 'MaterialCommunityIcons',
+  iconColor,
+  iconBgColor,
+  textColor,
+  backgroundColor,
+  borderColor,
+  gradientColors,
   onPress,
   containerStyle,
 }) => {
@@ -70,20 +83,41 @@ const StatCard: React.FC<StatCardProps> = ({
   const displaySubValue =
     subValue && shouldFormatMoney ? formatMoneyValue(subValue, '') : subValue;
   const resolvedIconName = iconName || getDefaultStatIcon(title);
+  const hasGradient =
+    Array.isArray(gradientColors) && gradientColors.length >= 2;
   return (
     <TouchableOpacity
       activeOpacity={onPress ? 0.75 : 1}
       onPress={onPress}
-      style={[styles.card, containerStyle]}
+      style={[
+        styles.card,
+        backgroundColor ? { backgroundColor } : null,
+        borderColor ? { borderColor } : null,
+        containerStyle,
+      ]}
     >
+      {hasGradient ? (
+        <LinearGradient
+          colors={gradientColors}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+
       {/* Top row: Circle placeholder/icon + Label */}
       <View style={styles.topRow}>
-        <View style={styles.circlePlaceholder}>
+        <View
+          style={[
+            styles.circlePlaceholder,
+            iconBgColor ? { backgroundColor: iconBgColor } : null,
+          ]}
+        >
           <VectorIcon
             type={iconType}
             name={resolvedIconName}
             size={12}
-            color={COLORS.textSecondary}
+            color={iconColor || COLORS.textSecondary}
           />
         </View>
         <Text style={styles.titleText} numberOfLines={1}>
@@ -93,7 +127,9 @@ const StatCard: React.FC<StatCardProps> = ({
 
       {/* Bottom row: Primary stat value + optional subValue */}
       <View style={styles.valueRow}>
-        <Text style={styles.valueText}>{displayValue}</Text>
+        <Text style={[styles.valueText, textColor ? { color: textColor } : null]}>
+          {displayValue}
+        </Text>
         {displaySubValue ? (
           <Text style={styles.subValueText}> {displaySubValue}</Text>
         ) : null}
@@ -112,6 +148,7 @@ const styles = StyleSheet.create({
     padding: wp(3.5),
     borderWidth: 1,
     borderColor: COLORS.statCardBorder,
+    overflow: 'hidden',
     shadowColor: COLORS.shadowBlack,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,

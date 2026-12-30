@@ -9,6 +9,9 @@ export interface StatData {
   value: string | number;
   subValue?: string;
   iconName?: string;
+  iconColor?: string;
+  textColor?: string;
+  backgroundColor?: string;
   onPress?: () => void;
 }
 

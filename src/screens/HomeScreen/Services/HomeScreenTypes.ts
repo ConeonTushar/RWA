@@ -33,8 +33,11 @@ export interface DashboardEmergencySection {
   description: string;
   icon: string;
   iconColor: string;
+  iconBgColor?: string;
   textColor: string;
   backgroundColor: string;
+  borderColor?: string;
+  gradientColors?: string[];
   action: DashboardAction;
 }
 
@@ -42,10 +45,17 @@ export interface DashboardStatistic {
   id: string;
   title: string;
   value: number | string | null;
+  formattedValue?: string;
+  totalValue?: number | string | null;
+  formattedTotalValue?: string;
+  subtitle?: string;
   icon: string;
   iconColor: string;
+  iconBgColor?: string;
   textColor: string;
   backgroundColor: string;
+  borderColor?: string;
+  gradientColors?: string[];
   action: DashboardAction;
 }
 

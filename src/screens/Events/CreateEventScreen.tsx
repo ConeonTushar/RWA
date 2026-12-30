@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboardHeight } from '../../hooks';
 import DateTimePicker, {
   DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
@@ -58,6 +60,8 @@ const CreateEventScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<SCREENPARAMS>>();
   const route = useRoute<RouteProp<SCREENPARAMS, typeof CREATE_EVENT_SCREEN>>();
   const dispatch = useAppDispatch();
+  const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
 
   const eventToEdit = route.params?.eventToEdit;
   const isEditMode = Boolean(eventToEdit);
@@ -321,8 +325,14 @@ const CreateEventScreen: React.FC = () => {
 
   return (
     <KeyboardAvoidingView
-      style={styles.screen}
+      style={[
+        styles.screen,
+        Platform.OS === 'android' && keyboardHeight > 0
+          ? { paddingBottom: keyboardHeight }
+          : null,
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
       <View style={styles.headerWrapper}>
         <EventHeader
@@ -332,6 +342,7 @@ const CreateEventScreen: React.FC = () => {
       </View>
 
       <ScrollView
+        style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -511,15 +522,21 @@ const CreateEventScreen: React.FC = () => {
           keyboardType="numeric"
           containerStyle={styles.fieldSpacing}
         />
+      </ScrollView>
 
+      <View
+        style={[
+          styles.footerContainer,
+          { paddingBottom: Math.max(insets.bottom, hp(2)) },
+        ]}
+      >
         <SubmitButton
           title={isEditMode ? 'Save Changes' : 'Publish'}
           onPress={handleSubmit}
           loading={submitting}
           disabled={submitting}
-          containerStyle={styles.publishBtnContainer}
         />
-      </ScrollView>
+      </View>
 
       <Modal
         visible={Boolean(activePicker) && Platform.OS === 'ios'}
@@ -594,11 +611,14 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? hp(0.8) : 0,
     backgroundColor: COLORS.white,
   },
+  scrollView: {
+    flex: 1,
+  },
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: wp(5),
     paddingTop: hp(1),
-    paddingBottom: hp(4),
+    paddingBottom: hp(2.5),
   },
   fieldSpacing: {
     marginBottom: hp(2),
@@ -638,8 +658,12 @@ const styles = StyleSheet.create({
     marginTop: hp(0.5),
     marginBottom: hp(1.6),
   },
-  publishBtnContainer: {
-    paddingTop: hp(1.5),
+  footerContainer: {
+    paddingHorizontal: wp(5),
+    paddingTop: hp(1.4),
+    backgroundColor: COLORS.white,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.cardBorder,
   },
   modalBackdrop: {
     flex: 1,
