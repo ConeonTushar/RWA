@@ -3,33 +3,95 @@ import { StyleSheet, Text, View, StyleProp, ViewStyle } from 'react-native';
 import { COLORS, FONTS, FONTSIZE } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
 
+export type ComplaintStatVariant = 'default' | 'open' | 'in_progress' | 'overdue';
+
 export interface ComplaintStatCardProps {
   count: string | number;
   label: string;
   isAlert?: boolean;
+  variant?: ComplaintStatVariant;
+  countColor?: string;
+  backgroundColor?: string;
+  borderColor?: string;
   containerStyle?: StyleProp<ViewStyle>;
 }
+
+const getVariantColors = (
+  variant: ComplaintStatVariant,
+  isAlert: boolean,
+) => {
+  const resolvedVariant: ComplaintStatVariant =
+    variant !== 'default' ? variant : isAlert ? 'overdue' : 'default';
+
+  switch (resolvedVariant) {
+    case 'open':
+      return {
+        backgroundColor: COLORS.badgeWarningBg,
+        borderColor: COLORS.approvalPeachBorder,
+        countColor: COLORS.badgeWarningText,
+        labelColor: COLORS.badgeWarningText,
+      };
+    case 'in_progress':
+      return {
+        backgroundColor: COLORS.badgeGreenBg,
+        borderColor: COLORS.applicantMintBorder,
+        countColor: COLORS.approvalChipActiveText,
+        labelColor: COLORS.approvalChipActiveText,
+      };
+    case 'overdue':
+      return {
+        backgroundColor: COLORS.badgeUrgentBg,
+        borderColor: COLORS.sosGradientStart,
+        countColor: COLORS.badgeUrgentText,
+        labelColor: COLORS.badgeUrgentText,
+      };
+    case 'default':
+    default:
+      return {
+        backgroundColor: COLORS.white,
+        borderColor: COLORS.cardBorder,
+        countColor: COLORS.darkText,
+        labelColor: COLORS.textSecondary,
+      };
+  }
+};
 
 const ComplaintStatCard: React.FC<ComplaintStatCardProps> = ({
   count,
   label,
   isAlert = false,
+  variant = 'default',
+  countColor,
+  backgroundColor,
+  borderColor,
   containerStyle,
 }) => {
   const formattedCount =
     typeof count === 'number' ? count.toString().padStart(2, '0') : count;
+  const palette = getVariantColors(variant, isAlert);
 
   return (
-    <View style={[styles.card, containerStyle]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: backgroundColor ?? palette.backgroundColor,
+          borderColor: borderColor ?? palette.borderColor,
+        },
+        containerStyle,
+      ]}
+    >
       <Text
         style={[
           styles.countText,
-          { color: isAlert ? COLORS.red : COLORS.darkText },
+          { color: countColor ?? palette.countColor },
         ]}
       >
         {formattedCount}
       </Text>
-      <Text style={styles.labelText}>{label}</Text>
+      <Text style={[styles.labelText, { color: palette.labelColor }]}>
+        {label}
+      </Text>
     </View>
   );
 };
@@ -49,9 +111,18 @@ export const ComplaintStatsSummary: React.FC<ComplaintStatsSummaryProps> = ({
 }) => {
   return (
     <View style={[styles.summaryRow, containerStyle]}>
-      <ComplaintStatCard count={openCount} label="Open" />
-      <ComplaintStatCard count={inProgressCount} label="In Progress" />
-      <ComplaintStatCard count={overdueCount} label="Overdue" isAlert />
+      <ComplaintStatCard count={openCount} label="Open" variant="open" />
+      <ComplaintStatCard
+        count={inProgressCount}
+        label="In Progress"
+        variant="in_progress"
+      />
+      <ComplaintStatCard
+        count={overdueCount}
+        label="Overdue"
+        variant="overdue"
+        isAlert
+      />
     </View>
   );
 };
