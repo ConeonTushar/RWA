@@ -13,6 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../../utils/font';
 import { hp, wp } from '../../utils/helper';
+import { showToast } from '../../services/helper';
 import ImagePickerModal, { PickedImage } from '../../utils/ImagePickerModal';
 import InputBox from '../../components/elements/InputBox';
 import SubmitButton from '../../components/elements/SubmitButton';
@@ -207,18 +208,21 @@ const CreateNoticeScreen: React.FC = () => {
         response?.data?.noticeId,
       );
       route.params?.onCreateNotice?.(newNotice);
-      Alert.alert(
-        'Notice published',
-        response?.message || 'Your notice has been published.',
-        [{ text: 'OK', onPress: () => navigation.goBack() }],
-      );
+      showToast({
+        type: 'success',
+        title: 'Notice published',
+        message: response?.message || 'Your notice has been published.',
+      });
+      navigation.goBack();
     } catch (error: any) {
-      Alert.alert(
-        'Publish failed',
-        typeof error === 'string'
-          ? error
-          : error?.message || 'Unable to publish notice.',
-      );
+      showToast({
+        type: 'error',
+        title: 'Publish failed',
+        message:
+          typeof error === 'string'
+            ? error
+            : error?.message || 'Unable to publish notice.',
+      });
     }
   };
 
@@ -346,6 +350,7 @@ const CreateNoticeScreen: React.FC = () => {
           <InputBox
             label="Title"
             required
+            maxLength={50}
             value={title}
             onChangeText={setTitle}
             placeholder="For example Water supply cut on Friday"
@@ -356,6 +361,7 @@ const CreateNoticeScreen: React.FC = () => {
             label="Message"
             required
             multiline
+            maxLength={150}
             numberOfLines={4}
             value={message}
             onChangeText={setMessage}

@@ -69,7 +69,8 @@ const CreateEventScreen: React.FC = () => {
   const createLoading = useAppSelector(selectCreateEventLoading);
   const updateLoading = useAppSelector(selectUpdateEventLoading);
   const { uploadToS3, uploadLoading } = useS3Upload();
-  const submitting = (isEditMode ? updateLoading : createLoading) || uploadLoading;
+  const submitting =
+    (isEditMode ? updateLoading : createLoading) || uploadLoading;
 
   const [eventName, setEventName] = useState(eventToEdit?.name ?? '');
   const [subtitle, setSubtitle] = useState(eventToEdit?.subtitle ?? '');
@@ -280,7 +281,8 @@ const CreateEventScreen: React.FC = () => {
         endTime: formattedEndTime,
         location: venue.trim(),
         rsvpCount: 0,
-        maxGuests: Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 100,
+        maxGuests:
+          Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 100,
         rsvpOpen: true,
         feePerPerson: !isFree ? String(parsedFee) : undefined,
         isFree,
@@ -318,8 +320,8 @@ const CreateEventScreen: React.FC = () => {
     activePicker === 'eventDate'
       ? eventDate ?? new Date()
       : activePicker === 'startTime'
-        ? startTime ?? new Date()
-        : endTime ?? new Date();
+      ? startTime ?? new Date()
+      : endTime ?? new Date();
 
   const pickerMode = activePicker === 'eventDate' ? 'date' : 'time';
 
@@ -351,6 +353,7 @@ const CreateEventScreen: React.FC = () => {
           label="Event name"
           required
           value={eventName}
+          maxLength={50}
           onChangeText={setEventName}
           placeholder="Enter event name"
           containerStyle={styles.fieldSpacing}
@@ -359,6 +362,7 @@ const CreateEventScreen: React.FC = () => {
         <InputBox
           label="Subtitle (optional)"
           value={subtitle}
+          maxLength={100}
           onChangeText={setSubtitle}
           placeholder="Enter short subtitle"
           containerStyle={styles.fieldSpacing}
@@ -367,6 +371,7 @@ const CreateEventScreen: React.FC = () => {
         <InputBox
           label="Venue"
           required
+          maxLength={100}
           value={venue}
           onChangeText={setVenue}
           placeholder="e.g. Central Park, Clubhouse Area"
@@ -376,6 +381,7 @@ const CreateEventScreen: React.FC = () => {
         <InputBox
           label="Description (optional)"
           value={description}
+          maxLength={150}
           onChangeText={setDescription}
           placeholder="Add event details"
           multiline
@@ -554,10 +560,13 @@ const CreateEventScreen: React.FC = () => {
                 {activePicker === 'eventDate'
                   ? 'Select event date'
                   : activePicker === 'startTime'
-                    ? 'Select start time'
-                    : 'Select end time'}
+                  ? 'Select start time'
+                  : 'Select end time'}
               </Text>
-              <TouchableOpacity activeOpacity={0.7} onPress={handleIosPickerDone}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={handleIosPickerDone}
+              >
                 <Text style={styles.iosPickerDone}>Done</Text>
               </TouchableOpacity>
             </View>
@@ -565,7 +574,9 @@ const CreateEventScreen: React.FC = () => {
               value={pickerValue}
               mode={pickerMode}
               display="spinner"
-              minimumDate={activePicker === 'eventDate' ? new Date() : undefined}
+              minimumDate={
+                activePicker === 'eventDate' ? new Date() : undefined
+              }
               onChange={handlePickerChange}
             />
           </Pressable>

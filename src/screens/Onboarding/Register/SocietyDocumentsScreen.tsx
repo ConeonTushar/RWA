@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -95,7 +94,6 @@ const SocietyDocumentsScreen = () => {
   >({});
   const [activeUploadKey, setActiveUploadKey] = useState<DocKey | null>(null);
   const [uploadModalVisible, setUploadModalVisible] = useState(false);
-  const [hasSubmitted, setHasSubmitted] = useState(false);
 
   useEffect(() => {
     if (societyId) {
@@ -164,18 +162,6 @@ const SocietyDocumentsScreen = () => {
     setActiveUploadKey(null);
   };
 
-  const validate = () => {
-    if (!uploadedDocs.idFront) {
-      Alert.alert(
-        'Required Document',
-        'Please upload your ID proof (front) to continue.',
-        [{ text: 'OK' }],
-      );
-      return false;
-    }
-    return true;
-  };
-
   const toFilePayload = (doc?: DocumentInfo) =>
     doc?.uri && !doc.isRemote
       ? {
@@ -186,11 +172,6 @@ const SocietyDocumentsScreen = () => {
       : undefined;
 
   const handleContinue = async () => {
-    setHasSubmitted(true);
-    if (!validate()) {
-      return;
-    }
-
     if (!societyId) {
       showToast({
         type: 'error',
@@ -237,29 +218,19 @@ const SocietyDocumentsScreen = () => {
       case 'bylaws':
         return 'Society bylaws';
       case 'idFront':
-        return 'ID proof (front)*';
+        return 'ID proof (front)';
       case 'idBack':
         return 'ID proof (back, if any)';
     }
   };
 
-  const renderUploadCard = (
-    key: DocKey,
-    title: string,
-    subtitle: string,
-    isMandatory: boolean = false,
-  ) => {
+  const renderUploadCard = (key: DocKey, title: string, subtitle: string) => {
     const doc = uploadedDocs[key];
-    const isError = hasSubmitted && isMandatory && !doc;
 
     return (
       <TouchableOpacity
         key={key}
-        style={[
-          styles.uploadCard,
-          isError && styles.uploadCardError,
-          doc && styles.uploadCardUploaded,
-        ]}
+        style={[styles.uploadCard, doc && styles.uploadCardUploaded]}
         activeOpacity={0.7}
         onPress={() => handleCardPress(key)}
       >
@@ -377,12 +348,11 @@ const SocietyDocumentsScreen = () => {
               {/* Section Header */}
               <Text style={styles.sectionHeader}>Your ID Proof</Text>
 
-              {/* Card 3: ID proof (front)* */}
+              {/* Card 3: ID proof (front) */}
               {renderUploadCard(
                 'idFront',
-                'ID proof (front)*',
+                'ID proof (front)',
                 'Upload a valid government-issued identity document.',
-                true,
               )}
 
               {/* Card 4: ID proof (back, if any) */}
@@ -501,10 +471,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4FBF7',
     borderWidth: 1,
     borderColor: '#D1FAE5',
-  },
-  uploadCardError: {
-    borderWidth: 1,
-    borderColor: COLORS.red,
   },
   cardHeaderRow: {
     flexDirection: 'row',

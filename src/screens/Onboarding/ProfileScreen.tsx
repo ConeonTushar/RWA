@@ -13,6 +13,7 @@ import {
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAndroidKeyboardHeight } from '../../hooks';
 import InputBox from '../../components/elements/InputBox';
 import CustomDropdown, {
   DropdownItem,
@@ -48,6 +49,7 @@ const ProfileScreen = () => {
   const route = useRoute<RouteProp<SCREENPARAMS, typeof PROFILE_SCREEN>>();
   const isFromProfile = Boolean(route.params?.fromProfile);
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useAndroidKeyboardHeight();
   const dispatch = useAppDispatch();
   const loading = useAppSelector(selectAuthLoading);
   const roles = useAppSelector(selectRoles);
@@ -205,7 +207,12 @@ const ProfileScreen = () => {
       />
 
       <KeyboardAvoidingView
-        style={styles.keyboardView}
+        style={[
+          styles.keyboardView,
+          Platform.OS === 'android' && keyboardHeight > 0
+            ? { paddingBottom: keyboardHeight }
+            : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
       >
@@ -213,6 +220,7 @@ const ProfileScreen = () => {
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
@@ -318,7 +326,12 @@ const ProfileScreen = () => {
         <View
           style={[
             styles.footerContainer,
-            { paddingBottom: Math.max(insets.bottom, vs(16)) },
+            {
+              paddingBottom:
+                Platform.OS === 'android' && keyboardHeight > 0
+                  ? vs(12)
+                  : Math.max(insets.bottom, vs(16)),
+            },
           ]}
         >
           <SubmitButton
