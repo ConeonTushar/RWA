@@ -176,12 +176,6 @@ const SocietyBasicsScreen = () => {
     if (!societyName.trim()) {
       newErrors.societyName = 'Please enter society name';
     }
-    if (!societyType) {
-      newErrors.societyType = 'Please select society type';
-    }
-    if (!registrationType) {
-      newErrors.registrationType = 'Please select registration type';
-    }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -192,13 +186,14 @@ const SocietyBasicsScreen = () => {
     }
 
     const isEditMode = Boolean(
-      societyId && (isFromProfile || societyDetails?.id || societyDetails?.societyName),
+      societyId &&
+        (isFromProfile || societyDetails?.id || societyDetails?.societyName),
     );
 
     const payload = {
       societyName: societyName.trim(),
-      societyType: String(societyType),
-      registrationType: String(registrationType),
+      societyType: societyType ? String(societyType) : undefined,
+      registrationType: registrationType ? String(registrationType) : undefined,
       registeringAuthority: registeringAuthority
         ? String(registeringAuthority)
         : undefined,
@@ -235,7 +230,7 @@ const SocietyBasicsScreen = () => {
       }
       navigation.navigate(
         SOCIETY_STRUCTURE_SCREEN,
-        (societyId ?? createdSocietyId)
+        societyId ?? createdSocietyId
           ? { societyId: societyId ?? createdSocietyId }
           : undefined,
       );
@@ -244,8 +239,8 @@ const SocietyBasicsScreen = () => {
         typeof err === 'string'
           ? err
           : isEditMode
-            ? 'Failed to update society. Please try again.'
-            : 'Failed to create society. Please try again.';
+          ? 'Failed to update society. Please try again.'
+          : 'Failed to create society. Please try again.';
       showToast({
         type: 'error',
         title: errorMessage,
@@ -351,29 +346,19 @@ const SocietyBasicsScreen = () => {
 
               <CustomDropdown
                 label="Society type"
-                required
                 data={societyTypesData}
                 value={societyType}
-                onChange={val => {
-                  setSocietyType(val);
-                  clearError('societyType');
-                }}
+                onChange={val => setSocietyType(val)}
                 placeholder="Select type"
-                error={errors.societyType}
                 containerStyle={styles.inputSpacing}
               />
 
               <CustomDropdown
                 label="How is your society registered?"
-                required
                 data={registrationTypesData}
                 value={registrationType}
-                onChange={val => {
-                  setRegistrationType(val);
-                  clearError('registrationType');
-                }}
+                onChange={val => setRegistrationType(val)}
                 placeholder="Select registration type"
-                error={errors.registrationType}
                 containerStyle={styles.inputSpacing}
               />
 

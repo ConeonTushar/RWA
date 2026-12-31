@@ -180,14 +180,34 @@ const SocietyDocumentsScreen = () => {
       return;
     }
 
+    const registrationCertificate = toFilePayload(uploadedDocs.registration);
+    const societyBylaws = toFilePayload(uploadedDocs.bylaws);
+    const idProofFront = toFilePayload(uploadedDocs.idFront);
+    const idProofBack = toFilePayload(uploadedDocs.idBack);
+
+    const hasFilesToUpload = Boolean(
+      registrationCertificate ||
+        societyBylaws ||
+        idProofFront ||
+        idProofBack,
+    );
+
+    if (!hasFilesToUpload) {
+      navigation.navigate(
+        SOCIETY_CONTACT_SCREEN,
+        societyId ? { societyId } : undefined,
+      );
+      return;
+    }
+
     try {
       const result = await dispatch(
         uploadSocietyDocuments({
           societyId,
-          registrationCertificate: toFilePayload(uploadedDocs.registration),
-          societyBylaws: toFilePayload(uploadedDocs.bylaws),
-          idProofFront: toFilePayload(uploadedDocs.idFront),
-          idProofBack: toFilePayload(uploadedDocs.idBack),
+          registrationCertificate,
+          societyBylaws,
+          idProofFront,
+          idProofBack,
         }),
       ).unwrap();
 

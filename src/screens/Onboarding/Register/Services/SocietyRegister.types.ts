@@ -2,8 +2,8 @@ import { DropdownItem } from '../../../../components/elements/CustomDropdown';
 
 export interface CreateSocietyPayload {
   societyName: string;
-  societyType: string;
-  registrationType: string;
+  societyType?: string | null;
+  registrationType?: string | null;
   registeringAuthority?: string | null;
   formationYear?: number | null;
 }

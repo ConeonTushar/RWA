@@ -133,21 +133,42 @@ const ProfileScreen = () => {
 
   const validateForm = () => {
     let isValid = true;
+    let firstError = '';
 
     if (!fullName.trim()) {
-      setNameError('Please enter your full name');
+      const msg = 'Please enter your full name';
+      setNameError(msg);
+      if (!firstError) {
+        firstError = msg;
+      }
       isValid = false;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (email.trim() && !emailRegex.test(email.trim())) {
-      setEmailError('Please enter a valid email address');
+      const msg = 'Please enter a valid email address';
+      setEmailError(msg);
+      if (!firstError) {
+        firstError = msg;
+      }
       isValid = false;
     }
 
     if (!role) {
-      setRoleError('Please select your role');
+      const msg = 'Please select your role';
+      setRoleError(msg);
+      if (!firstError) {
+        firstError = msg;
+      }
       isValid = false;
+    }
+
+    if (!isValid && firstError) {
+      showToast({
+        type: 'error',
+        title: firstError,
+        position: 'top',
+      });
     }
 
     return isValid;
@@ -283,6 +304,7 @@ const ProfileScreen = () => {
             <View style={styles.formContainer}>
               <InputBox
                 label="Full Name"
+                required
                 value={fullName}
                 onChangeText={handleFullNameChange}
                 placeholder="Enter your full name"
@@ -306,6 +328,7 @@ const ProfileScreen = () => {
 
               <CustomDropdown
                 label="Role"
+                required
                 data={roleOptions}
                 value={role}
                 onChange={val => {

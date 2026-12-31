@@ -292,8 +292,12 @@ export const createSociety = createAsyncThunk(
     try {
       const body = new FormData();
       body.append('societyName', payload.societyName);
-      body.append('societyType', payload.societyType);
-      body.append('registrationType', payload.registrationType);
+      if (payload.societyType) {
+        body.append('societyType', payload.societyType);
+      }
+      if (payload.registrationType) {
+        body.append('registrationType', payload.registrationType);
+      }
 
       if (payload.registeringAuthority) {
         body.append('registeringAuthority', payload.registeringAuthority);
@@ -335,9 +339,13 @@ export const updateSociety = createAsyncThunk(
       const { societyId, ...fields } = payload;
       const body: Record<string, any> = {
         societyName: fields.societyName,
-        societyType: fields.societyType,
-        registrationType: fields.registrationType,
       };
+      if (fields.societyType) {
+        body.societyType = fields.societyType;
+      }
+      if (fields.registrationType) {
+        body.registrationType = fields.registrationType;
+      }
       if (fields.registeringAuthority) {
         body.registeringAuthority = fields.registeringAuthority;
       }
