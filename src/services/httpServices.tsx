@@ -4,8 +4,8 @@ import { BASE_URL } from '@env';
 import { RWA_USER_TOKEN_KEY } from '../utils/constants';
 import { showToast } from './helper';
 
-// export const URL = BASE_URL;
-export const URL = 'http://172.21.128.60:3002/api/rwa';
+export const URL = BASE_URL;
+// export const URL = 'http://172.21.128.60:3002/api/rwa';
 // export const URL = 'http://172.21.128.117:3000/api/rwa';
 // export const URL = 'http://172.21.128.77:3000/api/rwa';
 export const ROOT_URL = URL.replace(/\/api\/rwa\/?$/, '');
