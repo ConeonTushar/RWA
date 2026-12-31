@@ -181,31 +181,83 @@ const MoneyScreen = () => {
     setPeriodModalVisible(false);
   };
 
-  const stats: MoneyStatItem[] = useMemo(
-    () => [
+  const stats: MoneyStatItem[] = useMemo(() => {
+    if (overview?.statistics && overview.statistics.length > 0) {
+      return overview.statistics.map(stat => ({
+        ...stat,
+        iconName: stat.iconName || stat.icon,
+      }));
+    }
+
+    return [
       {
         id: 'collected',
-        label: 'Collected',
-        value: formatCurrency(overview?.collectedAmount ?? 0),
+        title: 'Collected',
+        value: overview?.collectedAmount ?? 0,
+        formattedValue: formatCurrency(overview?.collectedAmount ?? 0),
+        iconName: 'check-circle-outline',
+        iconColor: '#16794B',
+        iconBgColor: '#B9EBD0',
+        textColor: '#292524',
+        backgroundColor: '#DDF5E8',
+        borderColor: '#B9EBD0',
+        gradientColors: ['#F0FFF7', '#C9F0DC', '#A8E6C5'],
       },
       {
         id: 'pending',
-        label: 'Pending',
-        value: formatCurrency(overview?.pendingAmount ?? 0),
+        title: 'Pending',
+        value: overview?.pendingAmount ?? 0,
+        formattedValue: formatCurrency(overview?.pendingAmount ?? 0),
+        iconName: 'clock-outline',
+        iconColor: '#9A6700',
+        iconBgColor: '#FFE7A3',
+        textColor: '#292524',
+        backgroundColor: '#FFF1CC',
+        borderColor: '#F5D58A',
+        gradientColors: ['#FFF9E8', '#FFE7B3', '#FBD38D'],
+        action: {
+          type: 'navigate',
+          screen: DUES_BY_FLAT_SCREEN,
+        },
       },
       {
         id: 'overdue',
-        label: 'Overdue flats',
-        value: String(overview?.overdueFlats ?? overview?.overdueBills ?? 0),
+        title: 'Overdue flats',
+        value: overview?.overdueFlats ?? overview?.overdueBills ?? 0,
+        formattedValue: String(
+          overview?.overdueFlats ?? overview?.overdueBills ?? 0,
+        ),
+        iconName: 'alert-circle-outline',
+        iconColor: '#BE3455',
+        iconBgColor: '#FFD1DC',
+        textColor: '#292524',
+        backgroundColor: '#FFE8ED',
+        borderColor: '#F9C2CF',
+        gradientColors: ['#FFF1F3', '#FFDCE5', '#FBC2D0'],
+        action: {
+          type: 'navigate',
+          screen: DUES_BY_FLAT_SCREEN,
+        },
       },
       {
         id: 'expenses',
-        label: 'Expenses this month',
-        value: formatCurrency(overview?.expenseThisMonth ?? 0),
+        title: 'Expenses this month',
+        value: overview?.expenseThisMonth ?? 0,
+        formattedValue: formatCurrency(overview?.expenseThisMonth ?? 0),
+        iconName: 'currency-inr',
+        iconColor: '#2457A6',
+        iconBgColor: '#C5DBFF',
+        textColor: '#292524',
+        backgroundColor: '#E3EEFF',
+        borderColor: '#C5DBFF',
+        gradientColors: ['#F0F6FF', '#D2E3FF', '#B6D0FA'],
+        action: {
+          type: 'navigate',
+          screen: EXPENSE_SUMMARY_SCREEN,
+        },
       },
-    ],
-    [overview],
-  );
+    ];
+  }, [overview]);
 
   const handleQuickActionPress = useCallback(
     (actionId: number, actionName: string) => {
@@ -225,6 +277,9 @@ const MoneyScreen = () => {
       title: action.name,
       subtitle: action.desc,
       image: action.image,
+      iconColor: action.iconColor,
+      iconBgColor: action.iconBgColor,
+      borderColor: action.borderColor,
       onPress: () => handleQuickActionPress(action.id, action.name),
     }));
 
@@ -276,6 +331,10 @@ const MoneyScreen = () => {
           <MoneyStatsGrid
             stats={stats}
             onPressStat={item => {
+              if (item.action?.screen) {
+                navigation.navigate(item.action.screen as any);
+                return;
+              }
               if (item.id === 'pending' || item.id === 'overdue') {
                 navigation.navigate(DUES_BY_FLAT_SCREEN);
               } else if (item.id === 'expenses') {

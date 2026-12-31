@@ -116,18 +116,20 @@ const StatCard: React.FC<StatCardProps> = ({
           <VectorIcon
             type={iconType}
             name={resolvedIconName}
-            size={12}
+            size={20}
             color={iconColor || COLORS.textSecondary}
           />
         </View>
-        <Text style={styles.titleText} numberOfLines={1}>
+        <Text style={styles.titleText} numberOfLines={2}>
           {title}
         </Text>
       </View>
 
       {/* Bottom row: Primary stat value + optional subValue */}
       <View style={styles.valueRow}>
-        <Text style={[styles.valueText, textColor ? { color: textColor } : null]}>
+        <Text
+          style={[styles.valueText, textColor ? { color: textColor } : null]}
+        >
           {displayValue}
         </Text>
         {displaySubValue ? (
@@ -154,42 +156,43 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
-    minHeight: hp(9.5),
+    minHeight: hp(11.5),
     justifyContent: 'space-between',
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: wp(1.5),
   },
   circlePlaceholder: {
-    width: wp(5),
-    height: wp(5),
-    borderRadius: wp(2.75),
+    width: wp(8.5),
+    height: wp(8.5),
+    borderRadius: wp(4.25),
     backgroundColor: COLORS.avatarBg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: wp(2),
   },
   titleText: {
     flex: 1,
     fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.xsmall,
+    fontSize: FONTSIZE.tiny,
+    lineHeight: FONTSIZE.tiny * 1.3,
     color: COLORS.statTitleText,
   },
   valueRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    marginTop: hp(0.8),
+    marginTop: hp(1.2),
   },
   valueText: {
     fontFamily: FONTS.SEMI_OUTFIT,
-    fontSize: FONTSIZE.small,
+    fontSize: FONTSIZE.l2,
     color: COLORS.darkText,
     letterSpacing: -0.3,
   },
   subValueText: {
     fontFamily: FONTS.MEDIUM_OUTFIT,
-    fontSize: FONTSIZE.xsmall,
+    fontSize: FONTSIZE.tiny,
     color: COLORS.textSecondary,
     marginLeft: wp(1),
   },

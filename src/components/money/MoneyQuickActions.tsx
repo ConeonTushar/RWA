@@ -20,6 +20,15 @@ export interface MoneyQuickActionsProps {
   containerStyle?: StyleProp<ViewStyle>;
 }
 
+const ACTION_COLOR_PALETTE = [
+  { iconColor: '#16794B', iconBgColor: '#E8F8EE', borderColor: '#B9EBD0' },
+  { iconColor: '#2457A6', iconBgColor: '#E3EEFF', borderColor: '#C5DBFF' },
+  { iconColor: '#9A6700', iconBgColor: '#FFF1CC', borderColor: '#F5D58A' },
+  { iconColor: '#7C3AED', iconBgColor: '#F3E8FF', borderColor: '#DDD6FE' },
+  { iconColor: '#BE3455', iconBgColor: '#FFE8ED', borderColor: '#F9C2CF' },
+  { iconColor: '#0891B2', iconBgColor: '#ECFEFF', borderColor: '#A5F3FC' },
+];
+
 const MoneyQuickActions: React.FC<MoneyQuickActionsProps> = ({
   title = 'QUICK ACTIONS',
   actions,
@@ -30,46 +39,65 @@ const MoneyQuickActions: React.FC<MoneyQuickActionsProps> = ({
       <Text style={styles.sectionTitle}>{title}</Text>
 
       <View style={styles.listContainer}>
-        {actions.map((item, index) => (
-          <View key={item.id}>
-            <TouchableOpacity
-              activeOpacity={0.7}
-              onPress={item.onPress}
-              style={styles.actionRow}
-            >
-              <View style={styles.iconCircle}>
-                {item.image ? (
-                  <Image
-                    source={{ uri: item.image }}
-                    style={styles.iconImage}
-                    resizeMode="cover"
-                  />
-                ) : item.iconName ? (
-                  <VectorIcon
-                    type="Feather"
-                    name={item.iconName}
-                    size={wp(4.5)}
-                    color={COLORS.textSecondary}
-                  />
-                ) : null}
-              </View>
+        {actions.map((item, index) => {
+          const fallbackPalette =
+            ACTION_COLOR_PALETTE[index % ACTION_COLOR_PALETTE.length];
+          const resolvedBgColor =
+            item.iconBgColor || fallbackPalette.iconBgColor;
+          const resolvedBorderColor =
+            item.borderColor || fallbackPalette.borderColor;
+          const resolvedIconColor =
+            item.iconColor || fallbackPalette.iconColor;
 
-              <View style={styles.textColumn}>
-                <Text style={styles.actionTitle}>{item.title}</Text>
-                <Text style={styles.actionSubtitle}>{item.subtitle}</Text>
-              </View>
+          return (
+            <View key={item.id}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={item.onPress}
+                style={styles.actionRow}
+              >
+                <View
+                  style={[
+                    styles.iconCircle,
+                    {
+                      backgroundColor: resolvedBgColor,
+                      borderColor: resolvedBorderColor,
+                    },
+                  ]}
+                >
+                  {item.image ? (
+                    <Image
+                      source={{ uri: item.image }}
+                      style={styles.iconImage}
+                      resizeMode="cover"
+                    />
+                  ) : item.iconName ? (
+                    <VectorIcon
+                      type="Feather"
+                      name={item.iconName}
+                      size={wp(5.8)}
+                      color={resolvedIconColor}
+                    />
+                  ) : null}
+                </View>
 
-              <VectorIcon
-                type="Feather"
-                name="chevron-right"
-                size={wp(4.8)}
-                color={COLORS.darkText}
-              />
-            </TouchableOpacity>
+                <View style={styles.textColumn}>
+                  <Text style={styles.actionTitle}>{item.title}</Text>
+                  <Text style={styles.actionSubtitle}>{item.subtitle}</Text>
+                </View>
 
-            {index < actions.length - 1 && <DashedDivider />}
-          </View>
-        ))}
+                <VectorIcon
+                  type="Feather"
+                  name="chevron-right"
+                  size={wp(4.8)}
+                  color={COLORS.darkText}
+                />
+              </TouchableOpacity>
+
+              {index < actions.length - 1 && <DashedDivider />}
+            </View>
+          );
+        })}
       </View>
     </View>
   );
@@ -98,9 +126,9 @@ const styles = StyleSheet.create({
     paddingVertical: hp(1.8),
   },
   iconCircle: {
-    width: wp(11),
-    height: wp(11),
-    borderRadius: wp(5.5),
+    width: wp(14),
+    height: wp(14),
+    borderRadius: wp(7.25),
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
     backgroundColor: COLORS.white,
@@ -110,8 +138,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   iconImage: {
-    width: wp(8),
-    height: wp(8),
+    width: wp(8.5),
+    height: wp(8.5),
   },
   textColumn: {
     flex: 1,

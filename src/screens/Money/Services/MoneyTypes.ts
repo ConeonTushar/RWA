@@ -3,6 +3,9 @@ export interface FinancialOverviewQuickAction {
   name: string;
   desc: string;
   image?: string;
+  iconColor?: string;
+  iconBgColor?: string;
+  borderColor?: string;
 }
 
 export interface FinancialOverviewBillSummary {
@@ -10,6 +13,25 @@ export interface FinancialOverviewBillSummary {
   pending: number;
   overdue: number;
   cancelled: number;
+}
+
+export interface FinancialOverviewStatistic {
+  id: string;
+  title: string;
+  value: number | string;
+  formattedValue?: string;
+  iconName?: string;
+  icon?: string;
+  iconColor?: string;
+  iconBgColor?: string;
+  textColor?: string;
+  backgroundColor?: string;
+  borderColor?: string;
+  gradientColors?: string[];
+  action?: {
+    type?: string;
+    screen?: string;
+  };
 }
 
 export interface FinancialOverviewData {
@@ -26,6 +48,7 @@ export interface FinancialOverviewData {
   expenseThisMonth?: number;
   collectionPercentage: number;
   billSummary?: FinancialOverviewBillSummary;
+  statistics?: FinancialOverviewStatistic[];
   quickActions?: FinancialOverviewQuickAction[];
 }
 

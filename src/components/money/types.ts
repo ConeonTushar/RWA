@@ -8,8 +8,21 @@ export type FlatPaymentStatus =
 
 export interface MoneyStatItem {
   id: string;
-  label: string;
-  value: string;
+  title?: string;
+  label?: string;
+  value: number | string;
+  formattedValue?: string;
+  iconName?: string;
+  iconColor?: string;
+  iconBgColor?: string;
+  textColor?: string;
+  backgroundColor?: string;
+  borderColor?: string;
+  gradientColors?: string[];
+  action?: {
+    type?: string;
+    screen?: string;
+  };
 }
 
 export interface MoneyQuickActionItem {
@@ -17,6 +30,9 @@ export interface MoneyQuickActionItem {
   title: string;
   subtitle: string;
   iconName?: string;
+  iconColor?: string;
+  iconBgColor?: string;
+  borderColor?: string;
   image?: string;
   onPress?: () => void;
 }

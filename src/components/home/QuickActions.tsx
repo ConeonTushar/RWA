@@ -70,7 +70,7 @@ const QuickActions: React.FC<QuickActionsProps> = ({
                 <VectorIcon
                   type={item.iconType || 'MaterialCommunityIcons'}
                   name={item.iconName}
-                  size={18}
+                  size={21}
                   color={item.iconColor || COLORS.darkText}
                 />
               )}
@@ -113,12 +113,12 @@ const styles = StyleSheet.create({
   },
   actionBtn: {
     alignItems: 'center',
-    width: wp(18),
+    width: wp(20),
   },
   circle: {
-    width: wp(12.5),
-    height: wp(12.5),
-    borderRadius: wp(6.25),
+    width: wp(14.8),
+    height: wp(14.8),
+    borderRadius: wp(7.9),
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: COLORS.cardBorder,
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.REGULAR_OUTFIT,
     fontSize: FONTSIZE.minTiny,
     color: COLORS.darkText,
-    marginTop: hp(0.6),
+    marginTop: hp(0.7),
     width: wp(20),
     textAlign: 'center',
   },
