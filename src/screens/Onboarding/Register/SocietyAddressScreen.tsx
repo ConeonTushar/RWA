@@ -34,6 +34,7 @@ import {
   fetchSocietyAddressOptions,
   saveSocietyAddress,
   updateSocietyAddress,
+  updateSocietySector,
 } from './Services/SocietyRegister.slices';
 import {
   selectCities,
@@ -42,6 +43,7 @@ import {
   selectSaveAddressLoading,
   selectSectors,
   selectSocietyAddress,
+  selectSocietyDetails,
   selectStates,
   selectZipcodes,
 } from './Services/SocietyRegister.selector';
@@ -65,6 +67,7 @@ const SocietyAddressScreen = () => {
   const submitting = useAppSelector(selectSaveAddressLoading);
   const storedSocietyId = useAppSelector(selectCreatedSocietyId);
   const onboardingProgress = useAppSelector(selectOnboardingProgress);
+  const societyDetails = useAppSelector(selectSocietyDetails);
   const societyAddress = useAppSelector(selectSocietyAddress);
   const apiCities = useAppSelector(selectCities);
   const apiStates = useAppSelector(selectStates);
@@ -259,6 +262,19 @@ const SocietyAddressScreen = () => {
     };
 
     try {
+      if (sector) {
+        const societyName =
+          societyDetails?.societyName ??
+          onboardingProgress?.society?.societyName;
+        await dispatch(
+          updateSocietySector({
+            societyId,
+            sectorId: Number(sector),
+            ...(societyName ? { societyName } : {}),
+          }),
+        ).unwrap();
+      }
+
       const result = await dispatch(
         isEditMode
           ? updateSocietyAddress(addressPayload)

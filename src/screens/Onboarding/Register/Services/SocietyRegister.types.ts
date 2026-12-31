@@ -2,6 +2,7 @@ import { DropdownItem } from '../../../../components/elements/CustomDropdown';
 
 export interface CreateSocietyPayload {
   societyName: string;
+  sectorId?: number | null;
   societyType?: string | null;
   registrationType?: string | null;
   registeringAuthority?: string | null;
@@ -10,6 +11,12 @@ export interface CreateSocietyPayload {
 
 export interface UpdateSocietyPayload extends CreateSocietyPayload {
   societyId: number | string;
+}
+
+export interface UpdateSocietySectorPayload {
+  societyId: number | string;
+  sectorId: number;
+  societyName?: string;
 }
 
 export interface SaveSocietyAddressPayload {
@@ -71,6 +78,7 @@ export interface SocietyDetailsData {
   id?: number;
   societyId?: number;
   societyName: string;
+  sectorId?: number | null;
   societyType: string;
   societyTypeId?: number;
   societyTypeLabel?: string | null;

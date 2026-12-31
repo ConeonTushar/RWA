@@ -17,6 +17,7 @@ import {
   UpdateSocietyDetailsPayload,
   UpdateSocietyInfoPayload,
   UpdateSocietyPayload,
+  UpdateSocietySectorPayload,
   UploadSocietyDocumentsPayload,
 } from './SocietyRegister.types';
 
@@ -324,6 +325,13 @@ export const createSociety = createAsyncThunk(
     try {
       const body = new FormData();
       body.append('societyName', payload.societyName);
+      if (
+        payload.sectorId !== null &&
+        payload.sectorId !== undefined &&
+        !Number.isNaN(Number(payload.sectorId))
+      ) {
+        body.append('sectorId', String(payload.sectorId));
+      }
       if (payload.societyType) {
         body.append('societyType', payload.societyType);
       }
@@ -372,6 +380,13 @@ export const updateSociety = createAsyncThunk(
       const body: Record<string, any> = {
         societyName: fields.societyName,
       };
+      if (
+        fields.sectorId !== null &&
+        fields.sectorId !== undefined &&
+        !Number.isNaN(Number(fields.sectorId))
+      ) {
+        body.sectorId = Number(fields.sectorId);
+      }
       if (fields.societyType) {
         body.societyType = fields.societyType;
       }
@@ -406,6 +421,43 @@ export const updateSociety = createAsyncThunk(
         : result;
     } catch (error: any) {
       return rejectWithValue(error?.message || 'Failed to update society');
+    }
+  },
+);
+
+export const updateSocietySector = createAsyncThunk(
+  'societyRegister/updateSocietySector',
+  async (payload: UpdateSocietySectorPayload, { rejectWithValue }) => {
+    try {
+      const { societyId, sectorId, societyName } = payload;
+      const body: Record<string, any> = {
+        sectorId: Number(sectorId),
+      };
+      if (societyName) {
+        body.societyName = societyName;
+      }
+
+      const result: any = await patchData({
+        url: SOCIETY_REGISTER_API_URLS.UPDATE_SOCIETY(societyId),
+        body,
+        allowCallWithoutToken: false,
+      });
+
+      if (typeof result === 'string') {
+        return rejectWithValue(result);
+      }
+      if (result?.status === false || result?.success === false) {
+        return rejectWithValue(
+          result?.message || 'Failed to update society sector',
+        );
+      }
+      return result?.data
+        ? { ...result.data, message: result?.message }
+        : result;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.message || 'Failed to update society sector',
+      );
     }
   },
 );
