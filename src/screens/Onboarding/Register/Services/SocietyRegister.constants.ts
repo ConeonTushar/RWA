@@ -15,6 +15,7 @@ export const SOCIETY_REGISTER_API_URLS = {
   EXTERNAL_CITIES: 'external/cities',
   EXTERNAL_STATES: 'external/states',
   EXTERNAL_ZIPCODES: 'external/zipcodes',
+  SECTORS: 'sectors',
   AMENITIES: 'external/amenities',
   UPDATE_SOCIETY_DETAILS: (societyId: number | string) =>
     `society/${societyId}/details`,

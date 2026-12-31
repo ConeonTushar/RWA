@@ -19,6 +19,7 @@ export interface SaveSocietyAddressPayload {
   landmark?: string;
   cityId: number;
   stateId: number;
+  sectorId?: number;
   pincode: string;
   latitude?: number | string;
   longitude?: number | string;
@@ -91,8 +92,10 @@ export interface SocietyAddressData {
   landmark?: string | null;
   stateId?: number;
   cityId?: number;
+  sectorId?: number | null;
   state?: string;
   city?: string;
+  sector?: string | null;
   stateName?: string;
   cityName?: string;
   country?: string;
@@ -151,6 +154,7 @@ export interface SocietyRegisterState {
   loading: boolean;
   fetchingSocietyDetails: boolean;
   fetchingSocietyAddress: boolean;
+  fetchingSectors: boolean;
   fetchingSocietyStructure: boolean;
   fetchingSocietyDocuments: boolean;
   fetchingSocietyInfo: boolean;
@@ -165,6 +169,7 @@ export interface SocietyRegisterState {
   registeringAuthorities: DropdownItem[];
   cities: DropdownItem[];
   states: DropdownItem[];
+  sectors: DropdownItem[];
   zipcodes: DropdownItem[];
   amenities: DropdownItem[];
   createdSociety: any | null;

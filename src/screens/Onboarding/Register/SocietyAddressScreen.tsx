@@ -29,6 +29,7 @@ import {
 import { SCREENPARAMS } from '../../../navigations/types';
 import { useAppDispatch, useAppSelector } from '../../../stores/hooks';
 import {
+  fetchSectors,
   fetchSocietyAddress,
   fetchSocietyAddressOptions,
   saveSocietyAddress,
@@ -37,7 +38,9 @@ import {
 import {
   selectCities,
   selectCreatedSocietyId,
+  selectFetchingSectors,
   selectSaveAddressLoading,
+  selectSectors,
   selectSocietyAddress,
   selectStates,
   selectZipcodes,
@@ -65,6 +68,8 @@ const SocietyAddressScreen = () => {
   const societyAddress = useAppSelector(selectSocietyAddress);
   const apiCities = useAppSelector(selectCities);
   const apiStates = useAppSelector(selectStates);
+  const apiSectors = useAppSelector(selectSectors);
+  const fetchingSectors = useAppSelector(selectFetchingSectors);
   const apiZipcodes = useAppSelector(selectZipcodes);
   const societyId =
     route.params?.societyId ??
@@ -89,10 +94,17 @@ const SocietyAddressScreen = () => {
   const [addressLine2, setAddressLine2] = useState('');
   const [landmark, setLandmark] = useState('');
   const [city, setCity] = useState<string | number | null>(null);
+  const [sector, setSector] = useState<string | number | null>(null);
   const [state, setState] = useState<string | number | null>(null);
   const [pinCode, setPinCode] = useState<string | number>('');
   const [latitude, setLatitude] = useState<number | undefined>(undefined);
   const [longitude, setLongitude] = useState<number | undefined>(undefined);
+
+  useEffect(() => {
+    if (city !== null && city !== undefined && city !== '') {
+      dispatch(fetchSectors({ cityId: city }));
+    }
+  }, [dispatch, city]);
 
   useEffect(() => {
     if (!societyAddress) {
@@ -116,6 +128,20 @@ const SocietyAddressScreen = () => {
       );
       if (matchedCity) {
         setCity(matchedCity.id);
+      }
+    }
+    if (
+      societyAddress.sectorId !== null &&
+      societyAddress.sectorId !== undefined
+    ) {
+      setSector(societyAddress.sectorId);
+    } else if (societyAddress.sector && apiSectors.length > 0) {
+      const normalizedSector = societyAddress.sector.trim().toLowerCase();
+      const matchedSector = apiSectors.find(
+        item => item.name.trim().toLowerCase() === normalizedSector,
+      );
+      if (matchedSector) {
+        setSector(matchedSector.id);
       }
     }
     if (
@@ -158,7 +184,7 @@ const SocietyAddressScreen = () => {
         setLongitude(parsedLng);
       }
     }
-  }, [societyAddress, apiCities, apiStates, apiZipcodes]);
+  }, [societyAddress, apiCities, apiStates, apiSectors, apiZipcodes]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -226,6 +252,7 @@ const SocietyAddressScreen = () => {
       landmark: landmark.trim() || undefined,
       cityId: Number(city),
       stateId: Number(state),
+      ...(sector ? { sectorId: Number(sector) } : {}),
       pincode: resolvedPinCode,
       latitude: latitude ?? 28.4455,
       longitude: longitude ?? 77.0419,
@@ -367,11 +394,35 @@ const SocietyAddressScreen = () => {
                 data={citiesData}
                 value={city}
                 onChange={val => {
+                  if (val !== city) {
+                    setSector(null);
+                  }
                   setCity(val);
                   clearError('city');
                 }}
                 placeholder="Search city"
                 error={errors.city}
+                containerStyle={styles.inputSpacing}
+              />
+
+              <CustomDropdown
+                label="Sector"
+                data={apiSectors}
+                value={sector}
+                onChange={val => {
+                  setSector(val);
+                  clearError('sector');
+                }}
+                placeholder={
+                  !city
+                    ? 'Select city first'
+                    : fetchingSectors
+                    ? 'Loading sectors...'
+                    : apiSectors.length === 0
+                    ? 'No sectors available'
+                    : 'Select sector'
+                }
+                error={errors.sector}
                 containerStyle={styles.inputSpacing}
               />
 

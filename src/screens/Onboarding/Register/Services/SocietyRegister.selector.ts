@@ -13,6 +13,11 @@ export const selectCities = (state: RootState) => state.societyRegister.cities;
 
 export const selectStates = (state: RootState) => state.societyRegister.states;
 
+export const selectSectors = (state: RootState) => state.societyRegister.sectors;
+
+export const selectFetchingSectors = (state: RootState) =>
+  state.societyRegister.fetchingSectors;
+
 export const selectZipcodes = (state: RootState) =>
   state.societyRegister.zipcodes;
 

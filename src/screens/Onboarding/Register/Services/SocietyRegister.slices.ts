@@ -24,6 +24,7 @@ const initialState: SocietyRegisterState = {
   loading: false,
   fetchingSocietyDetails: false,
   fetchingSocietyAddress: false,
+  fetchingSectors: false,
   fetchingSocietyStructure: false,
   fetchingSocietyDocuments: false,
   fetchingSocietyInfo: false,
@@ -38,6 +39,7 @@ const initialState: SocietyRegisterState = {
   registeringAuthorities: [],
   cities: [],
   states: [],
+  sectors: [],
   zipcodes: [],
   amenities: [],
   createdSociety: null,
@@ -272,6 +274,36 @@ export const fetchSocietyAddressOptions = createAsyncThunk(
   },
 );
 
+export const fetchSectors = createAsyncThunk(
+  'societyRegister/fetchSectors',
+  async (
+    { cityId, search }: { cityId: number | string; search?: string },
+    { rejectWithValue },
+  ) => {
+    try {
+      const result: any = await getData({
+        url: SOCIETY_REGISTER_API_URLS.SECTORS,
+        params: {
+          cityId,
+          ...(search ? { search } : {}),
+        },
+      });
+      if (typeof result === 'string') {
+        throw new Error(result);
+      }
+      if (result?.status === false) {
+        throw new Error(result?.message || 'Failed to fetch sectors');
+      }
+      const rawSectors = Array.isArray(result?.data?.sectors)
+        ? result.data.sectors
+        : extractRawList(result);
+      return normalizeDropdownList(rawSectors);
+    } catch (error: any) {
+      return rejectWithValue(error?.message || 'Failed to fetch sectors');
+    }
+  },
+);
+
 export const fetchAmenities = createAsyncThunk(
   'societyRegister/fetchAmenities',
   async (_, { rejectWithValue }) => {
@@ -394,6 +426,12 @@ const buildSocietyAddressBody = (
   }
   if (addressFields.landmark) {
     body.landmark = addressFields.landmark;
+  }
+  if (
+    addressFields.sectorId !== undefined &&
+    addressFields.sectorId !== null
+  ) {
+    body.sectorId = addressFields.sectorId;
   }
   if (
     addressFields.latitude !== undefined &&
@@ -780,6 +818,19 @@ const societyRegisterSlice = createSlice({
         state.zipcodes = action.payload;
       })
       .addCase(fetchZipcodes.rejected, (state, action) => {
+        state.error = action.payload as string;
+      })
+      .addCase(fetchSectors.pending, state => {
+        state.fetchingSectors = true;
+        state.error = null;
+      })
+      .addCase(fetchSectors.fulfilled, (state, action) => {
+        state.fetchingSectors = false;
+        state.sectors = action.payload;
+      })
+      .addCase(fetchSectors.rejected, (state, action) => {
+        state.fetchingSectors = false;
+        state.sectors = [];
         state.error = action.payload as string;
       })
       .addCase(createSociety.pending, state => {
