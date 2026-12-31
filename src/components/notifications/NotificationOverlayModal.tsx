@@ -18,6 +18,7 @@ import {
   extractNotificationContent,
   navigateToNotificationTarget,
   subscribeToForegroundNotification,
+  subscribeToNotificationModalDismiss,
 } from '../../services/fcmService';
 import {
   playMedicalAlertSound,
@@ -157,10 +158,19 @@ const NotificationOverlayModal: React.FC = () => {
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    return subscribeToForegroundNotification(message => {
-      setIsMuted(false);
+    const unsubscribeShow = subscribeToForegroundNotification(message => {
+      // setIsMuted(true);
       setRemoteMessage(message);
     });
+    const unsubscribeDismiss = subscribeToNotificationModalDismiss(() => {
+      stopAlertSound();
+      setRemoteMessage(null);
+    });
+
+    return () => {
+      unsubscribeShow();
+      unsubscribeDismiss();
+    };
   }, []);
 
   useEffect(() => {
@@ -391,9 +401,7 @@ const NotificationOverlayModal: React.FC = () => {
               <View
                 style={[styles.statusBadge, { backgroundColor: theme.softBg }]}
               >
-                <Text
-                  style={[styles.statusBadgeText, { color: theme.accent }]}
-                >
+                <Text style={[styles.statusBadgeText, { color: theme.accent }]}>
                   {emergencyType
                     ? emergencyType.toUpperCase()
                     : isSos

@@ -32,7 +32,17 @@ const MoreGridItem: React.FC<MoreGridItemProps> = ({
       style={[styles.itemContainer, containerStyle]}
     >
       <View style={styles.circleWrapper}>
-        <View style={styles.circle}>
+        <View
+          style={[
+            styles.circle,
+            item.backgroundColor
+              ? {
+                  backgroundColor: item.backgroundColor,
+                  borderColor: item.backgroundColor,
+                }
+              : null,
+          ]}
+        >
           <VectorIcon
             type={item.iconType}
             name={item.iconName}

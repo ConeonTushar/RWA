@@ -151,14 +151,7 @@ const VendorRequestDetailScreen: React.FC = () => {
     item?.businessType ||
     item?.subtitle ||
     '-';
-  const rawStatus = (
-    detail?.verification_status ||
-    detail?.status ||
-    item?.status ||
-    ''
-  )
-    .trim()
-    .toLowerCase();
+  const rawStatus = (detail?.society_status || '').trim().toLowerCase();
   const isAlreadyDecided = rawStatus === 'approved' || rawStatus === 'rejected';
   const statusLabel = formatStatusLabel(rawStatus || undefined);
   const avatarUrl =

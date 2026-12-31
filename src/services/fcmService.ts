@@ -18,6 +18,7 @@ import {
 
 type MessagingModule = typeof import('@react-native-firebase/messaging');
 type NotificationOverlayListener = (remoteMessage: RemoteMessage) => void;
+type NotificationOverlayDismissListener = (remoteMessage?: RemoteMessage) => void;
 
 const PENDING_BG_NOTIFICATION_KEY = '@rwa_pending_bg_notification';
 
@@ -27,6 +28,30 @@ let pendingOverlayNotification: RemoteMessage | null = null;
 let lastDisplayedMessageId: string | null = null;
 let hasCheckedInitialNotification = false;
 const overlayListeners = new Set<NotificationOverlayListener>();
+const overlayDismissListeners = new Set<NotificationOverlayDismissListener>();
+
+export const subscribeToNotificationModalDismiss = (
+  listener: NotificationOverlayDismissListener,
+): (() => void) => {
+  overlayDismissListeners.add(listener);
+  return () => {
+    overlayDismissListeners.delete(listener);
+  };
+};
+
+export const dismissNotificationModal = (
+  remoteMessage?: RemoteMessage,
+): void => {
+  pendingOverlayNotification = null;
+  AsyncStorage.removeItem(PENDING_BG_NOTIFICATION_KEY).catch(() => {});
+  overlayDismissListeners.forEach(listener => {
+    try {
+      listener(remoteMessage);
+    } catch (error) {
+      console.warn('[FCM] Overlay dismiss listener error:', error);
+    }
+  });
+};
 
 export const subscribeToForegroundNotification = (
   listener: NotificationOverlayListener,
@@ -171,6 +196,13 @@ export const extractNotificationContent = (
 const isSosNotification = (remoteMessage?: RemoteMessage | null): boolean => {
   const type = remoteMessage?.data?.type;
   return typeof type === 'string' && type.trim().toLowerCase() === 'sos';
+};
+
+const isSosCancelNotification = (
+  remoteMessage?: RemoteMessage | null,
+): boolean => {
+  const type = remoteMessage?.data?.type;
+  return typeof type === 'string' && type.trim().toLowerCase() === 'cancel';
 };
 
 const getVendorRequestMerchantId = (
@@ -439,6 +471,16 @@ export const triggerNotificationModal = (
   }
   lastDisplayedMessageId = remoteMessage.messageId ?? null;
 
+  if (isSosCancelNotification(remoteMessage)) {
+    dismissNotificationModal(remoteMessage);
+    if (fromTap) {
+      navigateToNotificationTarget(remoteMessage);
+    } else {
+      showStandardToastNotification(remoteMessage);
+    }
+    return;
+  }
+
   if (!isSosNotification(remoteMessage)) {
     if (fromTap) {
       navigateToNotificationTarget(remoteMessage);
@@ -498,7 +540,9 @@ export const registerBackgroundNotificationHandler = (): void => {
     setBackgroundMessageHandler(messaging, async remoteMessage => {
       console.log('[FCM] Background notification received:', remoteMessage);
       try {
-        if (remoteMessage && isSosNotification(remoteMessage)) {
+        if (remoteMessage && isSosCancelNotification(remoteMessage)) {
+          await AsyncStorage.removeItem(PENDING_BG_NOTIFICATION_KEY);
+        } else if (remoteMessage && isSosNotification(remoteMessage)) {
           await AsyncStorage.setItem(
             PENDING_BG_NOTIFICATION_KEY,
             JSON.stringify(remoteMessage),

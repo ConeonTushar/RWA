@@ -61,7 +61,7 @@ const SubmittedDocumentCard: React.FC<SubmittedDocumentCardProps> = ({
       {/* Info */}
       <View style={styles.infoContainer}>
         <Text style={styles.titleText}>{title}</Text>
-        {subtitle && <Text style={styles.subtitleText}>{subtitle}</Text>}
+        {/* {subtitle && <Text style={styles.subtitleText}>{subtitle}</Text>} */}
       </View>
 
       {/* Eye icon action */}

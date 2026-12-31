@@ -113,6 +113,16 @@ export interface VendorRequestDetail {
   averageRating?: number | string | null;
   average_rating?: number | string | null;
   status?: string | null;
+  society_status?: string | null;
+  society_id?: number | string | null;
+  request_id?: number | string | null;
+  rejection_reason?: string | null;
+  requested_at?: string | null;
+  reviewed_at?: string | null;
+  reviewed_by?: number | string | null;
+  login_pin?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 export interface VendorRequestsPagination extends ApprovalsPagination {

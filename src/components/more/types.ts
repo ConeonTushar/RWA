@@ -8,6 +8,7 @@ export interface MoreMenuItem {
   route?: string;
   badgeCount?: number;
   iconColor?: string;
+  backgroundColor?: string;
 }
 
 export interface MoreSectionData {
